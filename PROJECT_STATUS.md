@@ -51,3 +51,14 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - This requirement does not change the overall priority: manufacturing R&D remains primary and real estate secondary.
 - Implementation status: SPECIFIED / NOT IMPLEMENTED by this documentation work. Existing archived notes mention a walk-inside mode and realistic rendering, but the imported code still requires direct audit and tests before those capabilities can be called complete.
 - Next: audit the actual dashboard/server implementation, define a reusable property scene schema and create a deterministic reference-flat navigation test plan.
+
+
+## 22 December 2026 — Source audit of real-estate prototype
+
+- Inspected the imported dashboard, server and plan validator directly.
+- Confirmed source-level prototype features: sample 2BHK, text-to-plan route, one-image blueprint route, rectangular room geometry, basic overlap checks, flooring options, furnishing action and guided room-view tour.
+- Critical gap: the current “Walk inside” camera jumps between room-centre viewpoints using the room index; it is not continuous first-person walking and no collision/navigation controller was found in the inspected path.
+- Critical gap: the current hosted blueprint prompt can assume an 8–12 metre flat width when no scale is printed. This must become a visible user-approved estimate or an unknown, never a measured fact.
+- Current room schema is rectangular and has no explicit floors/elevations/stairs or per-attribute provenance. The server's blueprint route accepts a single image; no scan registration or plan-plus-photo alignment path was found.
+- Added [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md) with source evidence, capability statuses, risks and recommended implementation order.
+- This was static source inspection only; no runtime, browser, webcam or hosted AI test was performed.
