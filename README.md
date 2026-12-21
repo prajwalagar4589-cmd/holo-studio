@@ -112,3 +112,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Key design principle: a floor plan alone cannot reveal all appearance or vertical dimensions. The AI may infer or suggest missing details, but must label them and never present them as measured facts. Visual realism and geometric accuracy are evaluated separately.
 - No implementation or runtime test was performed in this documentation session. Existing dashboard features such as walk-inside and realistic mode require direct source audit before being treated as verified.
 - Working branch: `codex/real-estate-walkthrough-spec`. Claude review is welcome; merge remains subject to review and founder approval.
+
+
+### 2026-12-22 — Real-estate prototype source audit (ChatGPT)
+
+- Inspected the imported HTML dashboard, Python server and plan validator rather than relying on archived project claims.
+- Found a useful starting point: sample 2BHK, text-to-plan, one-image blueprint route, rectangular room meshes, floor finish choices, furnishing action, basic overlap checks and a guided room-view tour.
+- Important correction: current “Walk inside” mode changes camera position between room centres; it is not continuous first-person walking and no collision controller was found in the inspected path.
+- The hosted blueprint prompt currently assumes an 8–12 metre width when no scale is printed. This must be surfaced as an unverified estimate or replaced with a clarification request.
+- Added [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md) with file-based evidence, gaps and a safe implementation order.
+- Audit method: static source inspection only; no runtime tests were run.
