@@ -181,3 +181,7 @@ The detailed specification is in [docs/REAL_ESTATE_WALKTHROUGH_SPEC.md](docs/REA
 6. Builder sales-office workflow and user evaluation.
 
 Do not start by training a bespoke model or promising one-click photorealistic reconstruction. First prove the geometry, navigation, evidence and validation pipeline on a controlled reference property.
+
+
+### Prototype audit finding — important scope correction
+The source audit is recorded in [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md). The current dashboard's “Walk inside” mode moves the camera between room-centre viewpoints; it does not provide continuous first-person walking or collision. The current server accepts a single blueprint image for its blueprint route, and the plan schema is axis-aligned rectangles. Do not count these as satisfying multi-input reconstruction or first-person navigation. The existing guided tour should be preserved as a separate mode if useful.
