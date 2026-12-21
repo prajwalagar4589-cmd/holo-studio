@@ -45,16 +45,8 @@ def system_prompt(prompt=""):
 
 
 def check(plan):
-    rooms = plan.get("rooms")
-    if not isinstance(rooms, list) or not rooms:
-        raise ValueError("no rooms")
-    for r in rooms:
-        for k in ("x", "z", "w", "d"):
-            if not isinstance(r.get(k), (int, float)):
-                raise ValueError(f"room {r.get('name', '?')} missing {k}")
-        if r["w"] <= 0 or r["d"] <= 0:
-            raise ValueError("room size must be positive")
-    return plan
+    from plan_validation import validate_plan
+    return validate_plan(plan)
 
 
 def ask(messages, model=None):
