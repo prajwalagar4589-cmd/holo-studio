@@ -88,3 +88,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Verification performed in this environment: Python compilation passed for `scan_model.py`, `floorplan_pipeline.py`, `server.py`, `train_lora.py`, `run_local.py`, and the two Python test scripts. Browser E2E could not start because Playwright's Chromium executable is not installed. No real webcam, NVIDIA API, GPU fine-tuning or founder-laptop performance test was run.
 - Important review finding: the supplied server's `check(plan)` validates basic room fields and positive dimensions, but does not establish non-overlap, adjacency, valid openings, scale correctness or architectural safety. Treat generated plans as unverified drafts until stronger geometry checks and human review are implemented.
 - Next work: reconcile the Claude dashboard/server with the existing React/Vite scaffold without deleting either history; add robust geometry validation and tests; package dependencies and setup instructions; verify licensing and provenance before commercial use of any third-party CAD assets or datasets.
+
+
+---
+
+## 2026-12-22 — Project governance, mission and 14-day work plan (ChatGPT)
+
+- Expanded RULES_AND_REGULATIONS.md into the working project constitution: founder authority, agent workflow, architecture, AI/human approval, engineering integrity, privacy, repository security, camera/gesture ergonomics, testing, licensing, cost control and Git/documentation practices. Claude review is pending; these rules remain subject to Prajwal's approval.
+- Created AIM_AND_OBJECTIVES.md. It records manufacturing R&D/product design/prototyping as the primary direction and real estate as a secondary application. It preserves the J.A.R.V.I.S.-inspired interaction ambition while requiring a useful normal-screen-first product.
+- Created PENDING_WORK.md with a 14-day plan (22 December 2026–4 January 2027), deliverables and acceptance criteria. It covers repository audit, user workflows, architecture, scene schema, geometry, gestures, performance, AI integration, safe edits, evaluation, interoperability, real-estate data, security and Claude review.
+- Created PROJECT_STATUS.md to distinguish verified, partial, blocked and untested work.
+- Preserved the earlier README description of real-estate-first as historical context. Correction: the founder's current product priority is manufacturing R&D first; real estate remains a secondary vertical. Do not silently rewrite or erase earlier notes.
+- No code release or merge to main was performed. The documents are on the import review branch and await Claude's review and Prajwal's approval.
