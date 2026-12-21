@@ -125,3 +125,59 @@
 ## Completion reporting
 
 When done, record commit/PR, test command, result, environment, evidence, limitations and follow-up. Move tasks to a dated completed section; do not erase task history. If blocked, state the missing dependency and the next action required to unblock it.
+
+
+## Additional real-estate walkthrough workstream — founder requirement captured 22 December 2026
+
+The detailed specification is in [docs/REAL_ESTATE_WALKTHROUGH_SPEC.md](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md). This workstream does not change the current manufacturing-first company priority. It defines the quality bar for the secondary real-estate vertical and must be considered in the shared scene architecture.
+
+### R-E1 — Audit the imported real-estate prototype against the requirement
+- Inspect the standalone dashboard's existing flat mode, realistic materials, walk-inside mode, room movement, furniture and quality settings.
+- Record exactly which capabilities exist in code, which are demo-only, which depend on sample data and which remain untested.
+- Compare the existing plan JSON and server response with the semantic scene requirements: polygon rooms, wall segments, openings, vertical dimensions, materials, provenance and multiple floors.
+- Deliverable: docs/REAL_ESTATE_PROTOTYPE_AUDIT.md.
+- Acceptance: every claim is linked to a file/function and labelled implemented/partial/planned/untested; no claim is based only on the archived README.
+
+### R-E2 — Define the shared property scene representation
+- Define stable IDs and schema for floors, rooms, polygon boundaries, walls, openings, doors, windows, stairs, surfaces, furniture, materials, cameras/waypoints and source evidence.
+- Preserve units, coordinate frame, source links, measured/inferred/suggested labels and attribute-level uncertainty.
+- Keep structural geometry independent from colour/material/furnishing so appearance changes do not alter measured layout.
+- Deliverable: docs/PROPERTY_SCENE_SCHEMA.md plus valid/invalid fixtures.
+- Acceptance: a multi-room flat and one manufacturing assembly can both be represented by the shared scene core without renderer-specific data.
+
+### R-E3 — Specify the first-person navigation controller
+- Define camera height, look controls, acceleration, collision capsule, floor detection, doorway traversal, stair handling, walkable regions, reset and exit-to-editor.
+- Include keyboard/mouse as the reliable baseline; touch and gestures are optional additions, not blockers.
+- Include motion-comfort settings and ensure the user can stop or return to the editor immediately.
+- Deliverable: docs/FIRST_PERSON_NAVIGATION_SPEC.md and route test cases.
+- Acceptance: every intended room is reachable in the reference flat; solid walls block movement; door openings remain traversable; unsupported stairs/floors are visibly marked.
+
+### R-E4 — Define image/scan reconstruction evidence pipeline
+- Separate floor-plan parsing, OCR/dimension extraction, photo understanding, scan processing, registration/alignment and geometry generation.
+- Document which input combinations can establish scale, appearance, vertical dimensions and unseen surfaces.
+- Preserve original uploads, hashes and provenance; do not transmit customer property data to hosted providers without explicit consent.
+- Deliverable: docs/PROPERTY_RECONSTRUCTION_PIPELINE.md.
+- Acceptance: each generated attribute records its evidence source or is labelled inferred/AI-suggested/unknown; conflicting inputs trigger review rather than silent stretching.
+
+### R-E5 — Full-colour rendering and furnishing quality gate
+- Specify PBR materials, texture handling, lighting/shadows, reflection budget, furniture assets, colour changes and quality presets.
+- Keep furnishing optional and distinguish AI suggestions from fixtures included in the property.
+- Deliverable: rendering benchmark and material asset/licence inventory.
+- Acceptance: reference rooms preserve intended colours/material assignments at the chosen quality preset; the scene remains navigable on the target laptop.
+
+### R-E6 — Benchmark and pilot readiness
+- Select a permitted sample property with a floor plan, known dimensions and reference photos/scans.
+- Define geometry, appearance, navigation, performance and preparation-time metrics with held-out test inputs.
+- Test with a small number of consenting sales staff/buyers only after privacy, data deletion and disclosure controls are ready.
+- Deliverable: docs/REAL_ESTATE_EVALUATION_PLAN.md.
+- Acceptance: reports separate measured geometry accuracy from visual quality; no survey/buildability claims; walkthrough route and frame-rate tests are reproducible.
+
+### Suggested sequence after the current architecture audit
+1. Prototype audit and property schema.
+2. Deterministic, manually authored reference flat with full-colour first-person navigation.
+3. Floor-plan-to-geometry draft with known-dimension benchmark.
+4. Photo-assisted material/appearance reconstruction.
+5. Scan registration and reconstruction.
+6. Builder sales-office workflow and user evaluation.
+
+Do not start by training a bespoke model or promising one-click photorealistic reconstruction. First prove the geometry, navigation, evidence and validation pipeline on a controlled reference property.
