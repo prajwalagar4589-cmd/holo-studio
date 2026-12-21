@@ -157,3 +157,23 @@ User/business:
 ## 11. Definition of a successful first product slice
 
 A user opens Holo Studio on a normal screen, loads a supported 3D assembly, sees its component hierarchy, selects/highlights a part, explodes and reassembles it with a small gesture or conventional control, adds an AI-proposed part as a reversible preview, and exports the result without losing source provenance. The workflow runs responsively on the target machine and makes no unsupported engineering-validity claims.
+
+
+## 12. Real-estate experience requirement — full-colour AI reconstruction and first-person walk
+
+The real-estate vertical must ultimately let a user upload property images and/or scans and have Holo Studio's built-in AI construct an editable, full-colour 3D environment. The result must support a realistic first-person walkthrough: the user can enter the property, look around and move through rooms as if walking inside the flat. A headset is not required; a normal monitor is the baseline.
+
+This is a founder-specified product requirement, not a claim that the feature is already implemented. See [Real-Estate AI Reconstruction and First-Person Walkthrough Specification](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md) for the detailed workflow, architecture, safety rules and acceptance gates.
+
+Requirements:
+- Accept floor plans, photos and supported scans as distinct evidence types; combine them when supplied.
+- Generate full-colour walls, floors, ceilings, openings, materials, lighting and optional furnishing, not only a monochrome wireframe.
+- Use AI for understanding and refinement, deterministic geometry tools for construction and validation, and a real-time renderer for the walkthrough.
+- Support first-person movement, look controls, collision, floor detection, doorway traversal, exit-to-editor and conventional keyboard/mouse controls.
+- Preserve an editable semantic model: rooms, walls, doors, windows, stairs and furniture must remain separately selectable.
+- Distinguish measured/imported facts from inferred geometry and AI-suggested appearance or furnishing. Show unknowns and warnings.
+- A floor plan alone cannot establish all visual details or vertical dimensions. Ask for additional evidence or mark assumptions; never portray guesses as verified facts.
+- Keep property files private by default. Any hosted AI processing or sharing requires clear user consent.
+- Evaluate geometry accuracy, appearance consistency, navigation reliability, performance and preparation time independently.
+
+The walkthrough is a secondary vertical in the overall product strategy. Its architecture must reuse the shared scene core rather than creating a disconnected real-estate-only renderer.
