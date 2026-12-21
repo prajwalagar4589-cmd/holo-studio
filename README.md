@@ -73,3 +73,18 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+---
+
+## 2026-12-22 — Claude build import and technical review (ChatGPT)
+
+- Confirmed the target repository is `prajwalagar4589-cmd/holo-studio` and GitHub reports its visibility as `private`.
+- Created branch `claude-import/initial-codebase`; import work is kept separate from `main` for review.
+- Added Claude's supplied dashboard to `claude-build/holo-studio-dashboard.html` and local API server to `claude-build/server.py`.
+- Preserved the 58,279-character Claude project README verbatim, with import notes, in `docs/CLAUDE_BUILD_README_ARCHIVE.md`. Do not replace the existing README with this archive; reconcile and append future changes.
+- The archive contains 5,557 plan JSON files (~16.0 MB), 62 training-pair files/images (~9.2 MB), a 1.32 MB trained model, screenshots, scripts and a nested `.git` directory. The nested Git metadata is not imported. Dataset bulk is not yet committed; see `docs/IMPORT_MANIFEST.md`.
+- Current product priority: manufacturing R&D first; real estate is a side product, per the founder's latest correction preserved in Claude's README.
+- Verification performed in this environment: Python compilation passed for `scan_model.py`, `floorplan_pipeline.py`, `server.py`, `train_lora.py`, `run_local.py`, and the two Python test scripts. Browser E2E could not start because Playwright's Chromium executable is not installed. No real webcam, NVIDIA API, GPU fine-tuning or founder-laptop performance test was run.
+- Important review finding: the supplied server's `check(plan)` validates basic room fields and positive dimensions, but does not establish non-overlap, adjacency, valid openings, scale correctness or architectural safety. Treat generated plans as unverified drafts until stronger geometry checks and human review are implemented.
+- Next work: reconcile the Claude dashboard/server with the existing React/Vite scaffold without deleting either history; add robust geometry validation and tests; package dependencies and setup instructions; verify licensing and provenance before commercial use of any third-party CAD assets or datasets.
