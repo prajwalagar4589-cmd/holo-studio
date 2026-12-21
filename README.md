@@ -4,11 +4,13 @@ Holo Studio is a gesture-controlled 3D visualization and design workspace. The l
 
 ## Collaboration
 
-**Claude is the project lead. Codex (ChatGPT) is the collaborating implementation and review partner.** Both agents should work toward Prajwal's vision, read this README and the latest session log before starting, and complement each other's work. Claude coordinates priorities and architecture decisions. Codex can implement agreed tasks, review changes, test, and flag risks. Record decisions and handoffs so either agent can continue without repeating work.
+Priority order is **Claude (lead), ChatGPT/Codex, Gemini**, followed by additional models as Prajwal adds them. Claude coordinates the shared project and approves proposals. All agents work toward the same goals and review the latest changes before editing.
 
-At the start of each session, Claude must state the goal for the next few sessions, the immediate session goal, and the proposed division of work. If Codex starts first, record a provisional goal and ask Claude to confirm it at its next session. Both agents should check for work already in progress before editing the same files. Use separate branches for implementation and review each other's changes before merging. Escalate decisions affecting scope or cost to Prajwal.
+At the start of every Claude session, Claude must publish the goal for the next few sessions, the immediate goal, measurable acceptance values and tests, and the division of work. ChatGPT and Gemini work toward those goals alongside Claude. If another agent starts first, it records a provisional plan for Claude to review. Continue iterations until agreed acceptance values and tests pass, or record the blocker and evidence for Prajwal. Never claim a pass without running the check.
 
-At the end of every session, append a dated entry below with the agent name, goal, work completed, verification, open questions, and next steps. Record branch or commit links when available. Never put credentials or private customer data in logs.
+Each model should append its own dated session result and build suggestions here. Include agent name, goal, changes, tests, evidence, next steps and branch or commit links. Claude records approval, rejection or deferral with reasons based on safety, plausibility, profitability and ease of execution. Suggestions remain proposals until approved. Use separate branches and review before merging. Avoid overwriting another agent's log or concurrent changes. Escalate material scope, cost and safety decisions to Prajwal.
+
+These instructions coordinate agents when they are connected and active. They do not start other models or grant them repository access. Never commit credentials or private customer data.
 
 ## Proposed architecture
 
@@ -39,7 +41,13 @@ The desired draft-to-refinement workflow is an aspiration. Accuracy depends on i
 
 ## Scope and timing
 
-Prajwal plans to start building after JEE Advanced in May 2027. Until then, focus on planning and research unless he changes that direction. The initial architecture favors a small demonstrable workflow and external AI tools where useful.
+Prajwal has authorized initial infrastructure now. The scaffold is a starting point for Claude to reconcile with its existing build. The broader build schedule remains subject to Prajwal's direction.
+
+## Current implementation
+
+See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
+
+The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
 
 ## Session log
 
@@ -50,3 +58,11 @@ Prajwal plans to start building after JEE Advanced in May 2027. Until then, focu
 - Verification: Confirmed the repository is private before updating this README.
 - Next few sessions: Claude reviews the architecture and sets the next goals. Codex can research feasibility and review the proposed demo scope alongside Claude.
 - Open questions: Which input format and sample assets should the first demo use? What frame-rate target and hardware should be measured?
+
+### 2026-12-22 — Codex
+
+- Goal: Initialize the shared development scaffold and collaboration process.
+- Completed: Added browser workspace, scene validation and edits, local draft service, gesture mapper, tests, CI, setup instructions and business validation plan.
+- Verification: Five JavaScript tests, two Python tests and the production build passed locally. Build reported a large bundle warning.
+- Next few sessions: Claude should review the scaffold against its existing build, set acceptance criteria and assign integration tasks to ChatGPT and Gemini.
+- Open items: Live tracking, external AI, export, real estate workflows and pilot economics need validation. The local draft service uses a template.
