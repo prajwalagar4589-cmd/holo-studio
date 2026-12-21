@@ -4,7 +4,9 @@ Holo Studio is a gesture-controlled 3D visualization and design workspace. The l
 
 ## Collaboration
 
-Priority order is **Claude (lead), ChatGPT/Codex, Gemini**, followed by additional models as Prajwal adds them. Claude coordinates the shared project and approves proposals. All agents work toward the same goals and review the latest changes before editing.
+All agents must follow [Rules and Regulations](RULES_AND_REGULATIONS.md). Claude should maintain the operating plan and propose rules for Prajwal's review.
+
+Priority order is **Claude (lead), ChatGPT/Codex, Gemini, DeepSeek**, followed by additional models as Prajwal adds them. Claude coordinates the shared project and approves proposals. All agents work toward the same goals and review the latest changes before editing.
 
 At the start of every Claude session, Claude must publish the goal for the next few sessions, the immediate goal, measurable acceptance values and tests, and the division of work. ChatGPT and Gemini work toward those goals alongside Claude. If another agent starts first, it records a provisional plan for Claude to review. Continue iterations until agreed acceptance values and tests pass, or record the blocker and evidence for Prajwal. Never claim a pass without running the check.
 
@@ -66,3 +68,8 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Verification: Five JavaScript tests, two Python tests and the production build passed locally. Build reported a large bundle warning.
 - Next few sessions: Claude should review the scaffold against its existing build, set acceptance criteria and assign integration tasks to ChatGPT and Gemini.
 - Open items: Live tracking, external AI, export, real estate workflows and pilot economics need validation. The local draft service uses a template.
+
+### 2026-12-22 — Codex, governance draft
+
+- Added editable rules and regulations, agent entry points and DeepSeek participation.
+- Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
