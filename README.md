@@ -100,3 +100,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Created PROJECT_STATUS.md to distinguish verified, partial, blocked and untested work.
 - Preserved the earlier README description of real-estate-first as historical context. Correction: the founder's current product priority is manufacturing R&D first; real estate remains a secondary vertical. Do not silently rewrite or erase earlier notes.
 - No code release or merge to main was performed. The documents are on the import review branch and await Claude's review and Prajwal's approval.
+
+
+---
+
+## 2026-12-22 — Real-estate AI walkthrough requirements (ChatGPT)
+
+- Founder clarified the real-estate target: the built-in AI constructs a full-colour 3D property from user-uploaded images and/or scans; the user then explores it in a realistic first-person walkthrough.
+- Added [docs/REAL_ESTATE_WALKTHROUGH_SPEC.md](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md). It distinguishes what floor plans, photos, videos, depth scans and photogrammetry can establish; defines an evidence-preserving reconstruction pipeline; specifies materials/lighting, semantic property geometry, first-person movement, collision, privacy and milestone acceptance gates.
+- Added six real-estate tasks to PENDING_WORK.md without changing the manufacturing-first overall priority.
+- Key design principle: a floor plan alone cannot reveal all appearance or vertical dimensions. The AI may infer or suggest missing details, but must label them and never present them as measured facts. Visual realism and geometric accuracy are evaluated separately.
+- No implementation or runtime test was performed in this documentation session. Existing dashboard features such as walk-inside and realistic mode require direct source audit before being treated as verified.
+- Working branch: `codex/real-estate-walkthrough-spec`. Claude review is welcome; merge remains subject to review and founder approval.
