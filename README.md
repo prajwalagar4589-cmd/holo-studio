@@ -441,3 +441,14 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added [PROPERTY_DOOR_INTERACTION.md](docs/PROPERTY_DOOR_INTERACTION.md).
 - GitHub Actions run #436 passed for commit `b7450377`: Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
 - This is an instantaneous door toggle, not a physically animated door. Browser E2E and real property tests remain.
+
+
+### 2026-12-23 — Codex — User-traced floor-plan to walkable property draft
+
+- **Goal:** Advance the real-estate track beyond a synthetic reference apartment by letting a user turn their own floor-plan image into an editable 3D property draft.
+- **Completed:** Added local image signature/size checks for the tracing input; a floor-plan overlay editor for known-dimension calibration and room polygon tracing; self-intersection, image-bound and room-overlap rejection; metric property generation with shared-wall/T-junction handling; manual door/window span annotation; and inverse world-to-image mapping so generated walls can be selected over the source plan.
+- **Walkthrough integration:** The property viewport now accepts the traced draft and starts first-person mode at the selected entry room. Manually traced interior doors can be opened to traverse connected rooms.
+- **Privacy:** The floor-plan image is handled by a browser object URL and in-memory state. No upload or AI provider call is made. The trace is session-only.
+- **Verification:** Domain tests added for room trace validation, calibration consistency, adjacent/overlapping rooms and coordinate round-tripping. Full CI and browser interaction are pending.
+- **Limitations:** This is manual tracing, not AI plan recognition. Walls/materials/heights use defaults, exterior doors are not traversable, and furniture/stairs/photo-based materials are not reconstructed. The result is a coloured geometric draft, not photorealistic reconstruction.
+- **Next:** Add browser E2E for the tracing flow, then a rights-cleared AI-assisted segmentation/suggestion stage with user review, and a photo/scan reconstruction pipeline that can create realistic continuous first-person scenes.
