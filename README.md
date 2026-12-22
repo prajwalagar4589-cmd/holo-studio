@@ -146,3 +146,16 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Important correction: the current app is a browser development prototype. `npm run build` creates a frontend bundle in `dist/`; it does not create a Windows executable or deploy a complete AI service. Production deployment remains blocked on backend, authentication, storage, privacy, upload security and operations work.
 - Verification: guide commands were checked against the inspected `package.json`, `vite.config.ts`, `src/main.tsx`, `service/scene_service.py`, CI workflow and development notes. Commands were not executed in this GitHub-connected environment.
 - Branch: `codex/real-estate-walkthrough-spec`. Commit: `100c8ced4fab46be2e8084867fc5524d3da17d20`.
+
+
+### 2026-12-22 — Repository audit, workflows and architecture planning (ChatGPT)
+
+- Added [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md): explains repository layout, the two separate Python service paths, Windows PowerShell setup, GitHub PR upload, current React prototype execution, tests/build and future production release requirements. Linked it from the root README and clarified docs/development.md.
+- Added [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md): source-level inventory and integration/security risks. It explicitly states that this was not a full local tree scan or runtime audit.
+- Added [docs/USER_WORKFLOWS.md](docs/USER_WORKFLOWS.md): three manufacturing workflows and one real-estate workflow with inputs, outputs, risks and acceptance criteria.
+- Added [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SCENE_SCHEMA.md](docs/SCENE_SCHEMA.md): proposed modular React architecture and conceptual renderer-independent scene model. These are proposals, not approved implementation changes.
+- Added [docs/GESTURE_SPEC.md](docs/GESTURE_SPEC.md), [docs/PERFORMANCE_PLAN.md](docs/PERFORMANCE_PLAN.md), [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md), [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md), [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md) and [docs/IMPORT_EXPORT_MATRIX.md](docs/IMPORT_EXPORT_MATRIX.md).
+- Added [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md) and [docs/FLOORPLAN_DATA_AUDIT.md](docs/FLOORPLAN_DATA_AUDIT.md). Dataset rights are explicitly unverified; no training/commercial permission is assumed.
+- Updated PENDING_WORK.md with a day-by-day status table. Days 2, 6, 8, 10 and 11 have documentation deliverables; days 1, 3, 4, 5, 7, 9, 12, 13 and 14 remain partial/proposed/blocked pending implementation, tests, rights review or founder/Claude decisions.
+- No runtime tests were executed in this GitHub-only work session. All commands and repository claims were cross-checked against the inspected files; actual local execution remains required.
+- Working branch: codex/real-estate-walkthrough-spec. Changes remain unmerged.
