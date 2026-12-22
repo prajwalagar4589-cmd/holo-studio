@@ -12,7 +12,7 @@ function edgeKey(a, b) {
 
 /**
  * Build a semantic property draft from already-traced room polygons in plan pixels.
- * Shared walls are deduplicated when adjacent rooms provide matching edge endpoints.
+ * Shared walls are split at collinear boundary endpoints and deduplicated, including T-junctions.
  * This does not detect rooms from raster pixels or infer door/window locations.
  */
 export function buildPropertyFromPlanRooms(input, options = {}) {
@@ -48,23 +48,49 @@ export function buildPropertyFromPlanRooms(input, options = {}) {
     };
   });
 
-  const wallsByEdge = new Map();
+  const rawEdges = [];
   for (const room of rooms) {
     const points = room.boundary.points;
     for (let index = 0; index < points.length; index += 1) {
-      const start = points[index];
-      const end = points[(index + 1) % points.length];
+      rawEdges.push({ start: points[index], end: points[(index + 1) % points.length], roomId: room.id });
+    }
+  }
+  if (rawEdges.length > 2500) throw new RangeError('plan has too many room-boundary edges for safe shared-wall splitting');
+
+  const splitPoints = [...new Map(rawEdges.flatMap((edge) => [edge.start, edge.end]).map((point) => [edgeKey(point, point), point])).values()];
+  const wallsByEdge = new Map();
+  for (const edge of rawEdges) {
+    const dx = edge.end[0] - edge.start[0];
+    const dz = edge.end[1] - edge.start[1];
+    const lengthSquared = dx * dx + dz * dz;
+    const length = Math.sqrt(lengthSquared);
+    const parameters = [0, 1];
+    for (const point of splitPoints) {
+      const px = point[0] - edge.start[0];
+      const pz = point[1] - edge.start[1];
+      const cross = dx * pz - dz * px;
+      if (Math.abs(cross) > 1e-6 * Math.max(1, length)) continue;
+      const t = (px * dx + pz * dz) / lengthSquared;
+      if (t > 1e-8 && t < 1 - 1e-8) parameters.push(t);
+    }
+    parameters.sort((a, b) => a - b);
+    const uniqueParameters = parameters.filter((value, index) => index === 0 || value - parameters[index - 1] > 1e-8);
+    for (let index = 0; index < uniqueParameters.length - 1; index += 1) {
+      const t0 = uniqueParameters[index];
+      const t1 = uniqueParameters[index + 1];
+      const start = [edge.start[0] + dx * t0, edge.start[1] + dz * t0];
+      const end = [edge.start[0] + dx * t1, edge.start[1] + dz * t1];
       const key = edgeKey(start, end);
       const existing = wallsByEdge.get(key);
-      if (existing) existing.roomIds = [...new Set([...existing.roomIds, room.id])].sort();
+      if (existing) existing.roomIds = [...new Set([...existing.roomIds, edge.roomId])].sort();
       else {
         wallsByEdge.set(key, {
           id: `wall-${wallsByEdge.size + 1}`,
-          start: [...start],
-          end: [...end],
+          start,
+          end,
           thickness: defaults.wallThickness,
           height: defaults.wallHeight,
-          roomIds: [room.id],
+          roomIds: [edge.roomId],
           openings: []
         });
       }
