@@ -31,3 +31,8 @@ A point-to-point measurement uses Euclidean distance in scene coordinates multip
 - Variants are in-memory only and disappear on reload.
 - Scale previews do not perform stress, deflection, fit, tolerance, fatigue, thermal or manufacturability analysis.
 - The feature is a foundation for the broader R&D workspace, not a claim of manufacturing readiness.
+
+
+## Interaction and calibration follow-up
+
+The stacked follow-up branch recalculates each saved variant's displayed dimensions and estimated mass from its stored scale/material using the current calibration factor. It also separates measurement clicks from orbit drags by capturing the initial pointer position and accepting the measurement only on pointer-up within a 5 px movement threshold. Unit tests cover the pure click/drag threshold; actual browser pointer-capture behaviour remains to be manually checked.
