@@ -139,7 +139,7 @@ function App() {
         {evidenceItems.length > 0 ? <div className="evidence-list">
           <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
           {evidenceItems.map((item) => <div className="evidence-item" key={item.id}><span>{item.name} · {item.role} · {item.mimeType}</span><button onClick={() => removeEvidence(item.id)}>Remove</button></div>)}
-          <button onClick={() => removeEvidence('__clear-all__')}>Clear evidence list</button>
+          <button onClick={() => { setEvidenceItems([]); setEvidenceStatus('Local evidence list cleared.'); }}>Clear evidence list</button>
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
