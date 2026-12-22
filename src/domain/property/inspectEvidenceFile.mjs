@@ -38,6 +38,8 @@ function detectMime(bytes, name) {
 }
 
 /**
+ * @param {{name:string,type:string,size:number,arrayBuffer:()=>Promise<ArrayBuffer>}} file
+ * @param {{id:string,role:'floor_plan'|'photo'|'scan',maxFileBytes?:number}} options
  * Inspect a browser File locally: enforce a size cap, sniff its signature and hash bytes.
  * No network request, upload, storage or AI call is performed.
  */
