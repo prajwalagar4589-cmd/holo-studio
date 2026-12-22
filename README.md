@@ -102,3 +102,12 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **CI verification for inspector follow-up (23 December 2026):** GitHub Actions [run #472](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150436547) completed successfully on the follow-up code commit. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. The 5 px pointer threshold and actual pointer capture/orbit behaviour still need browser review.
+
+
+### 2026-12-23 — Codex — Imported triangle-mesh analysis foundation
+
+- **Goal:** Move the inspector beyond pen-only cylinder/frustum estimates toward geometry-based analysis of imported manufacturing parts.
+- **Completed:** Added `analyzeTriangleMesh`, a file-format-independent analyser for triangulated positions/indices. It reports calibrated dimensions/bounds, surface area, topology diagnostics, and volume/mass only when edge counts and triangle winding pass conservative checks. It supports indexed and non-indexed triangle buffers, coordinate welding, anisotropic scale and optional material density.
+- **Verification:** Combined Node suite across inspector, prototype checks, pointer intent and mesh analysis: 27/27 passed locally. CI for this new branch is pending.
+- **Limitations:** This is not an importer and is not yet wired to the UI. It does not check self-intersections, vertex-manifoldness, shell/cavity semantics, CAD tolerances, or units metadata. Passing topology checks is not proof of CAD validity.
+- **Next:** Connect GLB/glTF, OBJ and STL import to a canonical part representation, preserve node transforms and source provenance, then feed each triangulated mesh to this analyser. Do not commit the legacy training dataset or non-commercial pen model as part of that work.
