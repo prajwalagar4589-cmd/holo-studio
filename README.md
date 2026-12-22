@@ -93,3 +93,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Verification:** `node --test tests/*.test.mjs` — 14/14 passed locally across the inspector and prototype-check unit suites. Dependency-backed full build, browser UI testing and printer testing remain pending CI/device validation.
 - **Limitations:** Bounds and minimum-feature estimates only cover current cylinder/frustum proxy parts. No arbitrary-mesh analysis, wall thickness, holes, overhangs, supports, process rules, rotation/packing, tolerance or strength analysis. A pass is not proof of printability.
 - **Next:** Review the stacked PR, resolve the outstanding PR #4 interaction/calibration findings, then migrate the highest-value legacy manufacturing tools into the canonical React scene model one at a time. Keep proprietary plan/model assets out of commits until rights and data-handling rules are verified.
+
+
+- **CI verification (23 December 2026):** GitHub Actions [run #464](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150042966) completed successfully for the prototype-check branch. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. This does not replace browser interaction or physical printer validation.
