@@ -101,3 +101,20 @@ export function measurePlanPixelDistance(a, b) {
   if (distance <= 0) throw new RangeError('pixel points must be distinct');
   return distance;
 }
+
+/** Inverse of mapPlanPointToWorld for drawing semantic walls back over the source image. */
+export function mapWorldPointToPlan(point, transform) {
+  finitePoint(point, 'world point');
+  if (!transform || !Number.isFinite(transform.metersPerPixel) || transform.metersPerPixel <= 0
+      || !Number.isFinite(transform.rotationRadians)) throw new TypeError('invalid plan world transform');
+  finitePoint(transform.imageOrigin, 'transform.imageOrigin');
+  finitePoint(transform.worldOrigin, 'transform.worldOrigin');
+  const dx = point[0] - transform.worldOrigin[0];
+  const dz = point[1] - transform.worldOrigin[1];
+  const cosine = Math.cos(transform.rotationRadians);
+  const sine = Math.sin(transform.rotationRadians);
+  return [
+    transform.imageOrigin[0] + (cosine * dx + sine * dz) / transform.metersPerPixel,
+    transform.imageOrigin[1] + (-sine * dx + cosine * dz) / transform.metersPerPixel
+  ];
+}
