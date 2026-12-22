@@ -276,3 +276,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Plan-to-property conversion now splits collinear shared edges at all traced room endpoints, allowing T-junctions and partial shared-wall matching to deduplicate into one semantic wall per segment.
 - Property evidence status now uses canonical `measured` or `inferred` labels; scale source is separately recorded as user-known dimensions.
 - GitHub Actions run #400 passed for commit `32234470`, including all Node tests, TypeScript/Vite build, scene schema validation and Python service tests.
+
+
+## 22 December 2026 — Plan opening annotations
+
+- Added a deterministic path to turn traced plan door/window endpoints into metric openings hosted by semantic walls.
+- Door openings link the two adjacent rooms and are traversable when opened; windows remain non-traversable. Invalid host walls, off-wall spans, overlaps and invalid evidence labels are rejected.
+- Status: IMPLEMENTED / CI PENDING. Automatic door/window detection from raster images, door animation/toggle UI and detailed window-frame rendering remain unimplemented.
+- See [PLAN_OPENING_ANNOTATIONS.md](docs/PLAN_OPENING_ANNOTATIONS.md).
