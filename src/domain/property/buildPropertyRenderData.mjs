@@ -72,9 +72,11 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
       if ((opening.type === 'door' || opening.connectsRoomIds) && opening.isOpen === false) {
         addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'door');
         panels[panels.length - 1].materialId = opening.materialId ?? 'interior-wall';
+        panels[panels.length - 1].openingId = opening.id;
       } else if (opening.type === 'window') {
         addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'window');
         panels[panels.length - 1].materialId = opening.materialId ?? 'window-glass';
+        panels[panels.length - 1].openingId = opening.id;
       }
       cursor = opening.offset + opening.width;
     }
