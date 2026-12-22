@@ -186,3 +186,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added tests/scene-migration.test.mjs for conversion validity, source immutability, invalid legacy data and invalid scene IDs.
 - The adapter is isolated and does not yet change the React viewport. UI integration waits for the schema and architecture review.
 - GitHub Actions run #98 was queued for this change; results must be checked before marking the new tests passed.
+
+
+### 2026-12-22 — CI verification and repository hygiene (ChatGPT)
+
+- GitHub Actions Verify run #98 passed for commit 3073b4f01d7334544be2893dbff81270a157e8f8. It ran npm ci, npm test (including canonical scene validation, assembly explode/reassemble and legacy pen migration tests), npm run build, JSON schema syntax validation and Python service unit tests.
+- Hardened .gitignore for environment variants, local uploads/user data, secrets, keys and certificates while allowing .env.example.
+- Corrected RULES_AND_REGULATIONS.md status: it is a working draft pending founder and Claude review, not a final founder-approved policy.
+- The passing CI run verifies the code at that commit. Later documentation/security-hygiene changes still need their own branch-head CI result. No local secret-history scan or penetration test has been run.
