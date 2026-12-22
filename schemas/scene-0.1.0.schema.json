@@ -5,7 +5,7 @@
   "description": "Draft renderer-independent scene document. Geometry-specific constraints require additional domain validators.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "sceneId", "name", "units", "coordinateSystem", "entities", "relationships", "assets"],
+  "required": ["schemaVersion", "sceneId", "name", "units", "coordinateSystem", "entities", "relationships", "assets", "materials"],
   "properties": {
     "schemaVersion": { "const": "0.1.0" },
     "sceneId": { "$ref": "#/$defs/id" },
@@ -144,6 +144,20 @@
         "licence": { "type": "string", "maxLength": 500 },
         "source": { "type": "string", "maxLength": 2048 },
         "metadata": { "type": "object" }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "baseColor", "roughness", "metalness"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "baseColor": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+        "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "metalness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "textureRefs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "evidence": { "$ref": "#/$defs/evidence" }
       }
     },
     "revision": {
