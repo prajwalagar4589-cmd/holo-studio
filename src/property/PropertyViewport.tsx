@@ -177,7 +177,7 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
 
 export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange }: PropertyViewportProps) {
   const property = useMemo(() => {
-    const copy = createReferenceApartment();
+    const copy: any = createReferenceApartment();
     for (const wall of copy.walls) {
       for (const opening of wall.openings ?? []) {
         if (opening.type === 'door' || opening.connectsRoomIds) opening.isOpen = openDoorIds.includes(opening.id);
