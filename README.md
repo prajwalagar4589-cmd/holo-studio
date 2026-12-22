@@ -96,3 +96,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **CI verification (23 December 2026):** GitHub Actions [run #464](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150042966) completed successfully for the prototype-check branch. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. This does not replace browser interaction or physical printer validation.
+
+
+- **Inspector follow-up (23 December 2026):** The stacked prototype-check branch also addresses two PR #4 review findings: saved variant dimensions/mass are recalculated using the current calibration, and measurement points are accepted only for a click (within a 5 px pointer movement threshold), not an orbit drag. Added pointer-intent tests; combined local Node suite is now 17/17 passing. GitHub Actions run #472 is queued for the follow-up code commit.
