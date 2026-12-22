@@ -49,6 +49,6 @@ test('maps room polygons without mutating source points', () => {
 test('rejects missing scale, malformed points and duplicate measurement points', () => {
   assert.throws(() => calibratePlanScaleFromMeasurements([]), /known-dimension/);
   assert.throws(() => createPlanWorldTransform({ metersPerPixel: 0 }), /positive and finite/);
-  assert.throws(() => mapPlanPointToWorld([1, 2], { metersPerPixel: 1 }), /imageOrigin/);
+  assert.throws(() => mapPlanPointToWorld([1, 2], { metersPerPixel: 1, rotationRadians: 0, worldOrigin: [0, 0] }), /imageOrigin/);
   assert.throws(() => measurePlanPixelDistance([1, 1], [1, 1]), /distinct/);
 });
