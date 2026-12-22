@@ -247,3 +247,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Multiple measurements are checked for consistency; conflicting values fail for user review instead of silently distorting the plan.
 - Status: IMPLEMENTED / CI PENDING. OCR, wall/room detection, deskewing, photo alignment and geometry generation are not implemented.
 - See [PLAN_SCALE_CALIBRATION.md](docs/PLAN_SCALE_CALIBRATION.md).
+
+
+## 22 December 2026 — Floor-plan polygon conversion
+
+- Added deterministic conversion from traced pixel room polygons to metric semantic property rooms and walls using the calibrated transform.
+- Exact shared room edges are deduplicated; generated geometry is validated. Scale provenance distinguishes measured user dimensions from inferred scale, and default vertical dimensions/materials are not represented as measured.
+- Status: IMPLEMENTED / CI PENDING. Raster segmentation/OCR, door/window detection, partial shared-wall splitting, furniture inference and scan reconstruction remain unimplemented.
+- See [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
