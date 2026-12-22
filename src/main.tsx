@@ -64,7 +64,7 @@ function App() {
         inspected.push(await inspectPropertyEvidenceFile(file, {
           id: `evidence-${crypto.randomUUID()}`,
           role
-        } as any));
+        }));
       }
       const next = [...evidenceItems, ...inspected];
       const manifest = createPropertyEvidenceManifest(next);
