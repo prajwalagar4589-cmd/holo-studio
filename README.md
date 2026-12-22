@@ -353,3 +353,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added [SCENE_EDIT_OPERATIONS.md](docs/SCENE_EDIT_OPERATIONS.md).
 - CI status: earlier pure property/controller/render-data tests passed (#255); AI proposal tests passed (#259); viewport component type-check passed (#278). Dashboard shell and latest edit-operation changes are awaiting the newest CI run. An earlier TS tuple typing failure was corrected and a subsequent build passed before the dashboard shell changes.
 - Remaining: browser interaction test, camera performance, full capsule/furniture collision, actual upload-to-AI reconstruction, textures/PBR lighting and multi-floor navigation.
+
+
+### 2026-12-22 — Codex: property evidence intake contract
+
+- Added `src/domain/property/evidenceManifest.mjs` and tests. It validates role/MIME allowlists for floor plans, photos and supported scan files; safe basenames; SHA-256 metadata; duplicate IDs/content; and per-file, total-size and file-count limits.
+- Added [PROPERTY_EVIDENCE_MANIFEST.md](docs/PROPERTY_EVIDENCE_MANIFEST.md), explicitly separating metadata validation from byte hashing/signature sniffing, upload, parsing, storage and AI processing.
+- CI for the integrated dashboard and scene edit operations passed at commit `fb902aee`. Evidence-manifest tests are now queued/in progress on the latest commits; no pass is claimed yet.
+- Next: implement browser byte hashing/signature inspection and a consent-gated local upload workflow before any provider integration.
