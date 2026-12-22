@@ -270,3 +270,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 
 - GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4.
 - Added material/geometry asset reference, material range and revision-parent tests; the run passed npm ci, all Node tests, production build, scene schema JSON syntax validation and Python service unit tests.
+
+
+### 2026-12-22 — Canonical scene state integrated into pen prototype (ChatGPT)
+
+- Refactored the React pen workspace to use canonical scene documents as its undo-history state. Rendering now reads canonical part entities and material records; selection uses stable entity IDs.
+- Added an immutable `entity.translate` command in src/domain/scene/commands.mjs. It validates both input and output scenes and preserves the prior revision for undo.
+- Added command tests. Explode/assemble remains a derived view transform, preserving original canonical transforms.
+- The deterministic local draft service still returns legacy part arrays; the converter is now the explicit boundary into the canonical scene model.
+- GitHub Actions run #177 was queued for this refactor at the time of the entry. Browser manual verification and persistence remain outstanding.
