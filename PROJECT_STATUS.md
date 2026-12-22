@@ -269,3 +269,10 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 
 - Improved plan-to-property conversion to split collinear boundary edges at shared endpoints before deduplicating walls. This handles common T-junctions where one room has a long wall and adjacent rooms contribute shorter matching segments.
 - Added a three-room T-junction test. CI is pending for this refinement; previous integrated CI run #374 passed before this change.
+
+
+## 22 December 2026 — Plan geometry refinement and CI pass
+
+- Plan-to-property conversion now splits collinear shared edges at all traced room endpoints, allowing T-junctions and partial shared-wall matching to deduplicate into one semantic wall per segment.
+- Property evidence status now uses canonical `measured` or `inferred` labels; scale source is separately recorded as user-known dimensions.
+- GitHub Actions run #400 passed for commit `32234470`, including all Node tests, TypeScript/Vite build, scene schema validation and Python service tests.
