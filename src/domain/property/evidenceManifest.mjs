@@ -68,10 +68,19 @@ export function createPropertyEvidenceManifest(items, options = {}) {
     }
     return asset;
   });
+  const createdAt = options.createdAt ?? new Date().toISOString();
+  if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) throw new TypeError('createdAt must be a valid ISO date string');
+  const hashes = new Set();
+  const duplicateHashes = [];
+  for (const asset of assets) {
+    if (hashes.has(asset.sha256)) duplicateHashes.push(asset.sha256);
+    hashes.add(asset.sha256);
+  }
   return {
     schema: 'holo-property-evidence/0.1',
-    createdAt: options.createdAt ?? new Date().toISOString(),
+    createdAt,
     assets,
-    totalBytes
+    totalBytes,
+    warnings: [...new Set(duplicateHashes)].map((hash) => `Duplicate file content detected (SHA-256 ${hash}).`)
   };
 }
