@@ -137,3 +137,8 @@ GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211c
 - React pen workspace derives and validates the canonical scene model from legacy parts and shows schema version/entity count. The canonical model is not yet the saved state or renderer source of truth.
 - Live FPS/P95 diagnostics are visible in the viewport. GitHub Actions run #159 passed for this UI integration and the existing test/build suite.
 - Additional tests for material/asset references and revision history were added after run #159; their CI result remains pending.
+
+
+## Expanded scene validation CI verification — 22 December 2026
+
+GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4. This includes the expanded scene schema tests for materials, asset references and revision parent links, plus the production build and Python service tests.
