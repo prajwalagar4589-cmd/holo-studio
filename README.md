@@ -242,3 +242,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - [Property scene schema](docs/PROPERTY_SCENE_SCHEMA.md)
 - [First-person navigation](docs/FIRST_PERSON_NAVIGATION_SPEC.md)
 - [Property reconstruction pipeline](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md)
+
+
+### 2026-12-22 — Week-one engineering checkpoint (ChatGPT)
+
+- The live pen viewport now shows a compact FPS/P95 frame-time readout using the rolling metrics utility. This is a diagnostic overlay, not a full profiler or benchmark.
+- Updated docs/PERFORMANCE_PLAN.md with the integration details.
+- Added a first-week checkpoint to PENDING_WORK.md. Days 2, 4 and 5 have meaningful documentation/code deliverables; Days 1, 3, 6 and 7 remain partial pending scans, approvals, camera integration and target-device measurements.
+- The current performance overlay commit's CI run was still in progress at the time of this entry; verify before calling the overlay build green.
+- Week one is not declared complete. Remaining gates include architecture approval, schema/domain test expansion, canonical scene UI integration, manufacturing pilot selection, local security/licence scans and browser interaction testing.
