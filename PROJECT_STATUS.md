@@ -73,3 +73,12 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - Important: npm build creates a browser bundle, not a Windows executable. Production deployment is not ready; authentication, private storage, secure backend, job processing, privacy controls, monitoring and rate limits are future requirements.
 - Roadmap status has been appended to PENDING_WORK.md. Documentation progress is not being counted as implementation completion. No tests were run in this session.
 - Branch: codex/real-estate-walkthrough-spec.
+
+
+## 22 December 2026 — Initial scene-core implementation
+
+- Added draft machine-readable scene schema, valid/invalid fixtures and runtime validator under schemas/, tests/fixtures/ and src/domain/scene/.
+- Added automated scene validation tests for duplicate IDs, malformed transforms, unresolved references and hierarchy cycles.
+- Added deterministic non-destructive assembly explode/reassemble transform helpers and tests.
+- Updated CI to use npm ci and parse the scene schema JSON. CI was still running at the last check; automated test success is not yet verified.
+- These modules are not yet connected to the React viewport. Treat them as a first isolated domain-core slice requiring review and integration.
