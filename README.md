@@ -393,3 +393,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added tests and [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
 - This is not image understanding: a person or future AI stage must still trace room polygons and identify doors/windows. T-junction/partial shared-wall segmentation remains a known limitation.
 - The previous scale-calibration CI attempt exposed one incorrect test expectation; that test was corrected. The current branch run is pending.
+
+
+### 2026-12-22 — Codex: floor-plan pipeline verification
+
+- Corrected two test expectations discovered by CI (scale-transform error path and malformed room polygon message); no production logic change was required for those two test fixes.
+- Latest GitHub Actions run #374 passed for commit `a37415dc`: `npm ci`, all Node tests, TypeScript/Vite production build, JSON schema validation and Python service tests.
+- The latest passing run now covers the property evidence intake, scale calibration, traced-room-to-property conversion, AI proposal boundary, first-person viewport and R&D dashboard code in this branch.
+- This is CI verification only; it does not replace browser interaction, real uploaded-property reconstruction or target-laptop testing.
