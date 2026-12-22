@@ -338,3 +338,11 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 - Hardened src/gestures.mjs: thresholds must be finite and correctly ordered; tracking loss and invalid landmark coordinates reset pinch state. Added tests for tracking loss, invalid coordinates and invalid thresholds.
 - GitHub Actions run #185 passed for commit 02e5d19ba02e6676fa7996b40005d35b92a9322c, verifying the canonical-scene UI refactor after its TypeScript material-map fix. The gesture/ADR commit is later; run #190 is queued and must be checked before claiming the new gesture tests pass.
 - Day 3 now has a formal proposed ADR but remains awaiting approval. Day 6 has a hardened/tested mapper design but remains without camera inference or UI command integration.
+
+
+### Gesture mapper and canonical workspace verification — 22 December 2026
+
+- GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba. It ran npm ci, all Node tests (including gesture tracking-loss/threshold tests), npm run build, scene schema JSON syntax validation and Python service tests.
+- The canonical pen workspace refactor passed CI run #185 after fixing TypeScript material-map inference. The later full canonical-scene state refactor passed run #190, including the gesture hardening present in that commit.
+- Day 6's pinch mapper is now unit-tested for finite thresholds and tracking-loss reset, but camera acquisition, MediaPipe inference and actual gesture-to-command UI integration remain unimplemented.
+- ADR-0001 is written but remains proposed pending founder/Claude approval; Day 3 is not approved/closed.
