@@ -180,3 +180,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Remaining property gaps: wall-to-room alignment, room overlap checks, collision geometry, capsule movement/slide, multi-floor connectivity, source registration, full-colour material reconstruction, AI orchestration and renderer integration.
 - Remaining dashboard gaps: general-purpose parts/assembly panel, import/export workflows, asset browser, property workspace mode, AI proposal review and non-pen project templates.
 - No founder/Claude approval, PR merge, webcam integration or real-device performance test is implied by these changes.
+
+
+## 22 December 2026 — First-person controller core
+
+- Added a pure controller step function for a single-storey property: keyboard-axis movement, yaw/pitch, normalized diagonal movement, bounded frame delta, room membership and eye-height calculation.
+- It delegates wall/opening collision to the existing collision core and derives the active room from semantic room polygons.
+- Added tests for open doorway transition, closed-door blocking, look bounds, invalid state/input and diagonal movement speed.
+- Status: IMPLEMENTED / CI PENDING. This is not yet wired to a rendered camera, keyboard event layer or property viewport. Full capsule physics, furniture, stairs and multi-floor support remain unimplemented.
