@@ -439,3 +439,8 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Preserve scale evidence status and mark unscaled/default assumptions.
 - [ ] Implement robust partial-edge/T-junction wall splitting and opening extraction.
 - [ ] Implement actual raster plan understanding (deskew, OCR, segmentation) and reviewable polygon editing.
+
+
+### Verification update — 22 December 2026
+- [x] Latest integrated CI run #374 passed at commit `a37415dc` (npm ci, Node tests, TypeScript/Vite build, JSON schema validation, Python service tests).
+- [ ] Browser E2E and real device testing remain outstanding.
