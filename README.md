@@ -264,3 +264,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - React now derives a canonical v0.1.0 scene from the current pen parts through the migration adapter and displays schema/entity count plus validation status. The legacy part array remains the state source; the canonical scene is not yet persisted or used as the renderer's source of truth.
 - The viewport displays rolling FPS/P95 frame time. GitHub Actions run #159 passed on commit a74f8dd78c3fe55c982276e9c3f5569c51415bef: npm ci, npm tests, production build, schema JSON syntax and Python service tests.
 - Added further scene validation tests for material/asset references and revision parent links in commit d213ec31529a4f8d702409b229baad29c94556c4; latest CI for that test-only extension is pending.
+
+
+### 2026-12-22 — Expanded scene validation CI result (ChatGPT)
+
+- GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4.
+- Added material/geometry asset reference, material range and revision-parent tests; the run passed npm ci, all Node tests, production build, scene schema JSON syntax validation and Python service unit tests.
