@@ -205,3 +205,13 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Tests added for immutability, multiple operations, stale previews, malformed metadata, injected fields, missing entities and operation limits.
 - Status: IMPLEMENTED / CI PENDING. No provider call, UI diff/approval controls, geometry creation or auto-application is implemented yet.
 - See [AI_PROPOSAL_SAFETY_BOUNDARY.md](docs/AI_PROPOSAL_SAFETY_BOUNDARY.md).
+
+
+## 22 December 2026 — Integrated R&D and property workspace increment
+
+- Added workspace tabs for Manufacturing R&D and Real-estate Studio.
+- R&D view now has a model hierarchy, 3D assembly viewport and component inspector; current pen is explicitly an assembly test object.
+- Real-estate view renders the synthetic reference flat in full colour using semantic room materials, wall/opening panels, glazing and furniture. It has a first-person mode with keyboard movement and mouse drag-look, wired to the controller core.
+- Added canonical quaternion rotation and positive scale commands; AI proposal preview/accept now permits these operations with strict validation. R&D viewport applies quaternion and scale transforms.
+- Status: IMPLEMENTED / LATEST CI PENDING. Pure property and AI modules passed earlier CI runs; full dashboard integration still needs the current run result and browser-level interaction tests.
+- Not implemented: user upload and AI image/scan reconstruction, photorealistic textures, production lighting, full capsule/furniture physics, stairs and multi-floor navigation.
