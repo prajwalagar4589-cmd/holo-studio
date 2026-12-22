@@ -185,3 +185,12 @@ Do not start by training a bespoke model or promising one-click photorealistic r
 
 ### Prototype audit finding — important scope correction
 The source audit is recorded in [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md). The current dashboard's “Walk inside” mode moves the camera between room-centre viewpoints; it does not provide continuous first-person walking or collision. The current server accepts a single blueprint image for its blueprint route, and the plan schema is axis-aligned rectangles. Do not count these as satisfying multi-input reconstruction or first-person navigation. The existing guided tour should be preserved as a separate mode if useful.
+
+
+### Additional engineering design deliverables — 22 December 2026
+
+- Added [docs/FIRST_PERSON_NAVIGATION_SPEC.md](docs/FIRST_PERSON_NAVIGATION_SPEC.md): continuous velocity-based first-person movement, collision geometry derived from semantic walls/openings, room reachability, comfort controls, performance targets and deterministic route tests.
+- Added [docs/PROPERTY_RECONSTRUCTION_PIPELINE.md](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md): secure input intake, plan/photo/scan understanding, registration, semantic geometry, full-colour PBR appearance, furnishing provenance, evidence tracking, validation, privacy and benchmark design.
+- These are design contracts, not implemented features. The current imported dashboard still only has a guided room-view mode; no continuous collision-aware controller or complete multi-input colour reconstruction was verified.
+- Recommended proof sequence: manually authored full-colour reference flat → tested continuous first-person navigation → dimensioned floor-plan reconstruction → photo-assisted appearance → scan registration.
+- Keep this work in documentation/architecture preparation until the founder's previously stated post-JEE Advanced build window, unless the founder explicitly changes that timing.
