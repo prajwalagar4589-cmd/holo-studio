@@ -1,6 +1,6 @@
 // Feed normalized hand landmarks from a tracker. Pinch hysteresis prevents chatter.
 export function createGestureMapper({ close = 0.045, open = 0.075 } = {}) {
-  if (!(close > 0 && open > close)) throw new Error('Invalid thresholds');
+  if (!Number.isFinite(close) || !Number.isFinite(open) || !(close > 0 && open > close)) throw new Error('Invalid thresholds');
   let pinched = false;
   return function map(landmarks) {
     if (!landmarks || !landmarks[4] || !landmarks[8]) { pinched = false; return null; }
