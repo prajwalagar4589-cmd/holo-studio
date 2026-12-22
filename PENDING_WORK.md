@@ -423,3 +423,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [ ] Verify both latest CI checks complete successfully.
 - [ ] Add local plan image parsing, dimension/OCR extraction and evidence alignment experiments.
 - [ ] Only after consent, security and storage design, add upload and provider orchestration.
+
+
+### Floor-plan registration increment
+- [x] Calibrate metric scale from user-provided known dimensions.
+- [x] Detect disagreement between multiple measurements and request review.
+- [x] Map pixel points and polygons into the shared world XZ coordinate frame.
+- [ ] Implement plan deskewing, dimension OCR and room/wall segmentation.
+- [ ] Preserve confidence and per-attribute evidence as extracted geometry is generated.
