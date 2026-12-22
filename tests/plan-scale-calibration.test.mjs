@@ -4,6 +4,7 @@ import {
   calibratePlanScaleFromMeasurements,
   createPlanWorldTransform,
   mapPlanPointToWorld,
+  mapWorldPointToPlan,
   mapPlanPolygonToWorld,
   measurePlanPixelDistance
 } from '../src/domain/property/planScaleCalibration.mjs';
@@ -52,4 +53,15 @@ test('rejects missing scale, malformed points and duplicate measurement points',
   assert.throws(() => createPlanWorldTransform({ metersPerPixel: 0 }), /positive and finite/);
   assert.throws(() => mapPlanPointToWorld([1, 2], { metersPerPixel: 1, rotationRadians: 0, worldOrigin: [0, 0] }), /imageOrigin/);
   assert.throws(() => measurePlanPixelDistance([1, 1], [1, 1]), /distinct/);
+});
+
+test('maps world wall points back onto the source plan for annotation overlays', () => {
+  const transform = createPlanWorldTransform({ metersPerPixel: 0.02 }, {
+    imageOrigin: [120, 80], worldOrigin: [4, 7], rotationRadians: Math.PI / 3
+  });
+  const original = [350, 240];
+  const world = mapPlanPointToWorld(original, transform);
+  const restored = mapWorldPointToPlan(world, transform);
+  assert.ok(Math.abs(restored[0] - original[0]) < 1e-9);
+  assert.ok(Math.abs(restored[1] - original[1]) < 1e-9);
 });

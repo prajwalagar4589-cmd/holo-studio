@@ -45,3 +45,9 @@ py -3 -m unittest discover -s service -p "test_*.py"
 The service in `service/` is a deterministic pen-template adapter, not an AI model. The separate imported dashboard server in `claude-build/server.py` is not used by this React quickstart.
 
 For cloning, branch/PR upload, production build and the eventual release/deployment checklist, read [BUILD_UPLOAD_AND_RUN_GUIDE.md](BUILD_UPLOAD_AND_RUN_GUIDE.md).
+
+## Manual floor-plan tracing to property draft
+
+The Real-estate Studio now has a local tracing editor described in [PROPERTY_PLAN_TRACE_EDITOR.md](PROPERTY_PLAN_TRACE_EDITOR.md). It accepts a signature-checked PNG/JPEG/WebP image, calibrates from user-known dimensions, lets the user trace room polygons, builds metric room/wall geometry, and supports manual door/window spans on the generated wall overlay. The resulting property is passed into the existing viewport and first-person controller; the entry camera starts inside the selected room.
+
+This is a manual, session-only geometric workflow. It does not perform AI room segmentation, OCR, automatic door/window detection, photo reconstruction or photorealistic rendering. The image is not uploaded. Browser E2E and real-property validation remain pending.

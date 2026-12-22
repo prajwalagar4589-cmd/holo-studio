@@ -10,6 +10,7 @@ type PropertyViewportProps = {
   openDoorIds?: string[];
   onDoorToggle?: (openingId: string) => void;
   onRoomChange?: (roomId: string) => void;
+  property?: any;
 };
 
 type PropertySceneProps = PropertyViewportProps & { property: any };
@@ -89,18 +90,23 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
   const lastRoomId = useRef('');
+  const entryRoom = property.rooms?.find((room: any) => room.id === property.entryRoomId) ?? property.rooms?.[0];
+  const entryPoints = entryRoom?.boundary?.points ?? [];
+  const startX = entryPoints.length ? entryPoints.reduce((sum: number, point: number[]) => sum + point[0], 0) / entryPoints.length : 2;
+  const startZ = entryPoints.length ? entryPoints.reduce((sum: number, point: number[]) => sum + point[1], 0) / entryPoints.length : 2;
 
   useEffect(() => {
     if (walkMode) {
-      state.current = { position: [2, 2], yaw: 0, pitch: 0 };
-      camera.position.set(2, 1.62, 2);
+      const start: [number, number] = [startX, startZ];
+      state.current = { position: start, yaw: 0, pitch: 0 };
+      camera.position.set(startX, 1.62, startZ);
       camera.rotation.order = 'YXZ';
       camera.rotation.set(0, 0, 0, 'YXZ');
     } else {
       camera.position.set(4.5, 8.5, 11);
       camera.lookAt(4, 0.8, 3.5);
     }
-  }, [walkMode, camera]);
+  }, [walkMode, camera, startX, startZ]);
 
   useEffect(() => {
     if (!walkMode) return;
@@ -175,16 +181,16 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   return null;
 }
 
-export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange }: PropertyViewportProps) {
+export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty }: PropertyViewportProps) {
   const property = useMemo(() => {
-    const copy: any = createReferenceApartment();
+    const copy: any = structuredClone(sourceProperty ?? referenceProperty);
     for (const wall of copy.walls) {
       for (const opening of wall.openings ?? []) {
         if (opening.type === 'door' || opening.connectsRoomIds) opening.isOpen = openDoorIds.includes(opening.id);
       }
     }
     return copy;
-  }, [openDoorIds]);
+  }, [sourceProperty, openDoorIds]);
   return (
     <Canvas camera={{ position: [4.5, 8.5, 11], fov: 58, near: 0.1, far: 100 }} shadows>
       <color attach="background" args={['#101d27']} />
