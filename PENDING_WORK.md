@@ -431,3 +431,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Map pixel points and polygons into the shared world XZ coordinate frame.
 - [ ] Implement plan deskewing, dimension OCR and room/wall segmentation.
 - [ ] Preserve confidence and per-attribute evidence as extracted geometry is generated.
+
+
+### Plan-to-property draft increment
+- [x] Convert already-traced room polygons from image pixels into metric property geometry.
+- [x] Deduplicate exact shared wall edges and attach adjacent room IDs.
+- [x] Preserve scale evidence status and mark unscaled/default assumptions.
+- [ ] Implement robust partial-edge/T-junction wall splitting and opening extraction.
+- [ ] Implement actual raster plan understanding (deskew, OCR, segmentation) and reviewable polygon editing.
