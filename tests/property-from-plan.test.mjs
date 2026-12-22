@@ -39,6 +39,6 @@ test('rejects missing calibration, invalid room boundaries and unknown entry roo
   assert.throws(() => buildPropertyFromPlanRooms({
     transform,
     rooms: [{ id: 'bad', pixelBoundary: [[0, 0], [100, 100]] }]
-  }), /invalid/);
+  }), /at least three points/);
   assert.throws(() => buildPropertyFromPlanRooms({ ...input, entryRoomId: 'missing' }), /entryRoomId/);
 });
