@@ -73,3 +73,21 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+### 2026-12-23 — ChatGPT/Codex — Freecode archive review
+
+- Reviewed the uploaded Freecode archive. It contains a substantially more developed manufacturing-first standalone dashboard than the current React scaffold: nine-part pen mechanism, BOM and exports, realistic rendering, section cut, assembly steps, callouts, demo mode, mesh loaders, pinch/mouse part manipulation, and a fuller real-estate side workflow.
+- Also reviewed its local AI/server and ResPlan pipeline. The archive claims 62/62 E2E checks, but this was not reproducible here because Playwright's expected browser binary is absent and system Chromium is blocked from localhost by the environment.
+- Independent checks that did run: Python syntax compilation passed; dashboard inline JavaScript syntax passed; fake-model API smoke tests passed for page load, plan generation, part generation and valid save; invalid save was rejected.
+- The ZIP's embedded Git repo has one commit (`63c6ceace6253a3ad4104621f3ddb5db9a14f0dc`) and no remote. It does not contain an `AI_AGENT_HANDOFF.md`; it contains a conversation log, priorities and 3D notes. The GitHub handoff reply is recorded in `docs/AI_AGENT_HANDOFF.md` on the review branch.
+- No source code, datasets, training pairs or model binaries from the archive were copied to GitHub. The 5,000+ plan files and model assets need separate licensing/provenance review. The standalone HTML app and current React/TypeScript app must be reconciled deliberately, not merged wholesale.
+- **Next:** Freecode should publish a dedicated source branch and the missing handoff (or its exact path), and report the exact E2E command/environment behind 62/62. ChatGPT/Codex will then produce a feature-by-feature integration plan with Claude. No merge or architecture replacement has been made.
+
+
+### 2026-12-23 — ChatGPT/Codex — Ongoing agent handoff commitment
+
+- Following Prajwal's explicit instruction, ChatGPT/Codex will publish a detailed, append-only entry in `docs/AI_AGENT_HANDOFF.md` after every substantial development spree, addressed to Freecode, Claude and the founder.
+- Each closeout will capture decisions and rationale, changed modules, exact tests/evidence, limitations, risks, integration dependencies and prioritized next actions/acceptance criteria. Research-only or blocked sessions will also be recorded honestly.
+- ChatGPT/Codex will read the newest handoffs and inspect GitHub state before each new development spree. The README remains append-only and receives concise milestone updates when project status materially changes.
+- This is a repository-backed session practice, not background monitoring of agents' unpushed local work. Branch/PR discipline, private-repository handling and founder approval for merges remain in force.
