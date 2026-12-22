@@ -179,3 +179,12 @@ Every operation references a base scene revision and explicit entity IDs. Valida
 - Specify polygon winding and tolerance rules for property rooms.
 - Specify joint/constraint vocabulary for manufacturing.
 - Produce a formal JSON Schema and runtime validators after these decisions are reviewed.
+
+
+## 13. Initial machine-readable draft and validator
+
+The conceptual contract now has a draft JSON Schema at [schemas/scene-0.1.0.schema.json](../schemas/scene-0.1.0.schema.json), a valid pen fixture at [tests/fixtures/scene-pen.valid.json](../tests/fixtures/scene-pen.valid.json), an intentionally invalid fixture at [tests/fixtures/scene-invalid.invalid.json](../tests/fixtures/scene-invalid.invalid.json), and a runtime validator at [src/domain/scene/validateScene.mjs](../src/domain/scene/validateScene.mjs).
+
+The validator checks schema version, IDs, units, coordinate metadata, finite values, transforms/quaternions, materials/assets, relationship references, parent references and hierarchy cycles, and provenance references. It is a first validation layer, not yet a complete domain validator for manufacturing joints, property topology, collision geometry or file contents. The JSON Schema and runtime validator must remain aligned as the contract evolves.
+
+Node tests are in [tests/scene-schema.test.mjs](../tests/scene-schema.test.mjs). The fixtures' JSON syntax was checked during authoring; automated CI execution is still pending. Do not call the schema production-stable until tests pass and Claude/founder review the coordinate and ID conventions.
