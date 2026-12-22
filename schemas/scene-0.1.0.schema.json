@@ -44,6 +44,11 @@
       "maxItems": 100000,
       "items": { "$ref": "#/$defs/asset" }
     },
+    "materials": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": { "$ref": "#/$defs/material" }
+    },
     "revisions": {
       "type": "array",
       "items": { "$ref": "#/$defs/revision" }
