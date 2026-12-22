@@ -1,6 +1,6 @@
 # Prototype constraint checks
 
-**Status:** Implemented as a deterministic screening module for the current primitive assembly prototype. UI integration and imported-mesh support are not included in this slice.
+**Status:** Implemented as a deterministic screening module and preliminary panel in the React inspector. Imported-mesh support is not included.
 
 ## Purpose
 
