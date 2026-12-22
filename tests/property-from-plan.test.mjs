@@ -57,7 +57,10 @@ test('splits long shared edges at T-junctions and merges both adjacent room pair
   const sharedVertical = property.walls.filter((wall) => wall.roomIds.length === 2
     && Math.abs(wall.start[0] - 4) < 1e-8 && Math.abs(wall.end[0] - 4) < 1e-8);
   assert.equal(validation.valid, true);
-  assert.equal(property.walls.length, 9);
+  assert.equal(property.walls.length, 10);
   assert.equal(sharedVertical.length, 2);
   assert.deepEqual(sharedVertical.map((wall) => wall.roomIds).sort(), [['left', 'right-bottom'], ['left', 'right-top']]);
+  const sharedHorizontal = property.walls.filter((wall) => wall.roomIds.length === 2
+    && Math.abs(wall.start[1] - 1.5) < 1e-8 && Math.abs(wall.end[1] - 1.5) < 1e-8);
+  assert.equal(sharedHorizontal.length, 1);
 });
