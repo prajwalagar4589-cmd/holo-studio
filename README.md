@@ -111,3 +111,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Verification:** Combined Node suite across inspector, prototype checks, pointer intent and mesh analysis: 27/27 passed locally. CI for this new branch is pending.
 - **Limitations:** This is not an importer and is not yet wired to the UI. It does not check self-intersections, vertex-manifoldness, shell/cavity semantics, CAD tolerances, or units metadata. Passing topology checks is not proof of CAD validity.
 - **Next:** Connect GLB/glTF, OBJ and STL import to a canonical part representation, preserve node transforms and source provenance, then feed each triangulated mesh to this analyser. Do not commit the legacy training dataset or non-commercial pen model as part of that work.
+
+
+- **CI verification (23 December 2026):** GitHub Actions [run #492](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51151274679) completed successfully for the imported-mesh analysis branch. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. The mesh analyser remains a pure module and is not yet wired to a file importer.
