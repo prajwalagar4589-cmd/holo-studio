@@ -98,3 +98,11 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - Added a converter from the current pen array to the canonical scene representation, including assembly root, part entities, materials, containment links and provenance labels.
 - Added tests for valid conversion and rejection of malformed source data. GitHub Actions run #98 was queued; its result is pending verification.
 - The React viewport still uses the legacy pen array. The migration adapter is not yet wired into UI state.
+
+
+## Repository hygiene and CI update — 22 December 2026
+
+- GitHub Actions Verify run #98 passed for commit 3073b4f01d7334544be2893dbff81270a157e8f8. It includes npm tests for canonical scene validation, assembly transforms and legacy scene conversion, plus build, schema JSON syntax and Python service tests.
+- .gitignore now excludes .env variants except .env.example, local user uploads/data, secrets and key/certificate files.
+- Rules document status corrected to pending founder/Claude review.
+- Full secret scan, dependency audit and security testing remain unperformed.
