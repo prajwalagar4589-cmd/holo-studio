@@ -194,3 +194,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Hardened .gitignore for environment variants, local uploads/user data, secrets, keys and certificates while allowing .env.example.
 - Corrected RULES_AND_REGULATIONS.md status: it is a working draft pending founder and Claude review, not a final founder-approved policy.
 - The passing CI run verifies the code at that commit. Later documentation/security-hygiene changes still need their own branch-head CI result. No local secret-history scan or penetration test has been run.
+
+
+### 2026-12-22 — Repository inventory, performance utility and branch correction (ChatGPT)
+
+- Inspected a recursive Git tree at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166: 56 tracked blobs. Confirmed archive-only datasets, model weights and ancillary training files are not tracked in that tree; see docs/REPOSITORY_AUDIT.md and docs/IMPORT_MANIFEST.md.
+- Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs for rolling frame time, estimated FPS and P50/P95/P99 measurements. The utility is not integrated into the renderer or target-laptop benchmark.
+- Correction: six specification documents were accidentally written to default branch main because branch arguments were omitted. This was ChatGPT's error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No direct cleanup was made to main.
