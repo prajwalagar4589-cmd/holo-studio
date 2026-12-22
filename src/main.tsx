@@ -81,7 +81,7 @@ function App() {
       <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0,-1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
     </nav>
-    <p className="scene-status">Canonical scene v{canonicalScene.schemaVersion} · {canonicalScene.entities.length} entities · validation passed</p>
+    <p className="scene-status">Canonical scene v{canonicalScene.schemaVersion} · {canonicalScene.entities.length} entities · schema checks passed</p>
     <p>Use the controls to inspect the assembly. Camera gestures and AI generation are planned integrations.</p>
     <p role="status">{status}</p>
   </main>;
