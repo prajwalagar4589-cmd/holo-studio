@@ -11,7 +11,7 @@
 - P1 — Establish a coherent technical foundation: audit existing scaffold and Claude prototype; define scene data and integration plan.
 - P2 — Prove core interaction: assembly hierarchy, selection, explode/reassemble, gesture fallback and performance instrumentation.
 - P3 — Establish safe AI geometry workflow: provider adapter, schema, preview/accept/undo, validation and evaluation.
-- P4 — Maintain real-estate as a secondary track: floor-plan provenance, benchmark and measurable 2D-to-3D experiments.
+- P4 — Advance the real-estate track as a major application alongside manufacturing R&D: full-colour reconstruction from plans/photos/scans, evidence registration, semantic property geometry, collision-aware first-person navigation and measurable reconstruction benchmarks.
 - P5 — Prepare business validation: identify manufacturing workflows and interview questions; do not mistake a demo for product-market fit.
 
 ## 14-day plan
@@ -351,3 +351,13 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 ### Latest branch verification — 22 December 2026
 
 GitHub Actions Verify run #202 passed for the current documented review-branch head at commit 6e700acbd3344e8534677462e438eba8552e0e00. It completed npm ci, npm test, npm run build, JSON schema syntax validation and Python service unit tests. The application code at this head includes the canonical-scene workspace and gesture mapper changes already verified in earlier runs; this run also verifies the documentation/ADR/README updates.
+
+
+### 22 December 2026 — Founder scope clarification and property-domain work
+
+- The pen is only a test subject for shared 3D platform capabilities. Do not prioritize pen-specific features over the complete R&D dashboard.
+- Develop the shared workspace and two major application tracks: manufacturing/product R&D and realistic full-colour real-estate reconstruction/walkthrough.
+- Added property geometry validator and navigation graph modules with tests and documentation.
+- CI run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; verify the result.
+- Next implementation sequence: (1) robust property wall/room topology and opening validation, (2) continuous collision-aware first-person controller, (3) reference apartment fixture with materials and lighting, (4) workspace-level property mode and source/evidence panel, (5) reconstruction adapter contracts and evaluation harness.
+- Do not claim full-colour reconstruction, AI-generated property geometry, collision-safe walkthrough or dashboard completion until implemented and tested.
