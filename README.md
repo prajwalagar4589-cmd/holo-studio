@@ -342,3 +342,14 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added `tests/ai-proposal.test.mjs` and `docs/AI_PROPOSAL_SAFETY_BOUNDARY.md`.
 - The module does not call an AI provider or apply edits automatically. UI visual diff, accept/reject controls, provider adapter and additional safe geometry commands remain.
 - CI for the AI proposal commit is running; prior property controller/render-data CI through commit `e311adb3` passed.
+
+
+### 2026-12-22 — Codex: integrated workspace and shared edit operations
+
+- Added a dedicated real-estate tab with a full-colour synthetic apartment preview and a first-person walking mode. WASD/arrow movement and drag-to-look are connected to the single-storey controller; the preview hides ceilings to expose the room layout, while walkthrough mode enables them.
+- Added an R&D dashboard layout with a model hierarchy, central 3D viewport and selected-component inspector. The pen remains only the current assembly test object.
+- The viewport now applies canonical entity quaternion and scale transforms as well as translation.
+- Extended the shared scene command core with validated quaternion rotation and positive per-axis scale; extended AI proposals to preview those operations under the same approval/stale-preview guard.
+- Added [SCENE_EDIT_OPERATIONS.md](docs/SCENE_EDIT_OPERATIONS.md).
+- CI status: earlier pure property/controller/render-data tests passed (#255); AI proposal tests passed (#259); viewport component type-check passed (#278). Dashboard shell and latest edit-operation changes are awaiting the newest CI run. An earlier TS tuple typing failure was corrected and a subsequent build passed before the dashboard shell changes.
+- Remaining: browser interaction test, camera performance, full capsule/furniture collision, actual upload-to-AI reconstruction, textures/PBR lighting and multi-floor navigation.
