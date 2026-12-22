@@ -100,3 +100,12 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Created PROJECT_STATUS.md to distinguish verified, partial, blocked and untested work.
 - Preserved the earlier README description of real-estate-first as historical context. Correction: the founder's current product priority is manufacturing R&D first; real estate remains a secondary vertical. Do not silently rewrite or erase earlier notes.
 - No code release or merge to main was performed. The documents are on the import review branch and await Claude's review and Prajwal's approval.
+
+
+### 2026-12-23 — ChatGPT/Codex — Dashboard setup and progress review
+
+- Revisited the uploaded Freecode dashboard. Its manufacturing demo includes a nine-part assembly, direct part manipulation, BOM/exports, section cut, assembly sequence, callouts, model loaders and real-estate side workflows.
+- Added `docs/DASHBOARD_INTEGRATION.md` and a Windows PowerShell launcher for the existing standalone dashboard imported under `claude-build/`. The React/Vite app remains a separate development shell; neither app has been silently replaced.
+- Added `docs/PRODUCT_PROGRESS.md` with a capability-based status report and remaining work. The exact Freecode archive differs from the earlier imported dashboard and is not yet published as a GitHub source branch; source reconciliation is explicitly pending.
+- Verification remains limited to previously completed syntax/API smoke checks. The archive's 62/62 E2E claim, live AI, webcam, founder laptop and real CAD remain unverified.
+- Next: Freecode publishes source and test instructions; Claude reviews shell integration; Codex diffs and ports features after source becomes available.
