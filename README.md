@@ -222,6 +222,7 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - [Repository audit](docs/REPOSITORY_AUDIT.md)
 - [User workflows](docs/USER_WORKFLOWS.md)
 - [Proposed architecture](docs/ARCHITECTURE.md)
+- [ADR-0001: proposed primary frontend decision](docs/decisions/ADR-0001-primary-frontend.md)
 - [Canonical scene schema draft](docs/SCENE_SCHEMA.md)
 - [Machine-readable schema](schemas/scene-0.1.0.schema.json)
 - [AI edit approval and undo](docs/AI_EDIT_WORKFLOW.md)
