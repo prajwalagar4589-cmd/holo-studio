@@ -226,3 +226,13 @@ This section records progress against the 14-day plan. “Document drafted” do
 
 ### Scope and integrity note
 This work has advanced documentation and design across more than one week's roadmap, but it has not completed the 14-day plan. Several roadmap items are intentionally marked partial/documented because code, legal review, provider evaluation or target-device evidence is still missing. Do not change them to complete without that evidence.
+
+
+### 22 December 2026 — Scene schema and assembly operation implementation update
+
+- Added draft JSON Schema: schemas/scene-0.1.0.schema.json, including entities, relationships, assets, materials, transforms, provenance and revision metadata.
+- Added valid/invalid JSON fixtures and src/domain/scene/validateScene.mjs. The validator checks IDs/references, finite transforms, normalized quaternions, materials/assets, parent hierarchy cycles and provenance references.
+- Added tests/scene-schema.test.mjs for valid/invalid fixtures and key invariants. These tests have not yet been confirmed by a completed CI run.
+- Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. Explode offsets are calculated from original child transforms on each call; the source scene is not mutated, and reassembly returns original positions.
+- Updated CI to use npm ci and check that the schema file is valid JSON. A CI run started for an earlier branch commit; the latest workflow result must be checked before claiming the new tests passed.
+- Day 4 is now IMPLEMENTED AS A DRAFT with automated tests pending; Day 5 has a first pure transform utility with tests pending. These do not complete domain geometry validation or a full assembly UI.
