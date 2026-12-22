@@ -236,3 +236,13 @@ This work has advanced documentation and design across more than one week's road
 - Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. Explode offsets are calculated from original child transforms on each call; the source scene is not mutated, and reassembly returns original positions.
 - Updated CI to use npm ci and check that the schema file is valid JSON. A CI run started for an earlier branch commit; the latest workflow result must be checked before claiming the new tests passed.
 - Day 4 is now IMPLEMENTED AS A DRAFT with automated tests pending; Day 5 has a first pure transform utility with tests pending. These do not complete domain geometry validation or a full assembly UI.
+
+
+### CI verification update — 22 December 2026
+
+- GitHub Actions Verify run #85 completed successfully for commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6.
+- Verified steps: npm ci, npm test (including the new scene-schema and assembly-explode tests), npm run build, JSON syntax check for schemas/scene-0.1.0.schema.json, and Python unittest discovery under service/.
+- An earlier run #84 failed because the schema JSON check used PowerShell redirection on the Ubuntu runner. Corrected it to Bash redirection; run #85 passed. This failure/fix is preserved as project history.
+- The later documentation-only head commit had another CI run in progress at the time of this update; the successful run #85 verifies the code/test/CI changes present at its commit. Do not infer that every later documentation commit has finished CI until its run completes.
+- Day 4: draft schema, runtime validator, fixtures and tests are implemented and passed CI. Still requires review and deeper domain-specific validation.
+- Day 5: initial deterministic assembly explode/reassemble transform helper and tests are implemented and passed CI. Still not integrated into the React UI or a full assembly hierarchy/constraint system.
