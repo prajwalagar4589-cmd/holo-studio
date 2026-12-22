@@ -19,3 +19,12 @@ The browser workspace now has a component inspector and a measurement mode. Sele
 The known longest-side input defines the scene-to-mm conversion. The reference extent is captured from the original scene geometry, so preview scaling does not move the calibration baseline. Measurement mode assembles the model, then records the Euclidean distance between two clicked 3D surface points. Changing scale or calibration clears existing measurements to avoid stale values.
 
 Run the calculation and scene tests with `npm test`. Current geometry is simplified; volume/mass are only estimates for the rendered primitive. Do not use these outputs as CAD, stress, tolerance, fit or manufacturing validation. Variants are not yet saved to a project file. The React workspace still uses the local deterministic draft service; no hosted AI provider was added by this milestone.
+
+
+## Preliminary prototype constraint screening
+
+The inspector includes a **Prototype checks** section. Enter the usable X/Y/Z build envelope for a particular machine, optionally enter a minimum external-feature threshold, then run the checks. The result shows calibrated axis-aligned assembly bounds, remaining margin per axis, and any primitive parts below the entered threshold. It uses the current calibration and selected component's what-if scale preview. Changing the scene, calibration or inputs invalidates the previous result.
+
+This is an early screening aid only. It uses the current cylinder/frustum proxy dimensions, not arbitrary imported mesh geometry. It does not analyse wall thickness, holes, overhangs, supports, build-plate rotation/packing, process/material rules, tolerances, strength or actual slicer output. A passing result is not a printability or manufacturability guarantee. See [prototype constraint checks](PROTOTYPE_CONSTRAINT_CHECKS.md).
+
+The founder-provided legacy standalone prototype has been statically audited in [UPLOADED_ARCHIVE_AUDIT.md](UPLOADED_ARCHIVE_AUDIT.md). Its BOM, section-cut, assembly-step and guided-flat features are references for deliberate migration; do not assume they are already implemented in this React workspace.
