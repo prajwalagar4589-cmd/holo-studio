@@ -7,8 +7,12 @@ import { stepFirstPersonController } from '../domain/property/firstPersonControl
 
 type PropertyViewportProps = {
   walkMode: boolean;
+  openDoorIds?: string[];
+  onDoorToggle?: (openingId: string) => void;
   onRoomChange?: (roomId: string) => void;
 };
+
+type PropertySceneProps = PropertyViewportProps & { property: any };
 
 const referenceProperty = createReferenceApartment();
 
@@ -28,8 +32,8 @@ function Surface({ surface, color }: { surface: any; color: string }) {
   );
 }
 
-function PropertyScene({ walkMode, onRoomChange }: PropertyViewportProps) {
-  const data = useMemo(() => buildPropertyRenderData(referenceProperty), []);
+function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property }: PropertySceneProps) {
+  const data = useMemo(() => buildPropertyRenderData(property), [property]);
   const materials = useMemo(() => new Map(data.materials.map((material: any) => [material.id, material])), [data]);
   const lastRoom = useRef('');
 
@@ -55,7 +59,7 @@ function PropertyScene({ walkMode, onRoomChange }: PropertyViewportProps) {
         const isWindow = panel.kind === 'window';
         const isDoor = panel.kind === 'door';
         return (
-          <mesh key={panel.id} position={panel.position} rotation={[0, panel.rotationY, 0]} castShadow receiveShadow>
+          <mesh key={panel.id} position={panel.position} rotation={[0, panel.rotationY, 0]} castShadow receiveShadow onClick={panel.kind === 'door' && panel.openingId ? (event) => { event.stopPropagation(); onDoorToggle?.(panel.openingId); } : undefined}>
             <boxGeometry args={panel.size} />
             <meshStandardMaterial
               color={isDoor ? '#795b43' : material?.baseColor ?? (isWindow ? '#80b9cf' : '#e7e1d7')}
@@ -74,12 +78,12 @@ function PropertyScene({ walkMode, onRoomChange }: PropertyViewportProps) {
           <meshStandardMaterial color={item.materialColor ?? '#9b8874'} roughness={0.82} />
         </mesh>
       ))}
-      <PropertyCamera walkMode={walkMode} onRoomChange={onRoomChange} />
+      <PropertyCamera walkMode={walkMode} onRoomChange={onRoomChange} property={property} />
     </>
   );
 }
 
-function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
+function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps) {
   const { camera, gl } = useThree();
   const state = useRef({ position: [2, 2] as [number, number], yaw: 0, pitch: 0 });
   const keys = useRef(new Set<string>());
@@ -150,7 +154,7 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
     const pressed = keys.current;
     const forward = Number(pressed.has('KeyW') || pressed.has('ArrowUp')) - Number(pressed.has('KeyS') || pressed.has('ArrowDown'));
     const strafe = Number(pressed.has('KeyD') || pressed.has('ArrowRight')) - Number(pressed.has('KeyA') || pressed.has('ArrowLeft'));
-    const next = stepFirstPersonController(referenceProperty, state.current, {
+    const next = stepFirstPersonController(property, state.current, {
       forward,
       strafe,
       yawDelta: look.current.yaw,
@@ -171,11 +175,20 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
   return null;
 }
 
-export function PropertyViewport({ walkMode, onRoomChange }: PropertyViewportProps) {
+export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange }: PropertyViewportProps) {
+  const property = useMemo(() => {
+    const copy = createReferenceApartment();
+    for (const wall of copy.walls) {
+      for (const opening of wall.openings ?? []) {
+        if (opening.type === 'door' || opening.connectsRoomIds) opening.isOpen = openDoorIds.includes(opening.id);
+      }
+    }
+    return copy;
+  }, [openDoorIds]);
   return (
     <Canvas camera={{ position: [4.5, 8.5, 11], fov: 58, near: 0.1, far: 100 }} shadows>
       <color attach="background" args={['#101d27']} />
-      <PropertyScene walkMode={walkMode} onRoomChange={onRoomChange} />
+      <PropertyScene property={property} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} />
     </Canvas>
   );
 }
