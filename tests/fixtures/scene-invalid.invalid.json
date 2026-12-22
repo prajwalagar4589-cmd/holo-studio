@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "0.1.0",
+  "sceneId": "invalid-scene",
+  "name": "Invalid fixture",
+  "units": { "length": "metres", "angle": "rad" },
+  "coordinateSystem": { "handedness": "right", "up": "Y", "forward": "-Z" },
+  "entities": [
+    {
+      "id": "duplicate",
+      "kind": "part",
+      "name": "Bad part",
+      "transform": { "translation": [0, 0], "rotation": [0, 0, 0, 0], "scale": [1, 1, 1] },
+      "attributes": {}
+    },
+    {
+      "id": "duplicate",
+      "kind": "unknown_kind",
+      "name": "Duplicate ID",
+      "transform": { "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "attributes": {}
+    }
+  ],
+  "relationships": [],
+  "assets": []
+}

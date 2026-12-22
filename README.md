@@ -1,6 +1,6 @@
 # Holo Studio
 
-Holo Studio is a gesture-controlled 3D visualization and design workspace. The long-term vision is to turn verbal ideas or 2D blueprints into editable 3D drafts, refine them through conversation, and inspect them with small hand gestures. The initial business focus is real estate, especially showing prospective buyers a walkthrough of an under-construction flat. Manufacturing and prototyping are additional use cases.
+Holo Studio is a unified 3D R&D and visualization workspace with two major product tracks: (1) manufacturing/product R&D—turning verbal ideas, drawings and imported assets into editable assemblies that can be inspected, refined and prepared for specialist engineering tools; and (2) real-estate reconstruction—turning user-provided floor plans, photographs and scans into full-colour, editable 3D properties for realistic continuous first-person walkthroughs. The pen is only a small test assembly used to validate shared platform capabilities; it is not the product roadmap or the measure of project progress.
 
 ## Collaboration
 
@@ -100,3 +100,344 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Created PROJECT_STATUS.md to distinguish verified, partial, blocked and untested work.
 - Preserved the earlier README description of real-estate-first as historical context. Correction: the founder's current product priority is manufacturing R&D first; real estate remains a secondary vertical. Do not silently rewrite or erase earlier notes.
 - No code release or merge to main was performed. The documents are on the import review branch and await Claude's review and Prajwal's approval.
+
+
+---
+
+## 2026-12-22 — Real-estate AI walkthrough requirements (ChatGPT)
+
+- Founder clarified the real-estate target: the built-in AI constructs a full-colour 3D property from user-uploaded images and/or scans; the user then explores it in a realistic first-person walkthrough.
+- Added [docs/REAL_ESTATE_WALKTHROUGH_SPEC.md](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md). It distinguishes what floor plans, photos, videos, depth scans and photogrammetry can establish; defines an evidence-preserving reconstruction pipeline; specifies materials/lighting, semantic property geometry, first-person movement, collision, privacy and milestone acceptance gates.
+- Added six real-estate tasks to PENDING_WORK.md without changing the manufacturing-first overall priority.
+- Key design principle: a floor plan alone cannot reveal all appearance or vertical dimensions. The AI may infer or suggest missing details, but must label them and never present them as measured facts. Visual realism and geometric accuracy are evaluated separately.
+- No implementation or runtime test was performed in this documentation session. Existing dashboard features such as walk-inside and realistic mode require direct source audit before being treated as verified.
+- Working branch: `codex/real-estate-walkthrough-spec`. Claude review is welcome; merge remains subject to review and founder approval.
+
+
+### 2026-12-22 — Real-estate prototype source audit (ChatGPT)
+
+- Inspected the imported HTML dashboard, Python server and plan validator rather than relying on archived project claims.
+- Found a useful starting point: sample 2BHK, text-to-plan, one-image blueprint route, rectangular room meshes, floor finish choices, furnishing action, basic overlap checks and a guided room-view tour.
+- Important correction: current “Walk inside” mode changes camera position between room centres; it is not continuous first-person walking and no collision controller was found in the inspected path.
+- The hosted blueprint prompt currently assumes an 8–12 metre width when no scale is printed. This must be surfaced as an unverified estimate or replaced with a clarification request.
+- Added [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md) with file-based evidence, gaps and a safe implementation order.
+- Audit method: static source inspection only; no runtime tests were run.
+
+
+### 2026-12-22 — Navigation and reconstruction engineering design (ChatGPT)
+
+- Continued source-led preparation while Claude was unavailable; no changes were made to `main` and no merge was attempted.
+- Added [docs/FIRST_PERSON_NAVIGATION_SPEC.md](docs/FIRST_PERSON_NAVIGATION_SPEC.md), defining continuous first-person movement, collision, floor support, door traversal, room reachability, comfort controls and automated route tests.
+- Added [docs/PROPERTY_RECONSTRUCTION_PIPELINE.md](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md), defining how the built-in AI should combine plans, photos and scans into an evidence-tracked semantic property scene with full-colour materials and a navigable output.
+- Reviewed the React/Vite scaffold and imported Claude dashboard. The scaffold currently renders the manufacturing pen scene; the imported dashboard has a guided room-view tour, not continuous first-person movement. The reconstruction server has a single-image blueprint path and rectangular-room plan representation; scan registration and evidence provenance are not implemented in the inspected paths.
+- Key architecture decision proposed: build a deterministic, manually authored full-colour reference flat and a real first-person controller before attempting AI reconstruction. This separates navigation defects from model-generation defects.
+- Verification: source inspection only. No browser runtime, webcam, AI-provider, scan or target-laptop performance tests were run. New documents are proposals, not code implementation.
+- Timing: continue low-cost research, architecture and documentation preparation now; retain the previously stated post-JEE Advanced implementation start unless Prajwal changes it.
+- Branch: `codex/real-estate-walkthrough-spec`; commits: `14163643ef4502ebe1e7d59996d06f7b7e74031a` and `9edb8c7156fc80503e4eb61cf742307929e88226`.
+
+
+## Build, upload and run instructions
+
+The step-by-step guide for repository structure, GitHub upload/review, Windows setup, local execution, tests, release builds and eventual production deployment is [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md). For the current prototype's shorter developer quickstart, see [docs/development.md](docs/development.md).
+
+### 2026-12-22 — Build and release handover guide (ChatGPT)
+
+- Added [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md), explaining the repository structure, the distinction between the React app's deterministic local Python service and Claude's imported standalone server, Windows prerequisites, GitHub branch/PR upload workflow, current local run commands, test/build commands and the future production release process.
+- Important correction: the current app is a browser development prototype. `npm run build` creates a frontend bundle in `dist/`; it does not create a Windows executable or deploy a complete AI service. Production deployment remains blocked on backend, authentication, storage, privacy, upload security and operations work.
+- Verification: guide commands were checked against the inspected `package.json`, `vite.config.ts`, `src/main.tsx`, `service/scene_service.py`, CI workflow and development notes. Commands were not executed in this GitHub-connected environment.
+- Branch: `codex/real-estate-walkthrough-spec`. Commit: `100c8ced4fab46be2e8084867fc5524d3da17d20`.
+
+
+### 2026-12-22 — Repository audit, workflows and architecture planning (ChatGPT)
+
+- Added [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md): explains repository layout, the two separate Python service paths, Windows PowerShell setup, GitHub PR upload, current React prototype execution, tests/build and future production release requirements. Linked it from the root README and clarified docs/development.md.
+- Added [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md): source-level inventory and integration/security risks. It explicitly states that this was not a full local tree scan or runtime audit.
+- Added [docs/USER_WORKFLOWS.md](docs/USER_WORKFLOWS.md): three manufacturing workflows and one real-estate workflow with inputs, outputs, risks and acceptance criteria.
+- Added [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SCENE_SCHEMA.md](docs/SCENE_SCHEMA.md): proposed modular React architecture and conceptual renderer-independent scene model. These are proposals, not approved implementation changes.
+- Added [docs/GESTURE_SPEC.md](docs/GESTURE_SPEC.md), [docs/PERFORMANCE_PLAN.md](docs/PERFORMANCE_PLAN.md), [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md), [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md), [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md) and [docs/IMPORT_EXPORT_MATRIX.md](docs/IMPORT_EXPORT_MATRIX.md).
+- Added [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md) and [docs/FLOORPLAN_DATA_AUDIT.md](docs/FLOORPLAN_DATA_AUDIT.md). Dataset rights are explicitly unverified; no training/commercial permission is assumed.
+- Updated PENDING_WORK.md with a day-by-day status table. Days 2, 6, 8, 10 and 11 have documentation deliverables; days 1, 3, 4, 5, 7, 9, 12, 13 and 14 remain partial/proposed/blocked pending implementation, tests, rights review or founder/Claude decisions.
+- No runtime tests were executed in this GitHub-only work session. All commands and repository claims were cross-checked against the inspected files; actual local execution remains required.
+- Working branch: codex/real-estate-walkthrough-spec. Changes remain unmerged.
+
+
+### 2026-12-22 — First scene-core implementation (ChatGPT)
+
+- Added a draft canonical JSON Schema at schemas/scene-0.1.0.schema.json and valid/invalid fixtures under tests/fixtures/.
+- Added src/domain/scene/validateScene.mjs with checks for unique IDs, finite transforms, normalized quaternions, units/coordinate metadata, material and asset references, relationship references, hierarchy cycles and provenance references.
+- Added tests/scene-schema.test.mjs covering the valid/invalid fixtures and key validation failures.
+- Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. The helper computes non-destructive deterministic explode offsets and exact original assembled positions.
+- Changed CI to use npm ci and parse the schema JSON. JSON syntax for the schema and fixtures was checked through the repository integration. The GitHub Actions run was still in progress when checked; no test pass is claimed.
+- This is an initial domain-core slice, not yet wired into the React UI or the imported dashboard. The property geometry validator and assembly relationships still need richer domain-specific rules.
+
+
+### 2026-12-22 — Scene-core CI verification (ChatGPT)
+
+- GitHub Actions Verify run #85 passed on commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6: npm ci, npm test, npm run build, JSON schema syntax validation and Python service unit tests.
+- The new canonical scene validator/fixture tests and assembly explode/reassemble tests were included in that successful run.
+- CI run #84 initially failed because a PowerShell output redirection token was used on Ubuntu. Fixed the workflow to use Bash redirection; run #85 then passed. The failure and correction are documented rather than hidden.
+- A later documentation-only commit triggered another CI run that was still in progress when checked.
+- The domain helpers are not yet wired into the UI. CI passing is not proof of real-world geometry correctness or first-person property navigation.
+
+
+### 2026-12-22 — Legacy pen scene migration adapter (ChatGPT)
+
+- Added src/domain/scene/convertLegacyParts.mjs to map the current four-part pen prototype into the canonical scene model with assembly hierarchy, material references, containment relationships and explicit illustrative provenance.
+- Added tests/scene-migration.test.mjs for conversion validity, source immutability, invalid legacy data and invalid scene IDs.
+- The adapter is isolated and does not yet change the React viewport. UI integration waits for the schema and architecture review.
+- GitHub Actions run #98 was queued for this change; results must be checked before marking the new tests passed.
+
+
+### 2026-12-22 — CI verification and repository hygiene (ChatGPT)
+
+- GitHub Actions Verify run #98 passed for commit 3073b4f01d7334544be2893dbff81270a157e8f8. It ran npm ci, npm test (including canonical scene validation, assembly explode/reassemble and legacy pen migration tests), npm run build, JSON schema syntax validation and Python service unit tests.
+- Hardened .gitignore for environment variants, local uploads/user data, secrets, keys and certificates while allowing .env.example.
+- Corrected RULES_AND_REGULATIONS.md status: it is a working draft pending founder and Claude review, not a final founder-approved policy.
+- The passing CI run verifies the code at that commit. Later documentation/security-hygiene changes still need their own branch-head CI result. No local secret-history scan or penetration test has been run.
+
+
+### 2026-12-22 — Repository inventory, performance utility and branch correction (ChatGPT)
+
+- Inspected a recursive Git tree at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166: 56 tracked blobs. Confirmed archive-only datasets, model weights and ancillary training files are not tracked in that tree; see docs/REPOSITORY_AUDIT.md and docs/IMPORT_MANIFEST.md.
+- Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs for rolling frame time, estimated FPS and P50/P95/P99 measurements. The utility is not integrated into the renderer or target-laptop benchmark.
+- Correction: six specification documents were accidentally written to default branch main because branch arguments were omitted. This was ChatGPT's error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No direct cleanup was made to main.
+
+
+### 2026-12-22 — Performance utility CI result (ChatGPT)
+
+- GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It ran npm ci, npm test (including the new frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests.
+- The rolling frame-time utility is now CI-tested, but still not integrated into the live renderer or measured on the founder's laptop.
+
+
+## Documentation index (working branch)
+
+**Founder and operating documents**
+- [Aim and objectives](AIM_AND_OBJECTIVES.md)
+- [Rules and regulations — draft pending review](RULES_AND_REGULATIONS.md)
+- [Pending work / 14-day roadmap](PENDING_WORK.md)
+- [Current project status](PROJECT_STATUS.md)
+- [Build, upload and run guide](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md)
+
+**Architecture and core engineering**
+- [Repository audit](docs/REPOSITORY_AUDIT.md)
+- [User workflows](docs/USER_WORKFLOWS.md)
+- [Proposed architecture](docs/ARCHITECTURE.md)
+- [ADR-0001: proposed primary frontend decision](docs/decisions/ADR-0001-primary-frontend.md)
+- [Canonical scene schema draft](docs/SCENE_SCHEMA.md)
+- [Machine-readable schema](schemas/scene-0.1.0.schema.json)
+- [AI edit approval and undo](docs/AI_EDIT_WORKFLOW.md)
+- [Import/export matrix](docs/IMPORT_EXPORT_MATRIX.md)
+- [Performance measurement plan](docs/PERFORMANCE_PLAN.md)
+- [Gesture interaction specification](docs/GESTURE_SPEC.md)
+
+**AI, safety and data**
+- [AI integration design](docs/AI_INTEGRATION.md)
+- [AI evaluation plan](docs/AI_EVALUATION.md)
+- [Security and safety review](docs/SECURITY_AND_SAFETY_REVIEW.md)
+- [Floor-plan dataset audit](docs/FLOORPLAN_DATA_AUDIT.md)
+- [Original import manifest](docs/IMPORT_MANIFEST.md)
+
+**Real-estate product track**
+- [Full-colour walkthrough requirement](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md)
+- [Prototype audit](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md)
+- [Property scene schema](docs/PROPERTY_SCENE_SCHEMA.md)
+- [First-person navigation](docs/FIRST_PERSON_NAVIGATION_SPEC.md)
+- [Property reconstruction pipeline](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md)
+
+
+### 2026-12-22 — Week-one engineering checkpoint (ChatGPT)
+
+- The live pen viewport now shows a compact FPS/P95 frame-time readout using the rolling metrics utility. This is a diagnostic overlay, not a full profiler or benchmark.
+- Updated docs/PERFORMANCE_PLAN.md with the integration details.
+- Added a first-week checkpoint to PENDING_WORK.md. Days 2, 4 and 5 have meaningful documentation/code deliverables; Days 1, 3, 6 and 7 remain partial pending scans, approvals, camera integration and target-device measurements.
+- The current performance overlay commit's CI run was still in progress at the time of this entry; verify before calling the overlay build green.
+- Week one is not declared complete. Remaining gates include architecture approval, schema/domain test expansion, canonical scene UI integration, manufacturing pilot selection, local security/licence scans and browser interaction testing.
+
+
+### 2026-12-22 — Performance overlay CI result (ChatGPT)
+
+- GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. It ran npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service tests.
+- The FPS/P95 readout compiles and is covered by the existing build/test pipeline; actual rendering performance on the founder's laptop remains unmeasured.
+
+
+### 2026-12-22 — Canonical scene and live diagnostics integrated into the pen workspace (ChatGPT)
+
+- React now derives a canonical v0.1.0 scene from the current pen parts through the migration adapter and displays schema/entity count plus validation status. The legacy part array remains the state source; the canonical scene is not yet persisted or used as the renderer's source of truth.
+- The viewport displays rolling FPS/P95 frame time. GitHub Actions run #159 passed on commit a74f8dd78c3fe55c982276e9c3f5569c51415bef: npm ci, npm tests, production build, schema JSON syntax and Python service tests.
+- Added further scene validation tests for material/asset references and revision parent links in commit d213ec31529a4f8d702409b229baad29c94556c4; latest CI for that test-only extension is pending.
+
+
+### 2026-12-22 — Expanded scene validation CI result (ChatGPT)
+
+- GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4.
+- Added material/geometry asset reference, material range and revision-parent tests; the run passed npm ci, all Node tests, production build, scene schema JSON syntax validation and Python service unit tests.
+
+
+### 2026-12-22 — Canonical scene state integrated into pen prototype (ChatGPT)
+
+- Refactored the React pen workspace to use canonical scene documents as its undo-history state. Rendering now reads canonical part entities and material records; selection uses stable entity IDs.
+- Added an immutable `entity.translate` command in src/domain/scene/commands.mjs. It validates both input and output scenes and preserves the prior revision for undo.
+- Added command tests. Explode/assemble remains a derived view transform, preserving original canonical transforms.
+- The deterministic local draft service still returns legacy part arrays; the converter is now the explicit boundary into the canonical scene model.
+- GitHub Actions run #177 was queued for this refactor at the time of the entry. Browser manual verification and persistence remain outstanding.
+
+
+### 2026-12-22 — Architecture ADR and gesture mapper hardening (ChatGPT)
+
+- Added proposed ADR-0001 comparing React/Vite as primary shell, standalone dashboard as primary and dual-app maintenance. Recommendation: React/Vite primary, retain claude-build as reference during tested migration. Founder/Claude approval remains pending.
+- Hardened pinch mapper thresholds and tracking-loss behaviour; added tests for invalid thresholds, invalid landmarks and tracking loss.
+- GitHub Actions run #185 passed for the canonical-scene UI refactor after fixing a TypeScript Map inference issue. Run #190 for the subsequent gesture/ADR commit was queued at last check.
+- Gesture mapping is not the same as camera capture or MediaPipe inference; those remain unimplemented in the React workspace.
+
+
+### 2026-12-22 — Gesture and canonical workspace verification (ChatGPT)
+
+- GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba: npm ci, all Node tests, production build, schema JSON syntax check and Python service tests.
+- The tests include the new gesture threshold/tracking-loss cases. The React canonical-scene state refactor also passed the build in this run.
+- Gesture mapper unit tests do not prove webcam/MediaPipe integration; that work remains. ADR-0001 remains proposed for founder/Claude review.
+
+
+### 2026-12-22 — Latest review-branch CI verification (ChatGPT)
+
+- GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba8552e0e00.
+- It completed npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service unit tests.
+- This is the latest branch-head verification recorded at the time of writing. Browser E2E and hardware-specific checks remain unavailable/unrun.
+
+
+### 2026-12-22 — Product scope correction and property-domain implementation (ChatGPT)
+
+- Founder clarified that the pen is a test subject only. Development must target the complete R&D software dashboard and the realistic real-estate experience in parallel, rather than allowing the pen prototype to dominate.
+- Product framing updated: one shared 3D workspace/platform with two major application tracks—manufacturing/product R&D and full-colour AI-assisted property reconstruction with continuous first-person navigation.
+- Added `src/domain/property/validatePropertyGeometry.mjs`: deterministic checks for metre units, polygon degeneracy/self-intersection, wall dimensions, room references and opening bounds.
+- Added `src/domain/property/navigationGraph.mjs`: room connectivity is derived only from explicitly traversable, open openings; disconnected rooms and malformed connections are surfaced rather than guessed.
+- Added focused Node tests and design notes in `docs/PROPERTY_GEOMETRY_VALIDATION.md` and `docs/PROPERTY_NAVIGATION_GRAPH.md`.
+- Verification: GitHub Actions Verify run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; results must be checked before calling these tests/build green. No browser walkthrough, AI reconstruction or target-device test is claimed.
+- Next: add collision-aware continuous navigation over semantic property geometry, then connect property scenes to the shared workspace without making the pen-specific UI the application's centre.
+
+
+### 2026-12-22 — Codex: first-person controller foundation
+
+- Goal: advance the property walkthrough as a real application track while keeping the shared R&D platform central; the pen remains a test assembly only.
+- Added `src/domain/property/firstPersonController.mjs`: frame-time-scaled keyboard/controller movement, yaw/pitch, normalized diagonal speed, semantic room membership, open/closed-door collision delegation and room-derived eye height.
+- Added `tests/first-person-controller.test.mjs` and `docs/FIRST_PERSON_CONTROLLER_CORE.md`.
+- Verification: GitHub Actions run pending at the time of this entry. Unit tests are designed for open doorway transition, closed-door blocking, pitch/eye-height bounds, invalid input and diagonal speed.
+- Limits: no rendered camera/keyboard UI integration, full capsule physics, furniture collision, stairs or multi-floor navigation yet. No browser E2E or target-machine test claimed.
+- Next: connect the controller to a dedicated property viewport and render the synthetic apartment with room-specific PBR materials; keep reconstruction pipeline as a separate track.
+
+
+### 2026-12-22 — Codex: property viewport foundations
+
+- Added `src/domain/property/buildPropertyRenderData.mjs`, a renderer-neutral builder for coloured room floor/ceiling polygons, wall panels split around openings, glazing, closed door panels and optional furniture with evidence labels.
+- Added `tests/property-render-data.test.mjs` and `docs/PROPERTY_RENDER_DATA.md`.
+- This is the data contract for the future real-time property viewport, not a rendered walkthrough. It does not generate textures, lighting, photorealism or AI reconstruction.
+- Added `src/domain/property/firstPersonController.mjs`, controller tests and `docs/FIRST_PERSON_CONTROLLER_CORE.md` in the same workstream.
+- GitHub Actions run #248 is queued for the latest controller test commit; the render-data commits are included in that branch history and will be covered by the subsequent push run.
+- Next: build a dedicated property viewport consuming these descriptors, then connect the controller and implement keyboard/mouse look and movement. Keep property reconstruction as an independent AI/evidence pipeline.
+
+
+### 2026-12-22 — Codex: safe AI scene proposal boundary
+
+- Added `src/domain/scene/aiProposal.mjs`: strict structured proposal envelope, allowlisted operations, immutable preview generation and explicit user-approval gate.
+- Current allowlist intentionally supports only `entity.translate`; arbitrary scripts, unknown fields and unknown operations are rejected. Acceptance fails if the live scene changed after preview creation.
+- Added `tests/ai-proposal.test.mjs` and `docs/AI_PROPOSAL_SAFETY_BOUNDARY.md`.
+- The module does not call an AI provider or apply edits automatically. UI visual diff, accept/reject controls, provider adapter and additional safe geometry commands remain.
+- CI for the AI proposal commit is running; prior property controller/render-data CI through commit `e311adb3` passed.
+
+
+### 2026-12-22 — Codex: integrated workspace and shared edit operations
+
+- Added a dedicated real-estate tab with a full-colour synthetic apartment preview and a first-person walking mode. WASD/arrow movement and drag-to-look are connected to the single-storey controller; the preview hides ceilings to expose the room layout, while walkthrough mode enables them.
+- Added an R&D dashboard layout with a model hierarchy, central 3D viewport and selected-component inspector. The pen remains only the current assembly test object.
+- The viewport now applies canonical entity quaternion and scale transforms as well as translation.
+- Extended the shared scene command core with validated quaternion rotation and positive per-axis scale; extended AI proposals to preview those operations under the same approval/stale-preview guard.
+- Added [SCENE_EDIT_OPERATIONS.md](docs/SCENE_EDIT_OPERATIONS.md).
+- CI status: earlier pure property/controller/render-data tests passed (#255); AI proposal tests passed (#259); viewport component type-check passed (#278). Dashboard shell and latest edit-operation changes are awaiting the newest CI run. An earlier TS tuple typing failure was corrected and a subsequent build passed before the dashboard shell changes.
+- Remaining: browser interaction test, camera performance, full capsule/furniture collision, actual upload-to-AI reconstruction, textures/PBR lighting and multi-floor navigation.
+
+
+### 2026-12-22 — Codex: property evidence intake contract
+
+- Added `src/domain/property/evidenceManifest.mjs` and tests. It validates role/MIME allowlists for floor plans, photos and supported scan files; safe basenames; SHA-256 metadata; duplicate IDs/content; and per-file, total-size and file-count limits.
+- Added [PROPERTY_EVIDENCE_MANIFEST.md](docs/PROPERTY_EVIDENCE_MANIFEST.md), explicitly separating metadata validation from byte hashing/signature sniffing, upload, parsing, storage and AI processing.
+- CI for the integrated dashboard and scene edit operations passed at commit `fb902aee`. Evidence-manifest tests are now queued/in progress on the latest commits; no pass is claimed yet.
+- Next: implement browser byte hashing/signature inspection and a consent-gated local upload workflow before any provider integration.
+
+
+### 2026-12-22 — Codex: local property evidence inspection
+
+- Added `src/domain/property/inspectEvidenceFile.mjs`: local byte-signature checks for PNG/JPEG/WebP/PDF and GLB/glTF JSON/OBJ/STL, per-file size guard, MIME mismatch rejection and SHA-256 hashing via Web Crypto.
+- Added `tests/property-evidence-inspection.test.mjs` and [PROPERTY_EVIDENCE_INSPECTION.md](docs/PROPERTY_EVIDENCE_INSPECTION.md).
+- This does not upload or store files, parse PDF/scan geometry, scan for malware or send anything to an AI provider. A future upload flow still needs consent, private storage, deletion and server-side validation.
+- CI for the evidence manifest and integrated UI is still running on the latest branch commits; the latest file-inspection tests are pending verification.
+
+
+### 2026-12-22 — Codex: local-only property evidence intake UI
+
+- Added floor-plan, photo and 3D scan selectors to the Real-estate Studio. Selected files are read locally, signature-checked and hashed, then added to an in-memory evidence manifest. Users can remove individual entries or clear the list.
+- The UI explicitly says files are not uploaded or sent to AI. No persistence or network transfer is performed.
+- The evidence inspection tests passed in CI's `npm test` step (82 tests on the first UI integration attempt); that attempt's production build caught a TypeScript options-inference error, which was corrected with explicit JSDoc typing. A subsequent check run for commit `85dba6aa` passed; its parallel check is still running.
+- Next: verify the latest run, then build local image/plan parsing and source registration contracts before considering any hosted AI provider.
+
+
+### 2026-12-22 — Codex: floor-plan scale calibration
+
+- Added `src/domain/property/planScaleCalibration.mjs`: calibrates pixels-per-metre from user-known dimensions, rejects conflicting scale measurements and maps image pixels/polygons into the shared world XZ coordinate frame.
+- Added tests and [PLAN_SCALE_CALIBRATION.md](docs/PLAN_SCALE_CALIBRATION.md).
+- This does not detect room boundaries or read dimensions from images. It establishes a defensible coordinate transform once dimensions are supplied; OCR/segmentation and AI extraction remain separate work.
+
+
+### 2026-12-22 — Codex: traced floor-plan to semantic property draft
+
+- Added `src/domain/property/buildPropertyFromPlanRooms.mjs`: maps already-traced room polygons through the calibrated image-to-world transform, builds semantic room/wall records, deduplicates exact shared edges and validates the resulting property geometry.
+- The output carries measured-vs-inferred scale provenance, default materials and explicit warnings. Openings/furniture are left empty rather than guessed.
+- Added tests and [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
+- This is not image understanding: a person or future AI stage must still trace room polygons and identify doors/windows. T-junction/partial shared-wall segmentation remains a known limitation.
+- The previous scale-calibration CI attempt exposed one incorrect test expectation; that test was corrected. The current branch run is pending.
+
+
+### 2026-12-22 — Codex: floor-plan pipeline verification
+
+- Corrected two test expectations discovered by CI (scale-transform error path and malformed room polygon message); no production logic change was required for those two test fixes.
+- Latest GitHub Actions run #374 passed for commit `a37415dc`: `npm ci`, all Node tests, TypeScript/Vite production build, JSON schema validation and Python service tests.
+- The latest passing run now covers the property evidence intake, scale calibration, traced-room-to-property conversion, AI proposal boundary, first-person viewport and R&D dashboard code in this branch.
+- This is CI verification only; it does not replace browser interaction, real uploaded-property reconstruction or target-laptop testing.
+
+
+### 2026-12-22 — Codex: partial shared-wall and T-junction handling
+
+- Improved `buildPropertyFromPlanRooms`: collinear room-boundary edges are split at all shared endpoints before deduplication. A long edge shared by multiple shorter room edges now becomes matching wall segments with the correct adjacent room IDs.
+- Added a three-room T-junction test and updated [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
+- CI for the T-junction implementation/test is pending. The previous full integrated run #374 passed before this refinement.
+
+
+### 2026-12-22 — Codex: plan geometry refinement and verification
+
+- Improved the traced-plan builder to split collinear edges at shared endpoints before deduplication. This now handles T-junctions where one room's long wall meets multiple shorter room edges.
+- Normalized property evidence labels to the canonical `measured` / `inferred` vocabulary while retaining `scaleSource: user_known_dimensions` as separate provenance metadata.
+- Added a three-room T-junction test and scale-source provenance assertion.
+- GitHub Actions run #400 passed for commit `32234470`: npm install, all Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
+
+
+### 2026-12-22 — Codex: evidence-backed opening annotations
+
+- Added `src/domain/property/applyPlanOpeningAnnotations.mjs`: maps traced door/window endpoints from plan pixels onto a chosen semantic wall, derives metric offset/width, validates line deviation and bounds, attaches provenance and rejects overlapping spans.
+- Interior doors link their two rooms and are traversable but default closed; windows remain non-traversable. Source property is cloned and geometry is revalidated.
+- Added tests and [PLAN_OPENING_ANNOTATIONS.md](docs/PLAN_OPENING_ANNOTATIONS.md).
+- This is annotation ingestion, not automatic detection of doors/windows from raster plans. Door animation/toggle UI and detailed window frames remain.
+- CI for this new opening annotation module is pending. Prior T-junction + provenance CI run #400 passed.
+
+
+### 2026-12-22 — Codex: opening annotation verification
+
+- Corrected the door-room ID test to match the stable sorted room order. The latest code check run #413 passed for commit `d77eff49`, including the new door/window annotation tests and full Node/TypeScript/Python CI suite.
+- The property pipeline can now accept traced room polygons, calibrate metric scale, build semantic walls, split T-junctions and attach traced door/window spans with provenance. The resulting property data can feed the full-colour renderer and first-person collision/navigation modules.
+- Raster plan tracing, OCR, automatic opening recognition, opening-edit UI and actual AI reconstruction remain future work.
+
+
+### 2026-12-22 — Codex: interactive door state in property walkthrough
+
+- Added semantic opening IDs to rendered door/window descriptors. The Real-estate Studio now lets the user click a closed door panel or use the toolbar to open/close it.
+- The updated door state is passed to both the renderer and first-person controller: opening the door removes its blocking panel and collision span; closing it restores both. A unit test confirms movement into the adjacent room after opening.
+- Added [PROPERTY_DOOR_INTERACTION.md](docs/PROPERTY_DOOR_INTERACTION.md).
+- GitHub Actions run #436 passed for commit `b7450377`: Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
+- This is an instantaneous door toggle, not a physically animated door. Browser E2E and real property tests remain.

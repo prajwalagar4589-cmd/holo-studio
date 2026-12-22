@@ -10,3 +10,38 @@ Use Node 20 or newer and Python 3.12 or newer.
 The local service binds to loopback and returns a deterministic pen template. It does not call an AI provider. The viewport supports selection, exploded views, simple moves and undo. The gesture mapper is tested independently. Camera capture, model inference, GLB export, blueprint processing, real estate walkthroughs and production hosting remain future work.
 
 Use the Vite proxy for local service requests. Do not expose the development service publicly. Keep credentials in server-side environment variables and out of commits. Before deployment replace the development server with an authenticated production service and add rate limits, tenant isolation and monitoring.
+
+
+## Windows PowerShell quickstart
+
+From the repository root, install Node.js 20+ and Python 3.12+, then run:
+
+```powershell
+npm ci
+```
+
+Terminal 1:
+
+```powershell
+py -3 service/scene_service.py
+```
+
+Terminal 2:
+
+```powershell
+npm run dev
+```
+
+Open the URL printed by Vite (normally `http://127.0.0.1:5173/`). Check the local service at `http://127.0.0.1:8000/health`.
+
+Run all current checks:
+
+```powershell
+npm test
+npm run build
+py -3 -m unittest discover -s service -p "test_*.py"
+```
+
+The service in `service/` is a deterministic pen-template adapter, not an AI model. The separate imported dashboard server in `claude-build/server.py` is not used by this React quickstart.
+
+For cloning, branch/PR upload, production build and the eventual release/deployment checklist, read [BUILD_UPLOAD_AND_RUN_GUIDE.md](BUILD_UPLOAD_AND_RUN_GUIDE.md).

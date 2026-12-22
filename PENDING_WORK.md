@@ -11,7 +11,7 @@
 - P1 — Establish a coherent technical foundation: audit existing scaffold and Claude prototype; define scene data and integration plan.
 - P2 — Prove core interaction: assembly hierarchy, selection, explode/reassemble, gesture fallback and performance instrumentation.
 - P3 — Establish safe AI geometry workflow: provider adapter, schema, preview/accept/undo, validation and evaluation.
-- P4 — Maintain real-estate as a secondary track: floor-plan provenance, benchmark and measurable 2D-to-3D experiments.
+- P4 — Advance the real-estate track as a major application alongside manufacturing R&D: full-colour reconstruction from plans/photos/scans, evidence registration, semantic property geometry, collision-aware first-person navigation and measurable reconstruction benchmarks.
 - P5 — Prepare business validation: identify manufacturing workflows and interview questions; do not mistake a demo for product-market fit.
 
 ## 14-day plan
@@ -125,3 +125,361 @@
 ## Completion reporting
 
 When done, record commit/PR, test command, result, environment, evidence, limitations and follow-up. Move tasks to a dated completed section; do not erase task history. If blocked, state the missing dependency and the next action required to unblock it.
+
+
+## Additional real-estate walkthrough workstream — founder requirement captured 22 December 2026
+
+The detailed specification is in [docs/REAL_ESTATE_WALKTHROUGH_SPEC.md](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md). This workstream does not change the current manufacturing-first company priority. It defines the quality bar for the secondary real-estate vertical and must be considered in the shared scene architecture.
+
+### R-E1 — Audit the imported real-estate prototype against the requirement
+- Inspect the standalone dashboard's existing flat mode, realistic materials, walk-inside mode, room movement, furniture and quality settings.
+- Record exactly which capabilities exist in code, which are demo-only, which depend on sample data and which remain untested.
+- Compare the existing plan JSON and server response with the semantic scene requirements: polygon rooms, wall segments, openings, vertical dimensions, materials, provenance and multiple floors.
+- Deliverable: docs/REAL_ESTATE_PROTOTYPE_AUDIT.md.
+- Acceptance: every claim is linked to a file/function and labelled implemented/partial/planned/untested; no claim is based only on the archived README.
+
+### R-E2 — Define the shared property scene representation
+- Define stable IDs and schema for floors, rooms, polygon boundaries, walls, openings, doors, windows, stairs, surfaces, furniture, materials, cameras/waypoints and source evidence.
+- Preserve units, coordinate frame, source links, measured/inferred/suggested labels and attribute-level uncertainty.
+- Keep structural geometry independent from colour/material/furnishing so appearance changes do not alter measured layout.
+- Deliverable: docs/PROPERTY_SCENE_SCHEMA.md plus valid/invalid fixtures.
+- Acceptance: a multi-room flat and one manufacturing assembly can both be represented by the shared scene core without renderer-specific data.
+
+### R-E3 — Specify the first-person navigation controller
+- Define camera height, look controls, acceleration, collision capsule, floor detection, doorway traversal, stair handling, walkable regions, reset and exit-to-editor.
+- Include keyboard/mouse as the reliable baseline; touch and gestures are optional additions, not blockers.
+- Include motion-comfort settings and ensure the user can stop or return to the editor immediately.
+- Deliverable: docs/FIRST_PERSON_NAVIGATION_SPEC.md and route test cases.
+- Acceptance: every intended room is reachable in the reference flat; solid walls block movement; door openings remain traversable; unsupported stairs/floors are visibly marked.
+
+### R-E4 — Define image/scan reconstruction evidence pipeline
+- Separate floor-plan parsing, OCR/dimension extraction, photo understanding, scan processing, registration/alignment and geometry generation.
+- Document which input combinations can establish scale, appearance, vertical dimensions and unseen surfaces.
+- Preserve original uploads, hashes and provenance; do not transmit customer property data to hosted providers without explicit consent.
+- Deliverable: docs/PROPERTY_RECONSTRUCTION_PIPELINE.md.
+- Acceptance: each generated attribute records its evidence source or is labelled inferred/AI-suggested/unknown; conflicting inputs trigger review rather than silent stretching.
+
+### R-E5 — Full-colour rendering and furnishing quality gate
+- Specify PBR materials, texture handling, lighting/shadows, reflection budget, furniture assets, colour changes and quality presets.
+- Keep furnishing optional and distinguish AI suggestions from fixtures included in the property.
+- Deliverable: rendering benchmark and material asset/licence inventory.
+- Acceptance: reference rooms preserve intended colours/material assignments at the chosen quality preset; the scene remains navigable on the target laptop.
+
+### R-E6 — Benchmark and pilot readiness
+- Select a permitted sample property with a floor plan, known dimensions and reference photos/scans.
+- Define geometry, appearance, navigation, performance and preparation-time metrics with held-out test inputs.
+- Test with a small number of consenting sales staff/buyers only after privacy, data deletion and disclosure controls are ready.
+- Deliverable: docs/REAL_ESTATE_EVALUATION_PLAN.md.
+- Acceptance: reports separate measured geometry accuracy from visual quality; no survey/buildability claims; walkthrough route and frame-rate tests are reproducible.
+
+### Suggested sequence after the current architecture audit
+1. Prototype audit and property schema.
+2. Deterministic, manually authored reference flat with full-colour first-person navigation.
+3. Floor-plan-to-geometry draft with known-dimension benchmark.
+4. Photo-assisted material/appearance reconstruction.
+5. Scan registration and reconstruction.
+6. Builder sales-office workflow and user evaluation.
+
+Do not start by training a bespoke model or promising one-click photorealistic reconstruction. First prove the geometry, navigation, evidence and validation pipeline on a controlled reference property.
+
+
+### Prototype audit finding — important scope correction
+The source audit is recorded in [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md). The current dashboard's “Walk inside” mode moves the camera between room-centre viewpoints; it does not provide continuous first-person walking or collision. The current server accepts a single blueprint image for its blueprint route, and the plan schema is axis-aligned rectangles. Do not count these as satisfying multi-input reconstruction or first-person navigation. The existing guided tour should be preserved as a separate mode if useful.
+
+
+### Additional engineering design deliverables — 22 December 2026
+
+- Added [docs/FIRST_PERSON_NAVIGATION_SPEC.md](docs/FIRST_PERSON_NAVIGATION_SPEC.md): continuous velocity-based first-person movement, collision geometry derived from semantic walls/openings, room reachability, comfort controls, performance targets and deterministic route tests.
+- Added [docs/PROPERTY_RECONSTRUCTION_PIPELINE.md](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md): secure input intake, plan/photo/scan understanding, registration, semantic geometry, full-colour PBR appearance, furnishing provenance, evidence tracking, validation, privacy and benchmark design.
+- These are design contracts, not implemented features. The current imported dashboard still only has a guided room-view mode; no continuous collision-aware controller or complete multi-input colour reconstruction was verified.
+- Recommended proof sequence: manually authored full-colour reference flat → tested continuous first-person navigation → dimensioned floor-plan reconstruction → photo-assisted appearance → scan registration.
+- Keep this work in documentation/architecture preparation until the founder's previously stated post-JEE Advanced build window, unless the founder explicitly changes that timing.
+
+
+## Work completed / in progress — 22 December 2026 (ChatGPT independent preparation)
+
+This section records progress against the 14-day plan. “Document drafted” does not mean implementation or acceptance tests have passed.
+
+| Roadmap day | Work item | Status | Evidence / remaining gate |
+|---|---|---|---|
+| Day 1 | Repository and source-of-truth audit | PARTIAL | [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md) records inspected source paths and risks. Full local tree, secret scan, licence scan and clean CI run remain. |
+| Day 2 | Product workflows | DOCUMENTED | [docs/USER_WORKFLOWS.md](docs/USER_WORKFLOWS.md) defines three manufacturing workflows and one real-estate workflow with acceptance criteria. Founder must select first manufacturing pilot. |
+| Day 3 | Architecture and integration decision | PROPOSED | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) recommends React/Vite as the primary shell while preserving Claude's dashboard as reference. Claude/founder approval and ADR remain. |
+| Day 4 | Canonical scene schema | DRAFTED | [docs/SCENE_SCHEMA.md](docs/SCENE_SCHEMA.md) defines shared entity/provenance concepts. Formal JSON Schema, runtime validators, fixtures and coordinate/ID decisions remain. |
+| Day 5 | Geometry and assembly operations | PARTIAL | Existing pen scene operations inspected; AI edit contract in [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md). Deterministic assembly module and expanded tests remain. |
+| Day 6 | Gesture interaction design | DOCUMENTED | [docs/GESTURE_SPEC.md](docs/GESTURE_SPEC.md) defines optional low-hand state machine, privacy, fallback and tests. Thresholds and live device tests remain. |
+| Day 7 | Performance baseline | PLANNED | [docs/PERFORMANCE_PLAN.md](docs/PERFORMANCE_PLAN.md) defines repeatable metrics/scenarios. Instrumentation and founder-laptop measurements remain. |
+| Day 8 | AI provider adapter and security | DOCUMENTED | [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md). Provider comparison and implementation remain. |
+| Day 9 | AI preview, acceptance and undo | SPECIFIED | [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md). Operation schema, UI and executable tests remain. |
+| Day 10 | AI quality evaluation | DOCUMENTED | [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md). Rights-cleared benchmark and actual model measurements remain. |
+| Day 11 | Import/export interoperability | DOCUMENTED | [docs/IMPORT_EXPORT_MATRIX.md](docs/IMPORT_EXPORT_MATRIX.md). Implementations and round-trip fixtures remain. |
+| Day 12 | Real-estate data audit | INITIAL REGISTER | [docs/FLOORPLAN_DATA_AUDIT.md](docs/FLOORPLAN_DATA_AUDIT.md). Dataset source/licence verification and benchmark remain. |
+| Day 13 | Safety and threat review | INITIAL REVIEW | [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md). Local scans, dependency review and runtime tests remain. |
+| Day 14 | Consolidation and independent review | NOT COMPLETE | Claude review and founder decisions are pending. |
+
+### Current next actions
+1. Produce formal JSON Schema and valid/invalid scene fixtures from the conceptual scene draft.
+2. Implement and test deterministic assembly transforms and selection/undo operations in the existing React scene core.
+3. Add CI checks for reproducible npm install, Python tests and secret/dependency scanning where safe.
+4. Resolve the PR stack and branch integration only after review; do not force merge.
+5. Keep hardware-dependent tests explicitly blocked until the target machine is available.
+
+### Scope and integrity note
+This work has advanced documentation and design across more than one week's roadmap, but it has not completed the 14-day plan. Several roadmap items are intentionally marked partial/documented because code, legal review, provider evaluation or target-device evidence is still missing. Do not change them to complete without that evidence.
+
+
+### 22 December 2026 — Scene schema and assembly operation implementation update
+
+- Added draft JSON Schema: schemas/scene-0.1.0.schema.json, including entities, relationships, assets, materials, transforms, provenance and revision metadata.
+- Added valid/invalid JSON fixtures and src/domain/scene/validateScene.mjs. The validator checks IDs/references, finite transforms, normalized quaternions, materials/assets, parent hierarchy cycles and provenance references.
+- Added tests/scene-schema.test.mjs for valid/invalid fixtures and key invariants. These tests have not yet been confirmed by a completed CI run.
+- Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. Explode offsets are calculated from original child transforms on each call; the source scene is not mutated, and reassembly returns original positions.
+- Updated CI to use npm ci and check that the schema file is valid JSON. A CI run started for an earlier branch commit; the latest workflow result must be checked before claiming the new tests passed.
+- Day 4 is now IMPLEMENTED AS A DRAFT with automated tests pending; Day 5 has a first pure transform utility with tests pending. These do not complete domain geometry validation or a full assembly UI.
+
+
+### CI verification update — 22 December 2026
+
+- GitHub Actions Verify run #85 completed successfully for commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6.
+- Verified steps: npm ci, npm test (including the new scene-schema and assembly-explode tests), npm run build, JSON syntax check for schemas/scene-0.1.0.schema.json, and Python unittest discovery under service/.
+- An earlier run #84 failed because the schema JSON check used PowerShell redirection on the Ubuntu runner. Corrected it to Bash redirection; run #85 passed. This failure/fix is preserved as project history.
+- The later documentation-only head commit had another CI run in progress at the time of this update; the successful run #85 verifies the code/test/CI changes present at its commit. Do not infer that every later documentation commit has finished CI until its run completes.
+- Day 4: draft schema, runtime validator, fixtures and tests are implemented and passed CI. Still requires review and deeper domain-specific validation.
+- Day 5: initial deterministic assembly explode/reassemble transform helper and tests are implemented and passed CI. Still not integrated into the React UI or a full assembly hierarchy/constraint system.
+
+
+### 22 December 2026 — Legacy scene migration bridge
+
+- Added src/domain/scene/convertLegacyParts.mjs to convert the existing pen part array into the canonical scene representation. It creates an assembly root, part entities, colour material records and containment relationships, and labels inherited dimensions as illustrative rather than measured.
+- Added tests/scene-migration.test.mjs for valid conversion, source immutability, invalid input rejection and scene ID validation.
+- This is a migration adapter only; the React viewport still renders the legacy part array and has not yet been migrated to canonical scene state.
+- GitHub Actions run #98 was queued for the new adapter/tests when last checked; do not claim the new tests passed until that run completes.
+
+
+### CI verification and repository hardening — 22 December 2026
+
+- GitHub Actions Verify run #98 completed successfully for commit 3073b4f01d7334544be2893dbff81270a157e8f8. Passed npm ci, npm test (including scene-schema, assembly-explode and legacy migration tests), npm run build, JSON schema syntax check and Python service unit tests.
+- Expanded .gitignore to exclude .env files (while allowing .env.example), local secrets, uploads, user-data and local-data directories, keys/certificates and common local artifacts. This is preventive hygiene, not proof that Git history is free of secrets; a complete secret scan is still required.
+- Corrected RULES_AND_REGULATIONS.md status to say it is a working draft pending founder and Claude review, rather than implying founder approval had already happened.
+- Day 4 and the initial Day 5 code slice now have a passing CI run. Day 1 remains partial, Day 3 remains a proposal, Day 6 is documented but not integrated, and Day 7 still needs instrumentation and founder-device measurements.
+- Day 13 remains an initial threat review only; no dependency audit, secret scan or penetration test has been performed.
+
+
+### 22 December 2026 — Recursive inventory, performance utility and branch correction
+
+- Fetched a recursive Git tree for the working branch at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166; 56 tracked blobs were present. Updated docs/REPOSITORY_AUDIT.md with the major directories and the confirmed absence of archive-only datasets/model files from the tracked tree.
+- Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs. The pure utility calculates rolling frame-time samples, estimated FPS and P50/P95/P99. It is not yet integrated into the renderer or used for target-laptop measurements.
+- Operational correction: six specification files (GESTURE_SPEC, PERFORMANCE_PLAN, AI_INTEGRATION, AI_EDIT_WORKFLOW, AI_EVALUATION and IMPORT_EXPORT_MATRIX) were accidentally created on default branch main because a group of GitHub file-create calls omitted the branch parameter. This was a ChatGPT error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No other main-branch cleanup was attempted.
+- Day 1 has a recursive tracked-tree inventory but remains partial because no local secret scan, full binary/licence audit or local runtime inspection was performed. Day 7 has a testable metrics utility but no renderer integration or hardware benchmark.
+
+
+### Performance utility CI result — 22 December 2026
+
+GitHub Actions Verify run #115 completed successfully for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It passed npm ci, npm test (including the frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests. This verifies the code at that commit. Later documentation-only changes and branch-copy commits have their own CI status; check the latest PR head before release.
+
+
+## First-week checkpoint — 22 December 2026
+
+The first seven roadmap days have substantial preparatory work, but the week is not fully complete. Current status:
+
+| Day | Outcome | Status |
+|---|---|---|
+| 1 Repository audit | Recursive 62-file working-branch inventory, selected source audit, PR/branch status, private visibility check and ignore-rule hardening | PARTIAL — no local archive extraction, secret-history scan, dependency audit or full licence scan |
+| 2 User workflows | Three manufacturing workflows and one property workflow with acceptance criteria | DOCUMENTED — first manufacturing pilot still needs founder selection |
+| 3 Architecture | Modular architecture and React-primary recommendation while preserving imported dashboard | PROPOSED — founder/Claude decision and ADR approval pending |
+| 4 Scene schema | JSON Schema draft, runtime validator, valid/invalid fixtures and CI tests | INITIAL IMPLEMENTATION — not production-stable; deeper domain validation and review remain |
+| 5 Geometry/assembly | Deterministic explode/reassemble helper, migration adapter and tests | INITIAL IMPLEMENTATION — not integrated into UI; assembly constraints and geometry checks remain |
+| 6 Gestures | Existing pinch mapper inspected; low-hand interaction state machine, privacy and ergonomics specified | PARTIAL — camera pipeline and command integration not built |
+| 7 Performance | Rolling frame-time metrics utility, tests and live viewport FPS/P95 overlay | PARTIAL — CI pending for overlay commit; no founder-laptop benchmark or gesture latency measurement |
+
+### Remaining work to close week one
+1. Verify the live performance overlay build/test run on the current PR head.
+2. Add a formal architecture decision record after founder/Claude review; preserve both implementations until then.
+3. Expand schema tests for unit conversion, material/asset provenance, revision references and malformed property/assembly topology.
+4. Integrate canonical scene state into the pen viewport behind a tested migration path.
+5. Decide the first manufacturing pilot and supported import format with the founder.
+6. Complete a local secret/dependency/licence scan when a local checkout and archive are available.
+7. Add a real browser interaction test when Playwright's browser runtime is available.
+
+The roadmap remains at least 14 days long. Do not declare week one complete until the remaining acceptance gates above are evidenced or explicitly accepted as blocked by the founder.
+
+
+### Performance overlay CI result — 22 December 2026
+
+GitHub Actions Verify run #146 completed successfully for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. It passed npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service tests. This verifies the performance overlay and current application code at that commit. It does not constitute a benchmark on the founder's laptop.
+
+
+### Canonical scene and live diagnostics integration — 22 December 2026
+
+- The React pen workspace now derives a canonical scene from the current legacy part state using convertLegacyPartsToScene and displays schema version/entity count with validation status. This is a migration bridge: legacy parts remain the UI state; the canonical model is derived, not yet persisted or used for rendering.
+- The viewport now shows live FPS and rolling P95 frame time. GitHub Actions run #159 passed for commit a74f8dd78c3fe55c982276e9c3f5569c51415bef, including npm ci, npm test, npm run build, schema JSON syntax validation and Python tests.
+- Expanded scene schema tests for material and geometry asset references, material bounds and revision-parent references in commit d213ec31529a4f8d702409b229baad29c94556c4. A CI result for that latest test expansion is not yet confirmed.
+- Remaining: canonical scene should eventually become the actual application state, with save/load and migration versioning; current display is only a validated derived representation.
+
+
+### Expanded scene validation CI result — 22 December 2026
+
+GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4. It includes the added material/geometry asset reference, material-range and revision-parent tests, plus npm ci, npm test, npm run build, schema JSON syntax validation and Python service tests. This verifies the code at that commit; later documentation-only updates are separate.
+
+
+### Canonical scene state migration — 22 December 2026
+
+- Refactored src/main.tsx so the React pen workspace now stores canonical scene documents in its undo history, renders part entities/materials from that scene and uses stable entity IDs for selection.
+- Added src/domain/scene/commands.mjs with an immutable, allowlisted entity.translate command. It validates the source and result scene; the previous revision remains unchanged for undo.
+- Added tests/scene-commands.test.mjs for immutable updates, valid translation, unknown entity, malformed delta and unsupported command rejection.
+- Explode/assemble uses derived transforms only; it does not mutate the canonical source scene. The local deterministic draft service remains the source of legacy part arrays, converted at the import boundary.
+- GitHub Actions run #177 was queued for this UI/state refactor and command tests when last checked. Do not claim this integration passed until the run completes.
+- Remaining: browser manual testing, persistence/save-load, general geometry import, richer geometry/domain validation and real-estate property entity rendering.
+
+
+### Architecture ADR and gesture mapper hardening — 22 December 2026
+
+- Added docs/decisions/ADR-0001-primary-frontend.md. It compares React/Vite primary shell, standalone dashboard primary and dual-app options; recommends React/Vite while preserving claude-build as a reference. Status is PROPOSED and requires founder/Claude approval.
+- Hardened src/gestures.mjs: thresholds must be finite and correctly ordered; tracking loss and invalid landmark coordinates reset pinch state. Added tests for tracking loss, invalid coordinates and invalid thresholds.
+- GitHub Actions run #185 passed for commit 02e5d19ba02e6676fa7996b40005d35b92a9322c, verifying the canonical-scene UI refactor after its TypeScript material-map fix. The gesture/ADR commit is later; run #190 is queued and must be checked before claiming the new gesture tests pass.
+- Day 3 now has a formal proposed ADR but remains awaiting approval. Day 6 has a hardened/tested mapper design but remains without camera inference or UI command integration.
+
+
+### Gesture mapper and canonical workspace verification — 22 December 2026
+
+- GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba. It ran npm ci, all Node tests (including gesture tracking-loss/threshold tests), npm run build, scene schema JSON syntax validation and Python service tests.
+- The canonical pen workspace refactor passed CI run #185 after fixing TypeScript material-map inference. The later full canonical-scene state refactor passed run #190, including the gesture hardening present in that commit.
+- Day 6's pinch mapper is now unit-tested for finite thresholds and tracking-loss reset, but camera acquisition, MediaPipe inference and actual gesture-to-command UI integration remain unimplemented.
+- ADR-0001 is written but remains proposed pending founder/Claude approval; Day 3 is not approved/closed.
+
+
+### Latest branch verification — 22 December 2026
+
+GitHub Actions Verify run #202 passed for the current documented review-branch head at commit 6e700acbd3344e8534677462e438eba8552e0e00. It completed npm ci, npm test, npm run build, JSON schema syntax validation and Python service unit tests. The application code at this head includes the canonical-scene workspace and gesture mapper changes already verified in earlier runs; this run also verifies the documentation/ADR/README updates.
+
+
+### 22 December 2026 — Founder scope clarification and property-domain work
+
+- The pen is only a test subject for shared 3D platform capabilities. Do not prioritize pen-specific features over the complete R&D dashboard.
+- Develop the shared workspace and two major application tracks: manufacturing/product R&D and realistic full-colour real-estate reconstruction/walkthrough.
+- Added property geometry validator and navigation graph modules with tests and documentation.
+- CI run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; verify the result.
+- Next implementation sequence: (1) robust property wall/room topology and opening validation, (2) continuous collision-aware first-person controller, (3) reference apartment fixture with materials and lighting, (4) workspace-level property mode and source/evidence panel, (5) reconstruction adapter contracts and evaluation harness.
+- Do not claim full-colour reconstruction, AI-generated property geometry, collision-safe walkthrough or dashboard completion until implemented and tested.
+
+
+### R-E3 implementation increment — single-storey controller core
+- [x] Implement a pure first-person controller step API over the semantic property model.
+- [x] Add yaw/pitch, normalized movement axes, frame-delta guard, room identity and eye-height derivation.
+- [x] Add unit tests for traversable doorway, closed door, look bounds, invalid input and diagonal speed.
+- [ ] Integrate into a dedicated rendered property viewport and validate pointer-lock/keyboard behaviour in a browser.
+- [ ] Add capsule/furniture collision, floor transitions and multi-storey navigation after the single-floor loop is rendered and tested.
+
+
+### R-E5 implementation increment — renderer-neutral property scene descriptors
+- [x] Convert room polygons and material references into floor/ceiling descriptors.
+- [x] Split wall solids around openings; represent window glazing and closed doors as semantic panels.
+- [x] Carry furniture dimensions and evidence labels into optional render descriptors.
+- [x] Validate dimensions/opening bounds and report unresolved material IDs.
+- [ ] Triangulate polygons and connect descriptors to a dedicated React Three Fiber property viewport.
+- [ ] Add PBR texture assets, lighting/shadow budgets and measured laptop performance tests.
+
+
+### R&D AI workflow increment — safe proposal boundary
+- [x] Define a strict structured proposal envelope and allowlist the first reversible scene edit.
+- [x] Generate a draft preview on a cloned scene; do not mutate the active document.
+- [x] Require an explicit approval call and reject stale previews.
+- [x] Add tests for malicious/unknown fields, unsupported commands, invalid targets and operation limits.
+- [ ] Add provider adapter, user-facing visual diff, explicit accept/reject UI and undo-history integration.
+- [ ] Expand allowlisted operations only with validation and tests for each operation type.
+
+
+### Shared R&D workspace and property viewport integration
+- [x] Add distinct Manufacturing R&D and Real-estate Studio workspaces.
+- [x] Add model hierarchy and selected-component inspector around the shared assembly viewport.
+- [x] Render the synthetic property fixture in colour from semantic materials and wall/opening/furniture descriptors.
+- [x] Connect keyboard movement and mouse-look to the first-person controller for a single-storey demo.
+- [x] Extend scene editing and AI preview to quaternion rotation and positive scale operations.
+- [ ] Run browser-level interaction and visual regression tests; profile on founder laptop.
+- [ ] Replace synthetic fixture with the upload → evidence extraction → AI proposal → validated property pipeline.
+
+
+### Real-estate evidence intake increment
+- [x] Define typed evidence roles for floor plans, photos and supported 3D scan formats.
+- [x] Validate file metadata, safe basenames, SHA-256 representation and configurable count/size limits.
+- [x] Detect duplicate IDs and duplicate content hashes without silently deleting user evidence.
+- [ ] Implement browser-side byte hashing and signature/MIME sniffing before accepting metadata.
+- [ ] Add consent-gated private upload/storage, file deletion and secure parsing for PDFs and 3D scan packages.
+- [ ] Connect evidence records to image/scan understanding and geometry reconstruction with attribute-level provenance.
+
+
+### Real-estate evidence inspection increment
+- [x] Inspect selected file bytes locally before manifest creation.
+- [x] Detect supported image, PDF and 3D scan signatures and compare against declared MIME.
+- [x] Compute SHA-256 locally and enforce file size limits.
+- [ ] Add full parsers, server-side revalidation, malware/archive safeguards and explicit private upload/deletion workflow.
+- [ ] Connect the validated manifest to evidence alignment, reconstruction and review UI.
+
+
+### Property evidence intake UI increment
+- [x] Add separate file selectors for floor plans, photos and 3D scans.
+- [x] Run local signature inspection and SHA-256 hashing before adding evidence to the in-memory manifest.
+- [x] Show evidence count/size and allow removal/clear; make the no-upload/no-AI boundary explicit.
+- [ ] Verify both latest CI checks complete successfully.
+- [ ] Add local plan image parsing, dimension/OCR extraction and evidence alignment experiments.
+- [ ] Only after consent, security and storage design, add upload and provider orchestration.
+
+
+### Floor-plan registration increment
+- [x] Calibrate metric scale from user-provided known dimensions.
+- [x] Detect disagreement between multiple measurements and request review.
+- [x] Map pixel points and polygons into the shared world XZ coordinate frame.
+- [ ] Implement plan deskewing, dimension OCR and room/wall segmentation.
+- [ ] Preserve confidence and per-attribute evidence as extracted geometry is generated.
+
+
+### Plan-to-property draft increment
+- [x] Convert already-traced room polygons from image pixels into metric property geometry.
+- [x] Deduplicate exact shared wall edges and attach adjacent room IDs.
+- [x] Preserve scale evidence status and mark unscaled/default assumptions.
+- [ ] Implement robust partial-edge/T-junction wall splitting and opening extraction.
+- [ ] Implement actual raster plan understanding (deskew, OCR, segmentation) and reviewable polygon editing.
+
+
+### Verification update — 22 December 2026
+- [x] Latest integrated CI run #374 passed at commit `a37415dc` (npm ci, Node tests, TypeScript/Vite build, JSON schema validation, Python service tests).
+- [ ] Browser E2E and real device testing remain outstanding.
+
+
+### Plan geometry refinement
+- [x] Split collinear boundary segments at shared endpoints before wall deduplication.
+- [x] Add T-junction test with one long wall adjoining two shorter room edges.
+- [ ] Verify the new T-junction suite and full CI run.
+- [ ] Continue with explicit door/window annotation and evidence-backed opening placement.
+
+
+### Plan-to-property geometry verification
+- [x] Split collinear shared edges at T-junction endpoints and merge adjacent room IDs.
+- [x] Use canonical measured/inferred provenance status and preserve the scale source separately.
+- [x] Verify with GitHub Actions run #400 (commit `32234470`): all configured CI steps passed.
+- [ ] Add validated door/window annotations and evidence-backed openings so generated rooms become traversable.
+
+
+### Plan opening annotation increment
+- [x] Map user/AI-traced door and window endpoints from pixels to host-wall metric offsets.
+- [x] Add room connectivity for interior doors and keep windows non-traversable.
+- [x] Preserve observed/inferred evidence status and reject off-wall/overlapping openings.
+- [ ] Verify opening annotation tests in CI.
+- [ ] Add interactive opening placement/editing in the property editor and door open/close control.
+- [ ] Add automatic symbol recognition only after a rights-cleared floor-plan benchmark exists.
+
+
+### Opening annotation verification
+- [x] Door/window annotation tests pass in CI run #413.
+- [x] Evidence-backed door links rooms; closed/open state affects free-walk connectivity and wall collision.
+- [x] Window openings remain non-traversable and are rendered as glazing descriptors.
+- [ ] Build a visual opening-placement/edit tool and door open/close interaction.
+- [ ] Replace manually traced annotations with benchmarked plan-symbol recognition.
+
+
+### Property door interaction increment
+- [x] Preserve opening IDs in renderer descriptors.
+- [x] Toggle door state from the viewport and toolbar.
+- [x] Feed the same state into collision/navigation and verify open-door traversal.
+- [x] CI run #436 passed for the integration.
+- [ ] Add animated hinge motion, generic opening editor and browser E2E.
