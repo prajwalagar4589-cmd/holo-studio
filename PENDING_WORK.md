@@ -346,3 +346,8 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 - The canonical pen workspace refactor passed CI run #185 after fixing TypeScript material-map inference. The later full canonical-scene state refactor passed run #190, including the gesture hardening present in that commit.
 - Day 6's pinch mapper is now unit-tested for finite thresholds and tracking-loss reset, but camera acquisition, MediaPipe inference and actual gesture-to-command UI integration remain unimplemented.
 - ADR-0001 is written but remains proposed pending founder/Claude approval; Day 3 is not approved/closed.
+
+
+### Latest branch verification — 22 December 2026
+
+GitHub Actions Verify run #202 passed for the current documented review-branch head at commit 6e700acbd3344e8534677462e438eba8552e0e00. It completed npm ci, npm test, npm run build, JSON schema syntax validation and Python service unit tests. The application code at this head includes the canonical-scene workspace and gesture mapper changes already verified in earlier runs; this run also verifies the documentation/ADR/README updates.
