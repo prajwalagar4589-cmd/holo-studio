@@ -361,3 +361,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added [PROPERTY_EVIDENCE_MANIFEST.md](docs/PROPERTY_EVIDENCE_MANIFEST.md), explicitly separating metadata validation from byte hashing/signature sniffing, upload, parsing, storage and AI processing.
 - CI for the integrated dashboard and scene edit operations passed at commit `fb902aee`. Evidence-manifest tests are now queued/in progress on the latest commits; no pass is claimed yet.
 - Next: implement browser byte hashing/signature inspection and a consent-gated local upload workflow before any provider integration.
+
+
+### 2026-12-22 — Codex: local property evidence inspection
+
+- Added `src/domain/property/inspectEvidenceFile.mjs`: local byte-signature checks for PNG/JPEG/WebP/PDF and GLB/glTF JSON/OBJ/STL, per-file size guard, MIME mismatch rejection and SHA-256 hashing via Web Crypto.
+- Added `tests/property-evidence-inspection.test.mjs` and [PROPERTY_EVIDENCE_INSPECTION.md](docs/PROPERTY_EVIDENCE_INSPECTION.md).
+- This does not upload or store files, parse PDF/scan geometry, scan for malware or send anything to an AI provider. A future upload flow still needs consent, private storage, deletion and server-side validation.
+- CI for the evidence manifest and integrated UI is still running on the latest branch commits; the latest file-inspection tests are pending verification.
