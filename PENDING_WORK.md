@@ -320,3 +320,13 @@ GitHub Actions Verify run #146 completed successfully for commit b508cf2abed5248
 ### Expanded scene validation CI result — 22 December 2026
 
 GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4. It includes the added material/geometry asset reference, material-range and revision-parent tests, plus npm ci, npm test, npm run build, schema JSON syntax validation and Python service tests. This verifies the code at that commit; later documentation-only updates are separate.
+
+
+### Canonical scene state migration — 22 December 2026
+
+- Refactored src/main.tsx so the React pen workspace now stores canonical scene documents in its undo history, renders part entities/materials from that scene and uses stable entity IDs for selection.
+- Added src/domain/scene/commands.mjs with an immutable, allowlisted entity.translate command. It validates the source and result scene; the previous revision remains unchanged for undo.
+- Added tests/scene-commands.test.mjs for immutable updates, valid translation, unknown entity, malformed delta and unsupported command rejection.
+- Explode/assemble uses derived transforms only; it does not mutate the canonical source scene. The local deterministic draft service remains the source of legacy part arrays, converted at the import boundary.
+- GitHub Actions run #177 was queued for this UI/state refactor and command tests when last checked. Do not claim this integration passed until the run completes.
+- Remaining: browser manual testing, persistence/save-load, general geometry import, richer geometry/domain validation and real-estate property entity rendering.
