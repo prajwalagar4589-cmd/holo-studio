@@ -122,3 +122,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - The hosted blueprint prompt currently assumes an 8–12 metre width when no scale is printed. This must be surfaced as an unverified estimate or replaced with a clarification request.
 - Added [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md) with file-based evidence, gaps and a safe implementation order.
 - Audit method: static source inspection only; no runtime tests were run.
+
+
+### 2026-12-22 — Navigation and reconstruction engineering design (ChatGPT)
+
+- Continued source-led preparation while Claude was unavailable; no changes were made to `main` and no merge was attempted.
+- Added [docs/FIRST_PERSON_NAVIGATION_SPEC.md](docs/FIRST_PERSON_NAVIGATION_SPEC.md), defining continuous first-person movement, collision, floor support, door traversal, room reachability, comfort controls and automated route tests.
+- Added [docs/PROPERTY_RECONSTRUCTION_PIPELINE.md](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md), defining how the built-in AI should combine plans, photos and scans into an evidence-tracked semantic property scene with full-colour materials and a navigable output.
+- Reviewed the React/Vite scaffold and imported Claude dashboard. The scaffold currently renders the manufacturing pen scene; the imported dashboard has a guided room-view tour, not continuous first-person movement. The reconstruction server has a single-image blueprint path and rectangular-room plan representation; scan registration and evidence provenance are not implemented in the inspected paths.
+- Key architecture decision proposed: build a deterministic, manually authored full-colour reference flat and a real first-person controller before attempting AI reconstruction. This separates navigation defects from model-generation defects.
+- Verification: source inspection only. No browser runtime, webcam, AI-provider, scan or target-laptop performance tests were run. New documents are proposals, not code implementation.
+- Timing: continue low-cost research, architecture and documentation preparation now; retain the previously stated post-JEE Advanced implementation start unless Prajwal changes it.
+- Branch: `codex/real-estate-walkthrough-spec`; commits: `14163643ef4502ebe1e7d59996d06f7b7e74031a` and `9edb8c7156fc80503e4eb61cf742307929e88226`.
