@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { pen } from './scene.mjs';
@@ -7,6 +7,7 @@ import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs
 import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
+import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import './style.css';
@@ -38,6 +39,15 @@ function App() {
   const [openDoorIds, setOpenDoorIds] = useState<string[]>([]);
   const [evidenceItems, setEvidenceItems] = useState<any[]>([]);
   const [evidenceStatus, setEvidenceStatus] = useState('');
+  const [floorPlanUrl, setFloorPlanUrl] = useState('');
+  const [floorPlanName, setFloorPlanName] = useState('');
+  const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
+  useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
+  const handlePropertyChange = useCallback((property: any | null) => {
+    setPropertyDraft(property);
+    setOpenDoorIds([]);
+    if (property?.entryRoomId) setActiveRoom(property.entryRoomId);
+  }, []);
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
@@ -125,8 +135,8 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
-        <div className="property-hud">{walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
+        <PropertyViewport property={propertyDraft ?? undefined} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <div className="property-hud">{walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
         <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
@@ -136,6 +146,7 @@ function App() {
       <section className="evidence-panel">
         <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. This prototype does not upload or send them to AI.</p></div>
         <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
+        <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) { setFloorPlanUrl(URL.createObjectURL(file)); setFloorPlanName(file.name); setPropertyDraft(null); setOpenDoorIds([]); } event.currentTarget.value = ''; }} /></label>
         <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
         <label>3D scan/model <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'scan'); input.value = ''; }} /></label>
         {evidenceItems.length > 0 ? <div className="evidence-list">
@@ -145,6 +156,7 @@ function App() {
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
+      {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
       <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click a door panel or use the door control to open/close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
