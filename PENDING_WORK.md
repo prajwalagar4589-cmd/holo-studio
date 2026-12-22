@@ -302,3 +302,8 @@ The first seven roadmap days have substantial preparatory work, but the week is 
 7. Add a real browser interaction test when Playwright's browser runtime is available.
 
 The roadmap remains at least 14 days long. Do not declare week one complete until the remaining acceptance gates above are evidenced or explicitly accepted as blocked by the founder.
+
+
+### Performance overlay CI result — 22 December 2026
+
+GitHub Actions Verify run #146 completed successfully for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. It passed npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service tests. This verifies the performance overlay and current application code at that commit. It does not constitute a benchmark on the founder's laptop.
