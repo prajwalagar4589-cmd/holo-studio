@@ -414,3 +414,12 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Compute SHA-256 locally and enforce file size limits.
 - [ ] Add full parsers, server-side revalidation, malware/archive safeguards and explicit private upload/deletion workflow.
 - [ ] Connect the validated manifest to evidence alignment, reconstruction and review UI.
+
+
+### Property evidence intake UI increment
+- [x] Add separate file selectors for floor plans, photos and 3D scans.
+- [x] Run local signature inspection and SHA-256 hashing before adding evidence to the in-memory manifest.
+- [x] Show evidence count/size and allow removal/clear; make the no-upload/no-AI boundary explicit.
+- [ ] Verify both latest CI checks complete successfully.
+- [ ] Add local plan image parsing, dimension/OCR extraction and evidence alignment experiments.
+- [ ] Only after consent, security and storage design, add upload and provider orchestration.
