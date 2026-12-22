@@ -1,6 +1,6 @@
 # Holo Studio
 
-Holo Studio is a gesture-controlled 3D visualization and design workspace. The long-term vision is to turn verbal ideas or 2D blueprints into editable 3D drafts, refine them through conversation, and inspect them with small hand gestures. The initial business focus is real estate, especially showing prospective buyers a walkthrough of an under-construction flat. Manufacturing and prototyping are additional use cases.
+Holo Studio is a unified 3D R&D and visualization workspace with two major product tracks: (1) manufacturing/product R&D—turning verbal ideas, drawings and imported assets into editable assemblies that can be inspected, refined and prepared for specialist engineering tools; and (2) real-estate reconstruction—turning user-provided floor plans, photographs and scans into full-colour, editable 3D properties for realistic continuous first-person walkthroughs. The pen is only a small test assembly used to validate shared platform capabilities; it is not the product roadmap or the measure of project progress.
 
 ## Collaboration
 
@@ -302,3 +302,14 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba8552e0e00.
 - It completed npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service unit tests.
 - This is the latest branch-head verification recorded at the time of writing. Browser E2E and hardware-specific checks remain unavailable/unrun.
+
+
+### 2026-12-22 — Product scope correction and property-domain implementation (ChatGPT)
+
+- Founder clarified that the pen is a test subject only. Development must target the complete R&D software dashboard and the realistic real-estate experience in parallel, rather than allowing the pen prototype to dominate.
+- Product framing updated: one shared 3D workspace/platform with two major application tracks—manufacturing/product R&D and full-colour AI-assisted property reconstruction with continuous first-person navigation.
+- Added `src/domain/property/validatePropertyGeometry.mjs`: deterministic checks for metre units, polygon degeneracy/self-intersection, wall dimensions, room references and opening bounds.
+- Added `src/domain/property/navigationGraph.mjs`: room connectivity is derived only from explicitly traversable, open openings; disconnected rooms and malformed connections are surfaced rather than guessed.
+- Added focused Node tests and design notes in `docs/PROPERTY_GEOMETRY_VALIDATION.md` and `docs/PROPERTY_NAVIGATION_GRAPH.md`.
+- Verification: GitHub Actions Verify run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; results must be checked before calling these tests/build green. No browser walkthrough, AI reconstruction or target-device test is claimed.
+- Next: add collision-aware continuous navigation over semantic property geometry, then connect property scenes to the shared workspace without making the pen-specific UI the application's centre.
