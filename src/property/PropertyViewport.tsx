@@ -84,6 +84,7 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
   const state = useRef({ position: [2, 2] as [number, number], yaw: 0, pitch: 0 });
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
+  const lastRoomId = useRef('');
 
   useEffect(() => {
     if (walkMode) {
@@ -169,8 +170,6 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
 
   return null;
 }
-
-const lastRoomId = { current: '' };
 
 export function PropertyViewport({ walkMode, onRoomChange }: PropertyViewportProps) {
   return (
