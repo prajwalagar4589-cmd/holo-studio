@@ -496,3 +496,10 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [ ] Add exterior entrance doors, opening edit/remove controls and improved room interior-point selection.
 - [ ] Add AI-assisted room/wall/opening proposals with user review and provenance; no automatic acceptance.
 - [ ] Add photo/scan reconstruction and photorealistic material/lighting evaluation. Current trace output is a geometric draft only.
+
+
+### Property tracing verification — 23 December 2026
+- [x] Pass 104 Node tests in CI run #523.
+- [x] Pass TypeScript/Vite production build, scene-schema JSON validation and Python service tests in CI run #523.
+- [ ] Add browser E2E for file preflight, calibration, room tracing, opening placement and first-person navigation.
+- [ ] Validate against rights-cleared real floor plans and measured property dimensions.
