@@ -45,3 +45,14 @@ test('diagonal input is normalized so it does not exceed straight-line walk spee
   const distance = Math.hypot(next.position[0] - 2, next.position[1] - 2);
   assert.ok(distance <= 0.200001);
 });
+
+
+test('an explicitly opened annotated door becomes traversable between rooms', () => {
+  const property = createReferenceApartment();
+  const doorWall = property.walls.find((wall) => wall.openings?.some((opening) => opening.id === 'bathroom-door'));
+  doorWall.openings.find((opening) => opening.id === 'bathroom-door').isOpen = true;
+  const state = { position: [5.7, 3.9], yaw: Math.PI, pitch: 0 };
+  const next = stepFirstPersonController(property, state, { ...idle, forward: 1, deltaSeconds: 0.1 });
+  assert.ok(next.position[1] > 4);
+  assert.equal(next.roomId, 'bathroom');
+});
