@@ -168,3 +168,15 @@ GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28b
 ## Latest review-branch CI — 22 December 2026
 
 GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba8552e0e00: npm ci, npm test, npm run build, schema JSON syntax and Python service tests. Browser E2E, webcam and target-machine performance tests remain unrun.
+
+
+## 22 December 2026 — Product scope correction and property-domain implementation
+
+- Founder clarified that the pen is a test subject, not the product. The complete R&D dashboard and realistic real-estate reconstruction/walkthrough are both major development tracks.
+- Shared-platform direction: one canonical 3D scene/workspace foundation with manufacturing/product-R&D and property/architecture domain modules. Avoid duplicating the renderer, scene history, asset management and AI proposal/approval flow.
+- Added deterministic property geometry validation for polygon shape, wall dimensions, units, room references and opening bounds.
+- Added a room connectivity graph that uses explicitly traversable openings and reports isolated rooms; it does not yet provide physical collision detection.
+- Added tests and domain documentation. GitHub Actions Verify run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; verify before claiming a pass.
+- Remaining property gaps: wall-to-room alignment, room overlap checks, collision geometry, capsule movement/slide, multi-floor connectivity, source registration, full-colour material reconstruction, AI orchestration and renderer integration.
+- Remaining dashboard gaps: general-purpose parts/assembly panel, import/export workflows, asset browser, property workspace mode, AI proposal review and non-pen project templates.
+- No founder/Claude approval, PR merge, webcam integration or real-device performance test is implied by these changes.
