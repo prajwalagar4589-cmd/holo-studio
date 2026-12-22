@@ -32,10 +32,10 @@ test('sniffs GLB, glTF JSON, OBJ and STL scan formats', async () => {
   assert.equal((await inspectPropertyEvidenceFile(fakeFile('scan.gltf', 'model/gltf+json', gltf), { id: 'scan-gltf', role: 'scan' })).mimeType, 'model/gltf+json');
 
   const obj = Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
-  assert.equal((await inspectPropertyEvidenceFile(fakeFile('scan.obj', 'model/obj', obj), { id: 'scan-obj', role: 'scan' })).mimeType, 'model/obj');
+  assert.equal((await inspectPropertyEvidenceFile(fakeFile('scan.obj', 'text/plain', obj), { id: 'scan-obj', role: 'scan' })).mimeType, 'model/obj');
 
   const stl = Buffer.from('solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nendloop\nendfacet\nendsolid test');
-  assert.equal((await inspectPropertyEvidenceFile(fakeFile('scan.stl', 'model/stl', stl), { id: 'scan-stl', role: 'scan' })).mimeType, 'model/stl');
+  assert.equal((await inspectPropertyEvidenceFile(fakeFile('scan.stl', 'text/plain', stl), { id: 'scan-stl', role: 'scan' })).mimeType, 'model/stl');
 });
 
 test('rejects MIME spoofing, unsupported bytes, invalid IDs and oversized files', async () => {
