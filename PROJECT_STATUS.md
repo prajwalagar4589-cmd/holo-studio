@@ -255,3 +255,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Exact shared room edges are deduplicated; generated geometry is validated. Scale provenance distinguishes measured user dimensions from inferred scale, and default vertical dimensions/materials are not represented as measured.
 - Status: IMPLEMENTED / CI PENDING. Raster segmentation/OCR, door/window detection, partial shared-wall splitting, furniture inference and scan reconstruction remain unimplemented.
 - See [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
+
+
+## 22 December 2026 — Latest integrated CI verification
+
+- GitHub Actions run #374 passed for commit `a37415dc`: clean npm install, Node tests, TypeScript/Vite build, scene schema JSON validation and Python service tests.
+- The run includes the local evidence preflight, plan scale calibration, traced polygon-to-property draft, first-person property viewport, R&D workspace and AI proposal operations.
+- Two earlier test-only expectation failures were corrected and the full run is now green.
+- Remaining unverified: browser E2E, actual user image/scan reconstruction, webcam, hosted AI and founder-laptop performance.
