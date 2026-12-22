@@ -12,7 +12,7 @@ test('validates a closed polygon and removes a repeated closing point', () => {
 });
 
 test('rejects self-intersecting, zero-area, duplicate and out-of-image room traces', () => {
-  assert.throws(() => validateRoomTrace([[0,0],[100,100],[0,100],[100,0]], imageSize), /self-intersects/);
+  assert.throws(() => validateRoomTrace([[0,0],[100,0],[0,100],[50,150]], imageSize), /self-intersects/);
   assert.throws(() => validateRoomTrace([[0,0],[10,10],[20,20]], imageSize), /zero area/);
   assert.throws(() => validateRoomTrace([[0,0],[10,0],[10,0],[0,10]], imageSize), /duplicate/);
   assert.throws(() => validateRoomTrace([[0,0],[900,0],[900,100]], imageSize), /inside/);
