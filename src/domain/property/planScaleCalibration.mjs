@@ -43,7 +43,8 @@ export function calibratePlanScaleFromMeasurements(measurements, { relativeToler
     metersPerPixel: 1 / pixelsPerMeter,
     measurementCount: measurements.length,
     maxRelativeDeviation,
-    evidenceStatus: 'measured_from_user_dimensions'
+    evidenceStatus: 'measured',
+    scaleSource: 'user_known_dimensions'
   };
 }
 
@@ -67,7 +68,8 @@ export function createPlanWorldTransform(scale, options = {}) {
     worldOrigin: [...worldOrigin],
     rotationRadians,
     coordinateConvention: 'image-x-right-y-down_to_world-x-right-z-forward',
-    evidenceStatus: scale.evidenceStatus ?? 'inferred'
+    evidenceStatus: scale.evidenceStatus ?? 'inferred',
+    scaleSource: scale.scaleSource ?? 'unknown'
   };
 }
 
