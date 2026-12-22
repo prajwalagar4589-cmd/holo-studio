@@ -130,3 +130,10 @@ GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d877
 ## Performance overlay CI verification — 22 December 2026
 
 GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. The live FPS/P95 overlay and current app passed npm ci, npm tests, production build, schema JSON syntax check and Python service tests. No target-laptop performance claim is made.
+
+
+## Pen workspace integration update — 22 December 2026
+
+- React pen workspace derives and validates the canonical scene model from legacy parts and shows schema version/entity count. The canonical model is not yet the saved state or renderer source of truth.
+- Live FPS/P95 diagnostics are visible in the viewport. GitHub Actions run #159 passed for this UI integration and the existing test/build suite.
+- Additional tests for material/asset references and revision history were added after run #159; their CI result remains pending.
