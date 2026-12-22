@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
+import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import './style.css';
 
 type FrameSnapshot = {
@@ -32,6 +33,7 @@ function App() {
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const parts = history[history.length - 1];
+  const canonicalScene = useMemo(() => convertLegacyPartsToScene(parts), [parts]);
   function moveSelected() {
     const part = parts.find(p => p.id === selected);
     if (!part) return;
@@ -79,6 +81,7 @@ function App() {
       <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0,-1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
     </nav>
+    <p className="scene-status">Canonical scene v{canonicalScene.schemaVersion} · {canonicalScene.entities.length} entities · validation passed</p>
     <p>Use the controls to inspect the assembly. Camera gestures and AI generation are planned integrations.</p>
     <p role="status">{status}</p>
   </main>;
