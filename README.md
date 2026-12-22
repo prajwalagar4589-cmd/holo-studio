@@ -134,3 +134,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Verification: source inspection only. No browser runtime, webcam, AI-provider, scan or target-laptop performance tests were run. New documents are proposals, not code implementation.
 - Timing: continue low-cost research, architecture and documentation preparation now; retain the previously stated post-JEE Advanced implementation start unless Prajwal changes it.
 - Branch: `codex/real-estate-walkthrough-spec`; commits: `14163643ef4502ebe1e7d59996d06f7b7e74031a` and `9edb8c7156fc80503e4eb61cf742307929e88226`.
+
+
+## Build, upload and run instructions
+
+The step-by-step guide for repository structure, GitHub upload/review, Windows setup, local execution, tests, release builds and eventual production deployment is [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md). For the current prototype's shorter developer quickstart, see [docs/development.md](docs/development.md).
+
+### 2026-12-22 — Build and release handover guide (ChatGPT)
+
+- Added [docs/BUILD_UPLOAD_AND_RUN_GUIDE.md](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md), explaining the repository structure, the distinction between the React app's deterministic local Python service and Claude's imported standalone server, Windows prerequisites, GitHub branch/PR upload workflow, current local run commands, test/build commands and the future production release process.
+- Important correction: the current app is a browser development prototype. `npm run build` creates a frontend bundle in `dist/`; it does not create a Windows executable or deploy a complete AI service. Production deployment remains blocked on backend, authentication, storage, privacy, upload security and operations work.
+- Verification: guide commands were checked against the inspected `package.json`, `vite.config.ts`, `src/main.tsx`, `service/scene_service.py`, CI workflow and development notes. Commands were not executed in this GitHub-connected environment.
+- Branch: `codex/real-estate-walkthrough-spec`. Commit: `100c8ced4fab46be2e8084867fc5524d3da17d20`.
