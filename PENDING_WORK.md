@@ -276,3 +276,29 @@ This work has advanced documentation and design across more than one week's road
 ### Performance utility CI result — 22 December 2026
 
 GitHub Actions Verify run #115 completed successfully for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It passed npm ci, npm test (including the frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests. This verifies the code at that commit. Later documentation-only changes and branch-copy commits have their own CI status; check the latest PR head before release.
+
+
+## First-week checkpoint — 22 December 2026
+
+The first seven roadmap days have substantial preparatory work, but the week is not fully complete. Current status:
+
+| Day | Outcome | Status |
+|---|---|---|
+| 1 Repository audit | Recursive 62-file working-branch inventory, selected source audit, PR/branch status, private visibility check and ignore-rule hardening | PARTIAL — no local archive extraction, secret-history scan, dependency audit or full licence scan |
+| 2 User workflows | Three manufacturing workflows and one property workflow with acceptance criteria | DOCUMENTED — first manufacturing pilot still needs founder selection |
+| 3 Architecture | Modular architecture and React-primary recommendation while preserving imported dashboard | PROPOSED — founder/Claude decision and ADR approval pending |
+| 4 Scene schema | JSON Schema draft, runtime validator, valid/invalid fixtures and CI tests | INITIAL IMPLEMENTATION — not production-stable; deeper domain validation and review remain |
+| 5 Geometry/assembly | Deterministic explode/reassemble helper, migration adapter and tests | INITIAL IMPLEMENTATION — not integrated into UI; assembly constraints and geometry checks remain |
+| 6 Gestures | Existing pinch mapper inspected; low-hand interaction state machine, privacy and ergonomics specified | PARTIAL — camera pipeline and command integration not built |
+| 7 Performance | Rolling frame-time metrics utility, tests and live viewport FPS/P95 overlay | PARTIAL — CI pending for overlay commit; no founder-laptop benchmark or gesture latency measurement |
+
+### Remaining work to close week one
+1. Verify the live performance overlay build/test run on the current PR head.
+2. Add a formal architecture decision record after founder/Claude review; preserve both implementations until then.
+3. Expand schema tests for unit conversion, material/asset provenance, revision references and malformed property/assembly topology.
+4. Integrate canonical scene state into the pen viewport behind a tested migration path.
+5. Decide the first manufacturing pilot and supported import format with the founder.
+6. Complete a local secret/dependency/licence scan when a local checkout and archive are available.
+7. Add a real browser interaction test when Playwright's browser runtime is available.
+
+The roadmap remains at least 14 days long. Do not declare week one complete until the remaining acceptance gates above are evidenced or explicitly accepted as blocked by the founder.
