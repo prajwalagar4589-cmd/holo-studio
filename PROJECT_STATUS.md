@@ -113,3 +113,8 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - Recursive Git tree inspection found 56 tracked blobs at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. Archive-only datasets and model binaries listed in the import manifest are not tracked in that branch tree.
 - Added a pure rolling frame-time metrics utility and tests. It is not integrated into the renderer and no target-machine benchmark has been performed.
 - Correction: six specification documents were accidentally committed to default branch main due to omitted branch arguments in GitHub file creation. Their exact contents were copied to the review branch. PR #3 proposes removing only those six unreviewed files from main; it remains open and unmerged. This was a ChatGPT workflow error.
+
+
+## Performance utility CI verification — 22 December 2026
+
+GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166, including frame-metrics tests, frontend build, schema JSON syntax and Python service tests. The metrics utility is not yet connected to live rendering or hardware benchmarks.
