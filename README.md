@@ -207,3 +207,38 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 
 - GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It ran npm ci, npm test (including the new frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests.
 - The rolling frame-time utility is now CI-tested, but still not integrated into the live renderer or measured on the founder's laptop.
+
+
+## Documentation index (working branch)
+
+**Founder and operating documents**
+- [Aim and objectives](AIM_AND_OBJECTIVES.md)
+- [Rules and regulations — draft pending review](RULES_AND_REGULATIONS.md)
+- [Pending work / 14-day roadmap](PENDING_WORK.md)
+- [Current project status](PROJECT_STATUS.md)
+- [Build, upload and run guide](docs/BUILD_UPLOAD_AND_RUN_GUIDE.md)
+
+**Architecture and core engineering**
+- [Repository audit](docs/REPOSITORY_AUDIT.md)
+- [User workflows](docs/USER_WORKFLOWS.md)
+- [Proposed architecture](docs/ARCHITECTURE.md)
+- [Canonical scene schema draft](docs/SCENE_SCHEMA.md)
+- [Machine-readable schema](schemas/scene-0.1.0.schema.json)
+- [AI edit approval and undo](docs/AI_EDIT_WORKFLOW.md)
+- [Import/export matrix](docs/IMPORT_EXPORT_MATRIX.md)
+- [Performance measurement plan](docs/PERFORMANCE_PLAN.md)
+- [Gesture interaction specification](docs/GESTURE_SPEC.md)
+
+**AI, safety and data**
+- [AI integration design](docs/AI_INTEGRATION.md)
+- [AI evaluation plan](docs/AI_EVALUATION.md)
+- [Security and safety review](docs/SECURITY_AND_SAFETY_REVIEW.md)
+- [Floor-plan dataset audit](docs/FLOORPLAN_DATA_AUDIT.md)
+- [Original import manifest](docs/IMPORT_MANIFEST.md)
+
+**Real-estate product track**
+- [Full-colour walkthrough requirement](docs/REAL_ESTATE_WALKTHROUGH_SPEC.md)
+- [Prototype audit](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md)
+- [Property scene schema](docs/PROPERTY_SCENE_SCHEMA.md)
+- [First-person navigation](docs/FIRST_PERSON_NAVIGATION_SPEC.md)
+- [Property reconstruction pipeline](docs/PROPERTY_RECONSTRUCTION_PIPELINE.md)
