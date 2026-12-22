@@ -69,7 +69,7 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
       addPanel(panels, wall, opening.offset + opening.width, length, 0, wall.height);
       addPanel(panels, wall, opening.offset, opening.offset + opening.width, 0, sillHeight);
       addPanel(panels, wall, opening.offset, opening.offset + opening.width, opening.headHeight, wall.height);
-      if (opening.type === 'door' && opening.isOpen === false) {
+      if ((opening.type === 'door' || opening.connectsRoomIds) && opening.isOpen === false) {
         addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'door');
         panels[panels.length - 1].materialId = opening.materialId ?? 'interior-wall';
       } else if (opening.type === 'window') {
