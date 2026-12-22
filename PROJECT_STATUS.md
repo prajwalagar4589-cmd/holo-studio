@@ -40,3 +40,12 @@ Complete repository audit, architecture decision and canonical scene schema; the
 
 ## Status rules
 Only mark a feature complete after evidence and applicable tests. Keep measured, partial, planned, blocked and untested items distinct. Append dated updates rather than deleting history.
+
+
+## 23 December 2026 — Dashboard review update
+
+- Added a root-level Windows launcher for the imported standalone dashboard: `scripts/Run-Standalone-Dashboard.ps1`.
+- Added `docs/DASHBOARD_INTEGRATION.md` describing the two dashboard shells and a safe integration path.
+- Added `docs/PRODUCT_PROGRESS.md` with capability status, evidence and remaining work.
+- Important: the exact Freecode archive differs from the earlier `claude-build/` import and has not yet been published as a GitHub source branch. The launcher runs the existing imported prototype, not a falsely labelled Freecode copy.
+- No PR has been merged. Exact source reconciliation and unified dashboard architecture remain pending.

@@ -125,3 +125,13 @@
 ## Completion reporting
 
 When done, record commit/PR, test command, result, environment, evidence, limitations and follow-up. Move tasks to a dated completed section; do not erase task history. If blocked, state the missing dependency and the next action required to unblock it.
+
+
+## Added 23 December 2026 — Freecode dashboard integration
+
+1. **P0 — Freecode source handoff:** obtain exact source branch/commit and reproducible 62/62 E2E command/environment. Acceptance: dashboard HTML/server and supporting modules available in the private repo on a dedicated branch; no bulk dataset/model assets until rights review.
+2. **P0 — Source diff:** compare Freecode dashboard/server with `claude-build/`; document changed features and choose the stronger source with provenance preserved. Acceptance: feature-by-feature diff and test results.
+3. **P1 — Runnable prototype review:** run `scripts/Run-Standalone-Dashboard.ps1` on founder Windows machine; capture screenshot/video and note errors. Acceptance: local page loads and demo controls work without claiming live AI/webcam.
+4. **P1 — Dashboard architecture:** Claude to recommend long-term app shell and shared scene/data contract. Acceptance: reviewed ADR, migration stages, rollback strategy and no feature loss.
+5. **P1 — Manufacturing parity:** port BOM/export, section cut, assembly sequencing, callouts and real mesh import into the agreed long-term workspace. Acceptance: tests for each feature and a single coherent dashboard workflow.
+6. **P2 — Validation:** reproduce browser E2E, real webcam/gesture, local AI and real CAD workflows on actual hardware. Acceptance: evidence recorded separately for automated, human and hardware tests.
