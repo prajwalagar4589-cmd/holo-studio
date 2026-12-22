@@ -287,3 +287,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Hardened pinch mapper thresholds and tracking-loss behaviour; added tests for invalid thresholds, invalid landmarks and tracking loss.
 - GitHub Actions run #185 passed for the canonical-scene UI refactor after fixing a TypeScript Map inference issue. Run #190 for the subsequent gesture/ADR commit was queued at last check.
 - Gesture mapping is not the same as camera capture or MediaPipe inference; those remain unimplemented in the React workspace.
+
+
+### 2026-12-22 — Gesture and canonical workspace verification (ChatGPT)
+
+- GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba: npm ci, all Node tests, production build, schema JSON syntax check and Python service tests.
+- The tests include the new gesture threshold/tracking-loss cases. The React canonical-scene state refactor also passed the build in this run.
+- Gesture mapper unit tests do not prove webcam/MediaPipe integration; that work remains. ADR-0001 remains proposed for founder/Claude review.
