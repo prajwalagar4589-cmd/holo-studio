@@ -163,3 +163,8 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 ## Gesture and canonical workspace CI verification — 22 December 2026
 
 GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba, including gesture tracking-loss tests, canonical scene tests, production build, schema JSON syntax and Python service tests. Actual webcam/MediaPipe interaction is not implemented or tested. ADR-0001 remains proposed pending review.
+
+
+## Latest review-branch CI — 22 December 2026
+
+GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba8552e0e00: npm ci, npm test, npm run build, schema JSON syntax and Python service tests. Browser E2E, webcam and target-machine performance tests remain unrun.
