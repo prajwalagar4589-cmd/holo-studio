@@ -30,3 +30,8 @@
 ## Verification
 
 Unit tests cover polygon validity, self-intersection, image bounds, scale measurement, conflicting calibration, adjacent versus overlapping rooms, metric property creation and coordinate transform round-tripping. Browser tracing, pointer ergonomics and real floor-plan accuracy still require manual review.
+
+
+## CI update
+
+GitHub Actions run #523 passed on the latest implementation: 104/104 Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests. This does not include browser E2E, human tracing usability or validation against a real measured property.
