@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { BufferGeometry, Line as ThreeLine, LineBasicMaterial, Vector3 } from 'three';
 import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
 import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing.mjs';
+import { checkPrototypeConstraints } from './prototypeChecks.mjs';
 import './style.css';
 
 type V3 = [number, number, number];
@@ -32,10 +33,14 @@ function App() {
   const [variants, setVariants] = useState<Variant[]>([]), [variantName, setVariantName] = useState(''), [variantId, setVariantId] = useState(1);
   const [measureMode, setMeasureMode] = useState(false), [firstPoint, setFirstPoint] = useState<V3|null>(null);
   const [measures, setMeasures] = useState<Measure[]>([]), [measureId, setMeasureId] = useState(1);
+  const [buildEnvelope, setBuildEnvelope] = useState({ x: '', y: '', z: '' });
+  const [minFeatureMm, setMinFeatureMm] = useState('');
+  const [prototypeCheck, setPrototypeCheck] = useState<any>(null);
   const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
   const metrics = part ? partMetrics(part, factor, scale, material) : null;
   const original = part ? partMetrics(part, factor, [1,1,1], part.material ?? 'ABS') : null;
   const saved = variants.filter(v => v.part === selected);
+  useEffect(() => { setPrototypeCheck(null); }, [parts, scale, refMm, buildEnvelope, minFeatureMm]);
   const clearMeasures = () => { setMeasures([]); setFirstPoint(null); };
   function selectPart(id: string) { const p = parts.find(x => x.id === id); setSelected(id); setScale(p?.scale ?? [1,1,1]); setMaterial(p?.material ?? 'ABS'); }
   function commit() { if (!part) return; setHistory([...history, applyEdit(parts,{type:'configure',id:selected,scale,material})]); clearMeasures(); setStatus(`Applied ${selected} design changes. Undo restores the previous revision.`); }
@@ -47,6 +52,19 @@ function App() {
     const b: V3=[e.point.x,e.point.y,e.point.z];
     if (!firstPoint) { setFirstPoint(b); setStatus('First point recorded. Click a second point.'); return; }
     const mm=distanceMm(firstPoint,b,factor); setMeasures([...measures,{id:measureId,a:firstPoint,b,mm}]); setMeasureId(measureId+1); setFirstPoint(null); setStatus(`Measured ${mm.toFixed(2)} mm.`);
+  }
+  function runPrototypeCheck() {
+    try {
+      const checkParts = part ? parts.map(p => p.id === selected ? { ...p, scale } : p) : parts;
+      const result = checkPrototypeConstraints(checkParts, factor, {
+        x: Number(buildEnvelope.x), y: Number(buildEnvelope.y), z: Number(buildEnvelope.z)
+      }, minFeatureMm.trim() ? Number(minFeatureMm) : undefined);
+      setPrototypeCheck(result);
+      setStatus(`Prototype screen completed: ${result.status.toUpperCase()}.`);
+    } catch (error) {
+      setPrototypeCheck(null);
+      setStatus(error instanceof Error ? error.message : 'Could not run prototype checks.');
+    }
   }
   async function loadDraft() {
     setStatus('Loading local draft…');
@@ -80,6 +98,12 @@ function App() {
         {saved.map(v=>{const d=original.mass?(v.mass/original.mass-1)*100:0;return <div className="variant-row" key={v.id}><div><b>{v.name}</b><small>{v.dims.map(n=>n.toFixed(1)).join(' × ')} mm · {v.mass.toFixed(2)} g · {d>=0?'+':''}{d.toFixed(1)}%</small></div><button className="secondary small" onClick={()=>{setScale(v.scale);setMaterial(v.material);clearMeasures();}}>Preview</button></div>;})}
         <p className="muted">Variants are session-only snapshots. Apply changes to add a revision to undo history.</p></section>:<section className="panel-section"><h2>Part inspector</h2><p className="muted">Select a component in the 3D view or Assembly list.</p></section>}
       <section className="panel-section"><div className="section-heading"><h2>Measurements</h2><button className="secondary small" onClick={clearMeasures}>Clear</button></div><p className="muted">Enable Measure, then click two points on the assembled model.</p>{firstPoint&&<p className="measurement-pending">First point captured · waiting for second</p>}{measures.length?<ol>{measures.map(m=><li key={m.id}>{m.mm.toFixed(2)} mm</li>)}</ol>:<p className="muted">No measurements yet.</p>}</section>
+      <section className="panel-section"><h2>Prototype checks · preliminary</h2><p className="muted">Enter the usable build envelope of a specific machine. Values are in millimetres; no printer profile is assumed.</p>
+        {(['x','y','z'] as const).map(axis=><label className="field-label" key={axis} htmlFor={`envelope-${axis}`}>Build envelope {axis.toUpperCase()} (mm)<input id={`envelope-${axis}`} type="number" min="0.01" step="0.1" value={buildEnvelope[axis]} onChange={e=>setBuildEnvelope({...buildEnvelope,[axis]:e.target.value})}/></label>)}
+        <label className="field-label" htmlFor="min-feature">Minimum external feature (mm) · optional<input id="min-feature" type="number" min="0.01" step="0.01" value={minFeatureMm} onChange={e=>setMinFeatureMm(e.target.value)} /></label>
+        <button className="secondary" onClick={runPrototypeCheck}>Run preliminary checks</button>
+        {prototypeCheck&&<div className="muted" role="status"><p><b>Result: {prototypeCheck.status.toUpperCase()}</b></p><p>Assembly bounds: {prototypeCheck.bounds.dimensions.map((v:number)=>v.toFixed(1)).join(' × ')} mm (X × Y × Z)</p>{prototypeCheck.checks.map((check:any)=><div key={check.id}><b>{check.id === 'build-envelope' ? 'Build envelope' : 'Minimum feature'}: {check.status}</b><p>{check.summary}</p>{check.axes?.map((axis:any)=><p key={axis.axis}>{axis.axis.toUpperCase()}: {axis.actualMm.toFixed(1)} / {axis.limitMm.toFixed(1)} mm · margin {axis.marginMm.toFixed(1)} mm</p>)}{check.features?.filter((feature:any)=>!feature.passes).map((feature:any)=><p key={feature.partId}>{feature.partId}: {feature.estimatedMinimumMm.toFixed(2)} mm estimated · below threshold</p>)}</div>)}<p>Primitive-proxy screening only. Not slicer, CAD or manufacturability validation.</p></div>}
+      </section>
     </aside></div>
     <footer className="disclaimer">Prototype estimates only: parts are cylinders/frustums. Mass is calculated from the displayed primitive and selected density. This is not CAD validation, stress analysis, tolerance checking or manufacturing approval.</footer>
   </main>;
