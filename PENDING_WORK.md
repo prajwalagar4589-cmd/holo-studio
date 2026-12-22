@@ -467,3 +467,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [ ] Verify opening annotation tests in CI.
 - [ ] Add interactive opening placement/editing in the property editor and door open/close control.
 - [ ] Add automatic symbol recognition only after a rights-cleared floor-plan benchmark exists.
+
+
+### Opening annotation verification
+- [x] Door/window annotation tests pass in CI run #413.
+- [x] Evidence-backed door links rooms; closed/open state affects free-walk connectivity and wall collision.
+- [x] Window openings remain non-traversable and are rendered as glazing descriptors.
+- [ ] Build a visual opening-placement/edit tool and door open/close interaction.
+- [ ] Replace manually traced annotations with benchmarked plan-symbol recognition.
