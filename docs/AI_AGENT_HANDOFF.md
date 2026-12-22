@@ -100,3 +100,16 @@ Append a new entry using this template:
 - **Status:** Implemented in the stacked follow-up branch; browser pointer-capture behaviour still needs manual verification.
 - **Limitations or risks:** The 5 px click threshold is a provisional interaction constant and may need tuning for touch/high-DPI devices. Pointer capture and OrbitControls interaction must be checked in a real browser.
 - **Next action requested:** Review the stacked changes with PR #5. Merge PR #4 then PR #5 only after founder review; do not merge automatically.
+
+
+## 2026-12-22 — ChatGPT — Inspector follow-up CI result
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Record automated verification after addressing the two PR #4 review findings in the stacked follow-up.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** Code commit `f659063a3ea690d8ee5044a93af8561893d6714a`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** Handoff documentation only.
+- **Tests run and results:** GitHub Actions [run #472](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150436547) completed successfully. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. Local Node suite: 17/17 passing.
+- **Status:** Automated verification passed; live browser pointer interaction is still untested.
+- **Limitations or risks:** Pointer capture and OrbitControls must be exercised in a real browser. The prototype checks remain limited to the current primitive proxies.
+- **Next action requested:** Review PR #4 followed by PR #5. Founder approval is required before merge.
