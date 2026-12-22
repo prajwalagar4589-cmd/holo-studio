@@ -188,3 +188,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - It delegates wall/opening collision to the existing collision core and derives the active room from semantic room polygons.
 - Added tests for open doorway transition, closed-door blocking, look bounds, invalid state/input and diagonal movement speed.
 - Status: IMPLEMENTED / CI PENDING. This is not yet wired to a rendered camera, keyboard event layer or property viewport. Full capsule physics, furniture, stairs and multi-floor support remain unimplemented.
+
+
+## 22 December 2026 — Property render-data foundation
+
+- Added renderer-neutral descriptors for room floor/ceiling polygons, wall panels split around windows/doors, glazing, closed-door panels and optional furniture. Materials and provenance labels are carried into the render contract.
+- Added validation and tests for malformed polygons, dimensions, openings and furniture. Missing material references are reported as warnings.
+- Status: IMPLEMENTED / CI PENDING. This is not yet a Three.js viewport; polygon triangulation, lighting, textures, PBR rendering and camera integration remain.
+- Related docs: [PROPERTY_RENDER_DATA.md](docs/PROPERTY_RENDER_DATA.md) and [FIRST_PERSON_CONTROLLER_CORE.md](docs/FIRST_PERSON_CONTROLLER_CORE.md).
