@@ -71,3 +71,8 @@ Each benchmark report must include:
 - Pass/fail against the current agreed target.
 
 Do not report a benchmark from a different machine as the founder's laptop result.
+
+
+## 7. Initial metrics utility
+
+A rolling frame-time sampler is available at [src/performance/frameMetrics.mjs](../src/performance/frameMetrics.mjs), with tests at [tests/performance-metrics.test.mjs](../tests/performance-metrics.test.mjs). It accepts monotonic timestamps and reports sample count, mean frame time, estimated FPS and P50/P95/P99 frame-time values. It does not schedule frames and is not yet wired into the React renderer or gesture pipeline. GitHub Actions run #115 was queued for the metrics test at the time of the initial note; check its final result before claiming the new test passed.
