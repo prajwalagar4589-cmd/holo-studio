@@ -106,3 +106,10 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - .gitignore now excludes .env variants except .env.example, local user uploads/data, secrets and key/certificate files.
 - Rules document status corrected to pending founder/Claude review.
 - Full secret scan, dependency audit and security testing remain unperformed.
+
+
+## Repository inventory, performance utility and branch correction — 22 December 2026
+
+- Recursive Git tree inspection found 56 tracked blobs at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. Archive-only datasets and model binaries listed in the import manifest are not tracked in that branch tree.
+- Added a pure rolling frame-time metrics utility and tests. It is not integrated into the renderer and no target-machine benchmark has been performed.
+- Correction: six specification documents were accidentally committed to default branch main due to omitted branch arguments in GitHub file creation. Their exact contents were copied to the review branch. PR #3 proposes removing only those six unreviewed files from main; it remains open and unmerged. This was a ChatGPT workflow error.
