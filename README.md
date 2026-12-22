@@ -432,3 +432,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Corrected the door-room ID test to match the stable sorted room order. The latest code check run #413 passed for commit `d77eff49`, including the new door/window annotation tests and full Node/TypeScript/Python CI suite.
 - The property pipeline can now accept traced room polygons, calibrate metric scale, build semantic walls, split T-junctions and attach traced door/window spans with provenance. The resulting property data can feed the full-colour renderer and first-person collision/navigation modules.
 - Raster plan tracing, OCR, automatic opening recognition, opening-edit UI and actual AI reconstruction remain future work.
+
+
+### 2026-12-22 — Codex: interactive door state in property walkthrough
+
+- Added semantic opening IDs to rendered door/window descriptors. The Real-estate Studio now lets the user click a closed door panel or use the toolbar to open/close it.
+- The updated door state is passed to both the renderer and first-person controller: opening the door removes its blocking panel and collision span; closing it restores both. A unit test confirms movement into the adjacent room after opening.
+- Added [PROPERTY_DOOR_INTERACTION.md](docs/PROPERTY_DOOR_INTERACTION.md).
+- GitHub Actions run #436 passed for commit `b7450377`: Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
+- This is an instantaneous door toggle, not a physically animated door. Browser E2E and real property tests remain.
