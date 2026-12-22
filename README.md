@@ -73,3 +73,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+### 2026-12-22 — ChatGPT — Manufacturing inspection and measurement
+
+- Added an interactive component inspector to the primary React/Three.js workspace: calibrated dimensions, primitive volume and material-density mass estimates, material selection, independent X/Y/Z what-if scaling, apply/reset and undo.
+- Added session-only named variant snapshots with original-versus-variant dimension and mass comparison.
+- Added point-to-point 3D measurement with a visible line/markers, manual longest-side calibration and orbit/zoom camera controls.
+- Kept calibration anchored to the original scene bounds so changing a preview scale does not silently change the measurement reference.
+- Verification: `node --test tests/*.test.mjs` — 8/8 passing. Strict TypeScript source check was also run against temporary ambient declarations; the full dependency-backed build and browser E2E suite were not run in this environment.
+- Limits: the current pen is represented by simple cylinders/frustums. Volume/mass are estimates for those primitives, not imported CAD solids. Measurements depend on a correct reference length. Variants are not yet persisted. No stress, fit, tolerance or manufacturability simulation is implied.

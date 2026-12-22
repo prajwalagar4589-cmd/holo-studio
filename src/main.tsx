@@ -1,59 +1,87 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { BufferGeometry, Line as ThreeLine, LineBasicMaterial, Vector3 } from 'three';
 import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
+import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing.mjs';
 import './style.css';
 
+type V3 = [number, number, number];
+type Measure = { id: number; a: V3; b: V3; mm: number };
+type Variant = { id: number; name: string; part: string; scale: V3; material: string; dims: V3; mass: number };
+
+function MeasureLine({ a, b }: { a: V3; b: V3 }) {
+  const line = useMemo(() => new ThreeLine(new BufferGeometry().setFromPoints([new Vector3(...a), new Vector3(...b)]), new LineBasicMaterial({ color: '#ffce61' })), [...a, ...b]);
+  useEffect(() => () => { line.geometry.dispose(); if (Array.isArray(line.material)) line.material.forEach(m => m.dispose()); else line.material.dispose(); }, [line]);
+  return <primitive object={line} />;
+}
+function CameraRig() {
+  const { camera, gl } = useThree();
+  const controls = useMemo(() => new OrbitControls(camera, gl.domElement), [camera, gl]);
+  useEffect(() => { controls.enableDamping = true; controls.dampingFactor = .08; return () => controls.dispose(); }, [controls]);
+  useFrame(() => controls.update());
+  return null;
+}
+
 function App() {
-  const [exploded, setExploded] = useState(false);
-  const [history, setHistory] = useState<any[][]>([[...pen]]);
-  const [selected, setSelected] = useState('');
-  const [status, setStatus] = useState('');
-  const parts = history[history.length - 1];
-  function moveSelected() {
-    const part = parts.find(p => p.id === selected);
-    if (!part) return;
-    const position = [...part.position];
-    position[0] += 0.25;
-    setHistory([...history, applyEdit(parts, { type: 'move', id: selected, position })]);
+  const [history, setHistory] = useState<any[][]>([[...pen]]), [selected, setSelected] = useState('');
+  const [exploded, setExploded] = useState(false), [status, setStatus] = useState('Select a component to inspect it.');
+  const [refMm, setRefMm] = useState(140), [extent, setExtent] = useState(() => sceneExtent(pen));
+  const [scale, setScale] = useState<V3>([1,1,1]), [material, setMaterial] = useState('ABS');
+  const [variants, setVariants] = useState<Variant[]>([]), [variantName, setVariantName] = useState(''), [variantId, setVariantId] = useState(1);
+  const [measureMode, setMeasureMode] = useState(false), [firstPoint, setFirstPoint] = useState<V3|null>(null);
+  const [measures, setMeasures] = useState<Measure[]>([]), [measureId, setMeasureId] = useState(1);
+  const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
+  const metrics = part ? partMetrics(part, factor, scale, material) : null;
+  const original = part ? partMetrics(part, factor, [1,1,1], part.material ?? 'ABS') : null;
+  const saved = variants.filter(v => v.part === selected);
+  const clearMeasures = () => { setMeasures([]); setFirstPoint(null); };
+  function selectPart(id: string) { const p = parts.find(x => x.id === id); setSelected(id); setScale(p?.scale ?? [1,1,1]); setMaterial(p?.material ?? 'ABS'); }
+  function commit() { if (!part) return; setHistory([...history, applyEdit(parts,{type:'configure',id:selected,scale,material})]); clearMeasures(); setStatus(`Applied ${selected} design changes. Undo restores the previous revision.`); }
+  function reset() { if (!part) return; setScale([1,1,1]); setMaterial(part.material ?? 'ABS'); setHistory([...history,applyEdit(parts,{type:'configure',id:selected,scale:[1,1,1],material:part.material ?? 'ABS'})]); clearMeasures(); }
+  function undo() { if (history.length<2) return; const h=history.slice(0,-1), p=h[h.length-1].find(x=>x.id===selected); setHistory(h); setExtent(sceneExtent(h[h.length-1])); setScale(p?.scale??[1,1,1]); setMaterial(p?.material??'ABS'); clearMeasures(); setStatus('Undid the last scene revision.'); }
+  function saveVariant() { if (!metrics || !part) return; const name=variantName.trim()||`Variant ${variantId}`; setVariants([...variants,{id:variantId,name,part:selected,scale:[...scale] as V3,material,dims:[...metrics.dimensions] as V3,mass:metrics.mass}]); setVariantId(variantId+1); setVariantName(''); setStatus(`Saved ${name} for comparison; it is not applied yet.`); }
+  function pointClick(e: any, p: any) {
+    e.stopPropagation(); if (!measureMode) { selectPart(p.id); return; }
+    const b: V3=[e.point.x,e.point.y,e.point.z];
+    if (!firstPoint) { setFirstPoint(b); setStatus('First point recorded. Click a second point.'); return; }
+    const mm=distanceMm(firstPoint,b,factor); setMeasures([...measures,{id:measureId,a:firstPoint,b,mm}]); setMeasureId(measureId+1); setFirstPoint(null); setStatus(`Measured ${mm.toFixed(2)} mm.`);
   }
   async function loadDraft() {
     setStatus('Loading local draft…');
-    try {
-      const response = await fetch('/api/draft', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prompt:'Create a pen'})});
-      const data = await response.json();
-      if (!response.ok || data.schemaVersion !== 1) throw new Error('Draft service unavailable');
-      // Validate using the same scene command path before accepting the draft.
-      validateParts(data.parts);
-      setHistory([...history, data.parts]);
-      setSelected('');
-      setStatus('Loaded local template. Dimensions are illustrative.');
+    try { const r=await fetch('/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:'Create a pen'})}); const d=await r.json();
+      if(!r.ok||d.schemaVersion!==1) throw new Error('Draft unavailable'); validateParts(d.parts); setHistory([...history,d.parts]); setExtent(sceneExtent(d.parts)); setSelected(''); setVariants([]); clearMeasures(); setStatus('Loaded local template. Calibrate its longest side before measuring.');
     } catch { setStatus('Could not load draft. Start the local scene service first.'); }
   }
   return <main>
-    <header><h1>Holo Studio</h1><p>Assembly workspace · Pen prototype</p></header>
-    <section className="viewport" aria-label="Interactive 3D pen assembly">
-      <Canvas camera={{position:[3,2,6], fov:42}} onPointerMissed={() => setSelected('')}>
-        <ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/>
-        <gridHelper args={[12, 12, '#234c66', '#183346']} position={[0,-3,0]}/>
-        {parts.map((p,i) => <mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as [number,number,number]}
-          onClick={e => {e.stopPropagation(); setSelected(p.id);}}>
-          <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/>
-          <meshStandardMaterial color={selected === p.id ? '#ffce61' : p.color} transparent opacity={p.id === 'body' ? 0.45 : 1}/>
+    <header className="topbar"><div><h1>Holo Studio</h1><p>Manufacturing R&amp;D workspace</p></div><span className="status-chip">LOCAL PROTOTYPE</span></header>
+    <div className="workspace"><section className="work-area">
+      <section className="viewport" aria-label="Interactive 3D assembly"><Canvas camera={{position:[3,2,6],fov:42}} onPointerMissed={()=>{if(!measureMode)setSelected('');}}>
+        <CameraRig/><ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/><gridHelper args={[12,12,'#234c66','#183346']} position={[0,-3,0]}/>
+        {parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointClick(e,p)}>
+          <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/><meshStandardMaterial color={selected===p.id?'#ffce61':p.color} transparent opacity={p.id==='body'?.45:1}/>
         </mesh>)}
-      </Canvas>
+        {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
+        {measures.map(m=><group key={m.id}><MeasureLine a={m.a} b={m.b}/><mesh position={m.a}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh><mesh position={m.b}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh></group>)}
+      </Canvas><div className="viewport-label">{measureMode?'MEASURE · CLICK TWO POINTS':exploded?'EXPLODED ASSEMBLY':'ASSEMBLED VIEW'} · DRAG TO ORBIT</div></section>
+      <nav className="toolbar"><button disabled={measureMode} onClick={()=>setExploded(!exploded)}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
+      <div className="status-line" role="status">{status}</div>
     </section>
-    <nav>
-      <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
-      <select aria-label="Select part" value={selected} onChange={e => setSelected(e.target.value)}>
-        <option value="">Select part</option>{parts.map(p => <option key={p.id} value={p.id}>{p.id}</option>)}
-      </select>
-      <button disabled={!selected} onClick={moveSelected}>Move selected</button>
-      <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0,-1))}>Undo</button>
-      <button onClick={loadDraft}>Load local draft</button>
-    </nav>
-    <p>Use the controls to inspect the assembly. Camera gestures and AI generation are planned integrations.</p>
-    <p role="status">{status}</p>
+    <aside className="side-panel">
+      <section className="panel-section"><h2>Assembly</h2><label className="field-label" htmlFor="part-select">Selected component</label><select id="part-select" value={selected} onChange={(e:ChangeEvent<HTMLSelectElement>)=>selectPart(e.target.value)}><option value="">Select a component</option>{parts.map(p=><option key={p.id}>{p.id}</option>)}</select>
+        <label className="field-label" htmlFor="ref-mm">Known longest side (mm)</label><input id="ref-mm" type="number" min="1" max="5000" value={refMm} onChange={(e:ChangeEvent<HTMLInputElement>)=>{setRefMm(Math.min(5000,Math.max(1,Number(e.target.value)||1)));clearMeasures();}}/><p className="muted">Calibration: {factor.toFixed(2)} mm per scene unit. Enter a real dimension.</p></section>
+      {part&&metrics&&original?<section className="panel-section"><h2>Part inspector · {selected}</h2><div className="metric-grid"><div><small>Dimensions</small><b>{metrics.dimensions.map(v=>v.toFixed(1)).join(' × ')} mm</b></div><div><small>Volume</small><b>{(metrics.volume/1000).toFixed(2)} cm³</b></div><div><small>Estimated mass</small><b>{metrics.mass.toFixed(2)} g</b></div><div><small>Density</small><b>{metrics.density.toFixed(2)} g/cm³</b></div></div>
+        <label className="field-label" htmlFor="material">Material</label><select id="material" value={material} onChange={(e:ChangeEvent<HTMLSelectElement>)=>setMaterial(e.target.value)}>{Object.entries(MATERIALS).map(([k,v])=><option key={k} value={k}>{k}</option>)}</select>
+        <p className="muted">What-if scale · visual preview only</p>{(['X','Y','Z'] as const).map((a,i)=><label className="scale-row" key={a}><span>{a}</span><input aria-label={`Scale ${a}`} type="range" min="50" max="200" step="5" value={scale[i]*100} onChange={(e:ChangeEvent<HTMLInputElement>)=>{setScale(scale.map((v,j)=>j===i?Number(e.target.value)/100:v) as V3);clearMeasures();}}/><b>{scale[i]*100}%</b></label>)}
+        <div className="button-row"><button onClick={commit}>Apply changes</button><button className="secondary" onClick={reset}>Reset</button></div><h3>Variant comparison</h3>
+        <div className="variant-row"><div><b>Original</b><small>{original.dimensions.map(v=>v.toFixed(1)).join(' × ')} mm · {original.mass.toFixed(2)} g</small></div><button className="secondary small" onClick={()=>{setScale([1,1,1]);setMaterial(part.material??'ABS');clearMeasures();}}>Preview</button></div>
+        <div className="variant-save"><input aria-label="Variant name" placeholder="Name this variant" value={variantName} onChange={(e:ChangeEvent<HTMLInputElement>)=>setVariantName(e.target.value)}/><button className="secondary" onClick={saveVariant}>Save</button></div>
+        {saved.map(v=>{const d=original.mass?(v.mass/original.mass-1)*100:0;return <div className="variant-row" key={v.id}><div><b>{v.name}</b><small>{v.dims.map(n=>n.toFixed(1)).join(' × ')} mm · {v.mass.toFixed(2)} g · {d>=0?'+':''}{d.toFixed(1)}%</small></div><button className="secondary small" onClick={()=>{setScale(v.scale);setMaterial(v.material);clearMeasures();}}>Preview</button></div>;})}
+        <p className="muted">Variants are session-only snapshots. Apply changes to add a revision to undo history.</p></section>:<section className="panel-section"><h2>Part inspector</h2><p className="muted">Select a component in the 3D view or Assembly list.</p></section>}
+      <section className="panel-section"><div className="section-heading"><h2>Measurements</h2><button className="secondary small" onClick={clearMeasures}>Clear</button></div><p className="muted">Enable Measure, then click two points on the assembled model.</p>{firstPoint&&<p className="measurement-pending">First point captured · waiting for second</p>}{measures.length?<ol>{measures.map(m=><li key={m.id}>{m.mm.toFixed(2)} mm</li>)}</ol>:<p className="muted">No measurements yet.</p>}</section>
+    </aside></div>
+    <footer className="disclaimer">Prototype estimates only: parts are cylinders/frustums. Mass is calculated from the displayed primitive and selected density. This is not CAD validation, stress analysis, tolerance checking or manufacturing approval.</footer>
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
