@@ -54,7 +54,8 @@ export async function inspectPropertyEvidenceFile(file, { id, role, maxFileBytes
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.byteLength !== file.size) throw new Error('file size changed while reading');
   const mimeType = detectMime(bytes, file.name);
-  if (file.type && file.type !== 'application/octet-stream' && file.type !== mimeType) {
+  if (file.type && file.type !== 'application/octet-stream' && file.type !== mimeType
+      && !(file.type === 'text/plain' && ['model/obj', 'model/stl'].includes(mimeType))) {
     throw new TypeError(`Declared MIME type ${file.type} does not match detected ${mimeType}`);
   }
   if (!globalThis.crypto?.subtle) throw new Error('Web Crypto SHA-256 is unavailable in this environment');
