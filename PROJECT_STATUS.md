@@ -91,3 +91,10 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - The new scene schema validator tests and assembly explode/reassemble tests were included.
 - A prior CI attempt failed due to using PowerShell redirection on an Ubuntu runner; corrected to Bash redirection and rerun successfully.
 - Later documentation-only changes have a separate run pending; verify that run before treating the current branch head as fully green.
+
+
+## Legacy scene migration adapter — 22 December 2026
+
+- Added a converter from the current pen array to the canonical scene representation, including assembly root, part entities, materials, containment links and provenance labels.
+- Added tests for valid conversion and rejection of malformed source data. GitHub Actions run #98 was queued; its result is pending verification.
+- The React viewport still uses the legacy pen array. The migration adapter is not yet wired into UI state.
