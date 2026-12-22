@@ -458,3 +458,12 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Use canonical measured/inferred provenance status and preserve the scale source separately.
 - [x] Verify with GitHub Actions run #400 (commit `32234470`): all configured CI steps passed.
 - [ ] Add validated door/window annotations and evidence-backed openings so generated rooms become traversable.
+
+
+### Plan opening annotation increment
+- [x] Map user/AI-traced door and window endpoints from pixels to host-wall metric offsets.
+- [x] Add room connectivity for interior doors and keep windows non-traversable.
+- [x] Preserve observed/inferred evidence status and reject off-wall/overlapping openings.
+- [ ] Verify opening annotation tests in CI.
+- [ ] Add interactive opening placement/editing in the property editor and door open/close control.
+- [ ] Add automatic symbol recognition only after a rights-cleared floor-plan benchmark exists.
