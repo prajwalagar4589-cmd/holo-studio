@@ -20,6 +20,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
+  if (!['entity.translate', 'entity.rotate', 'entity.scale'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
