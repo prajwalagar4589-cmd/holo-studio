@@ -74,3 +74,16 @@ Append a new entry using this template:
 - **Status:** Implemented as a pure calculation module and a preliminary inspector panel; CI/browser validation pending.
 - **Limitations or risks:** Checks are only for the current cylinder/frustum proxy scene. Build envelope is axis-aligned in the current orientation. Minimum feature is a coarse external-diameter estimate, not wall thickness or slicer analysis. A pass is not proof of printability or manufacturing readiness. Uploaded legacy archive data and the CC BY-NC pen asset must not be reused commercially without appropriate rights.
 - **Next action requested:** Review this stacked PR and the outstanding PR #4 review findings. Integrate only after review, then extend toward arbitrary imported-mesh bounds and licensed manufacturing assets.
+
+
+## 2026-12-22 — ChatGPT — CI result for prototype constraint checks
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Record repository CI verification for the preliminary prototype-check panel.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** Head `a8a7e54e82efe0dd75a1841f10dcb3a719946d76`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** No product code in this handoff-only entry.
+- **Tests run and results:** GitHub Actions [run #464](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150042966) completed with success. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all completed successfully. The local combined Node test run was 14/14 passing.
+- **Status:** Automated CI passed. Browser pointer/interaction review and physical printer tests remain unverified.
+- **Limitations or risks:** The check is restricted to the current cylinder/frustum proxy parts and axis-aligned build envelope; it is not slicer or manufacturing validation.
+- **Next action requested:** Cursor/Prajwal review PR #4 first and then PR #5. Do not merge either PR without founder approval.
