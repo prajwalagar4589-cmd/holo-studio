@@ -271,3 +271,8 @@ This work has advanced documentation and design across more than one week's road
 - Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs. The pure utility calculates rolling frame-time samples, estimated FPS and P50/P95/P99. It is not yet integrated into the renderer or used for target-laptop measurements.
 - Operational correction: six specification files (GESTURE_SPEC, PERFORMANCE_PLAN, AI_INTEGRATION, AI_EDIT_WORKFLOW, AI_EVALUATION and IMPORT_EXPORT_MATRIX) were accidentally created on default branch main because a group of GitHub file-create calls omitted the branch parameter. This was a ChatGPT error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No other main-branch cleanup was attempted.
 - Day 1 has a recursive tracked-tree inventory but remains partial because no local secret scan, full binary/licence audit or local runtime inspection was performed. Day 7 has a testable metrics utility but no renderer integration or hardware benchmark.
+
+
+### Performance utility CI result — 22 December 2026
+
+GitHub Actions Verify run #115 completed successfully for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It passed npm ci, npm test (including the frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests. This verifies the code at that commit. Later documentation-only changes and branch-copy commits have their own CI status; check the latest PR head before release.
