@@ -425,3 +425,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added tests and [PLAN_OPENING_ANNOTATIONS.md](docs/PLAN_OPENING_ANNOTATIONS.md).
 - This is annotation ingestion, not automatic detection of doors/windows from raster plans. Door animation/toggle UI and detailed window frames remain.
 - CI for this new opening annotation module is pending. Prior T-junction + provenance CI run #400 passed.
+
+
+### 2026-12-22 — Codex: opening annotation verification
+
+- Corrected the door-room ID test to match the stable sorted room order. The latest code check run #413 passed for commit `d77eff49`, including the new door/window annotation tests and full Node/TypeScript/Python CI suite.
+- The property pipeline can now accept traced room polygons, calibrate metric scale, build semantic walls, split T-junctions and attach traced door/window spans with provenance. The resulting property data can feed the full-colour renderer and first-person collision/navigation modules.
+- Raster plan tracing, OCR, automatic opening recognition, opening-edit UI and actual AI reconstruction remain future work.
