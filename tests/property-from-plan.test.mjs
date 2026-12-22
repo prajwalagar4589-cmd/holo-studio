@@ -42,3 +42,22 @@ test('rejects missing calibration, invalid room boundaries and unknown entry roo
   }), /at least three pixelBoundary points/);
   assert.throws(() => buildPropertyFromPlanRooms({ ...input, entryRoomId: 'missing' }), /entryRoomId/);
 });
+
+
+test('splits long shared edges at T-junctions and merges both adjacent room pairs', () => {
+  const tJunctionInput = {
+    transform,
+    rooms: [
+      { id: 'left', pixelBoundary: [[0, 0], [400, 0], [400, 300], [0, 300]] },
+      { id: 'right-top', pixelBoundary: [[400, 0], [800, 0], [800, 150], [400, 150]] },
+      { id: 'right-bottom', pixelBoundary: [[400, 150], [800, 150], [800, 300], [400, 300]] }
+    ]
+  };
+  const { property, validation } = buildPropertyFromPlanRooms(tJunctionInput);
+  const sharedVertical = property.walls.filter((wall) => wall.roomIds.length === 2
+    && Math.abs(wall.start[0] - 4) < 1e-8 && Math.abs(wall.end[0] - 4) < 1e-8);
+  assert.equal(validation.valid, true);
+  assert.equal(property.walls.length, 9);
+  assert.equal(sharedVertical.length, 2);
+  assert.deepEqual(sharedVertical.map((wall) => wall.roomIds).sort(), [['left', 'right-bottom'], ['left', 'right-top']]);
+});
