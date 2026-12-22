@@ -224,3 +224,8 @@ The first bridge from the current prototype to the canonical model is [src/domai
 ## 13. Pen workspace canonical-state migration update
 
 The current React pen workspace has now been refactored so its undo history stores canonical scene documents rather than the legacy part array. Rendering reads part entities and material records from that scene. Selection uses stable entity IDs; move-selected applies the immutable `entity.translate` command; explode/assemble uses a derived view transform and does not alter saved assembly transforms. The legacy converter remains the import boundary for the local pen template. This is the first integrated vertical slice of the domain/rendering separation, pending CI and manual browser verification.
+
+
+## 14. Architecture decision record
+
+A proposed decision record is available at [ADR-0001: Primary Frontend and Prototype Integration](decisions/ADR-0001-primary-frontend.md). It recommends React/Vite as the long-term product shell while preserving the standalone dashboard as a migration reference. It is explicitly PROPOSED and requires founder and Claude review; no irreversible consolidation is authorized by the ADR.
