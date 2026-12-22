@@ -215,3 +215,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Added canonical quaternion rotation and positive scale commands; AI proposal preview/accept now permits these operations with strict validation. R&D viewport applies quaternion and scale transforms.
 - Status: IMPLEMENTED / LATEST CI PENDING. Pure property and AI modules passed earlier CI runs; full dashboard integration still needs the current run result and browser-level interaction tests.
 - Not implemented: user upload and AI image/scan reconstruction, photorealistic textures, production lighting, full capsule/furniture physics, stairs and multi-floor navigation.
+
+
+## 22 December 2026 — Property evidence intake contract
+
+- Added a strict metadata manifest for floor plans, photos and supported 3D scan file types. Enforces role/MIME combinations, safe filenames, SHA-256 format, duplicate IDs, file count, per-file and aggregate size limits.
+- Duplicate content is surfaced as a warning; uploaded source assets are labelled observed, not treated as proof of every derived measurement.
+- Status: IMPLEMENTED / LATEST CI PENDING. Actual file-byte hashing/signature sniffing, browser upload, private storage, consent, PDF/scan parsing and AI processing remain unimplemented.
+- See [PROPERTY_EVIDENCE_MANIFEST.md](docs/PROPERTY_EVIDENCE_MANIFEST.md).
