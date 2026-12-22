@@ -444,3 +444,10 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 ### Verification update — 22 December 2026
 - [x] Latest integrated CI run #374 passed at commit `a37415dc` (npm ci, Node tests, TypeScript/Vite build, JSON schema validation, Python service tests).
 - [ ] Browser E2E and real device testing remain outstanding.
+
+
+### Plan geometry refinement
+- [x] Split collinear boundary segments at shared endpoints before wall deduplication.
+- [x] Add T-junction test with one long wall adjoining two shorter room edges.
+- [ ] Verify the new T-junction suite and full CI run.
+- [ ] Continue with explicit door/window annotation and evidence-backed opening placement.
