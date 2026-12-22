@@ -142,3 +142,12 @@ GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211c
 ## Expanded scene validation CI verification — 22 December 2026
 
 GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4. This includes the expanded scene schema tests for materials, asset references and revision parent links, plus the production build and Python service tests.
+
+
+## Canonical scene state refactor — 22 December 2026
+
+- React pen workspace now stores canonical scene documents in its history and renders from canonical entities/materials.
+- Selection uses entity IDs; move-selected uses a validated immutable scene command; undo restores the prior scene revision.
+- Explode/assemble is a derived view transform and does not mutate canonical transforms.
+- Local draft service remains deterministic and its legacy response is converted at the import boundary.
+- CI run #177 was pending at last check. Manual browser verification, save/load and property-scene integration remain.
