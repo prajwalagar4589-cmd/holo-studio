@@ -89,7 +89,7 @@ test('rejects invalid positions, indices, scale, calibration and density', () =>
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 0 }), /Calibration/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, scale: [1,0,1] }), /Scale values/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, densityGPerCm3: -1 }), /Density/);
-  assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, weldTolerance: 1e-30 }), /Weld tolerance/);
+  assert.throws(() => analyzeTriangleMesh({ positions: cubePositions, indices: cubeIndices }, { mmPerUnit: 1, weldTolerance: 1e-30 }), /Weld tolerance/);
 });
 
 test('analysis does not mutate supplied geometry buffers', () => {
