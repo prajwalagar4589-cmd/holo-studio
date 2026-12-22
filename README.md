@@ -169,3 +169,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. The helper computes non-destructive deterministic explode offsets and exact original assembled positions.
 - Changed CI to use npm ci and parse the schema JSON. JSON syntax for the schema and fixtures was checked through the repository integration. The GitHub Actions run was still in progress when checked; no test pass is claimed.
 - This is an initial domain-core slice, not yet wired into the React UI or the imported dashboard. The property geometry validator and assembly relationships still need richer domain-specific rules.
+
+
+### 2026-12-22 — Scene-core CI verification (ChatGPT)
+
+- GitHub Actions Verify run #85 passed on commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6: npm ci, npm test, npm run build, JSON schema syntax validation and Python service unit tests.
+- The new canonical scene validator/fixture tests and assembly explode/reassemble tests were included in that successful run.
+- CI run #84 initially failed because a PowerShell output redirection token was used on Ubuntu. Fixed the workflow to use Bash redirection; run #85 then passed. The failure and correction are documented rather than hidden.
+- A later documentation-only commit triggered another CI run that was still in progress when checked.
+- The domain helpers are not yet wired into the UI. CI passing is not proof of real-world geometry correctness or first-person property navigation.
