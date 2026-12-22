@@ -102,3 +102,11 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **CI verification for inspector follow-up (23 December 2026):** GitHub Actions [run #472](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150436547) completed successfully on the follow-up code commit. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. The 5 px pointer threshold and actual pointer capture/orbit behaviour still need browser review.
+
+
+### 2026-12-23 — Codex — Branch integration review
+
+- Added [docs/BRANCH_INTEGRATION_PLAN.md](docs/BRANCH_INTEGRATION_PLAN.md) to map all open PRs and prevent accidental merging of two competing React application shells.
+- The property/canonical-scene stack (PR #1 → #2 → #7) and manufacturing-inspector stack (PR #4 → #5 → #6) are separate. PR #2 and PR #4 both change the app shell and use different scene models; they must be consolidated deliberately, not merged wholesale in parallel.
+- Recommended target is the canonical scene architecture from PR #2, with manufacturing capabilities ported into it. This remains a recommendation, not an accepted architecture decision.
+- No PR has been merged. Founder approval remains mandatory.
