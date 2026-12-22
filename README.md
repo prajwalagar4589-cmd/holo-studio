@@ -369,3 +369,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added `tests/property-evidence-inspection.test.mjs` and [PROPERTY_EVIDENCE_INSPECTION.md](docs/PROPERTY_EVIDENCE_INSPECTION.md).
 - This does not upload or store files, parse PDF/scan geometry, scan for malware or send anything to an AI provider. A future upload flow still needs consent, private storage, deletion and server-side validation.
 - CI for the evidence manifest and integrated UI is still running on the latest branch commits; the latest file-inspection tests are pending verification.
+
+
+### 2026-12-22 — Codex: local-only property evidence intake UI
+
+- Added floor-plan, photo and 3D scan selectors to the Real-estate Studio. Selected files are read locally, signature-checked and hashed, then added to an in-memory evidence manifest. Users can remove individual entries or clear the list.
+- The UI explicitly says files are not uploaded or sent to AI. No persistence or network transfer is performed.
+- The evidence inspection tests passed in CI's `npm test` step (82 tests on the first UI integration attempt); that attempt's production build caught a TypeScript options-inference error, which was corrected with explicit JSDoc typing. A subsequent check run for commit `85dba6aa` passed; its parallel check is still running.
+- Next: verify the latest run, then build local image/plan parsing and source registration contracts before considering any hosted AI provider.
