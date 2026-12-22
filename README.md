@@ -377,3 +377,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - The UI explicitly says files are not uploaded or sent to AI. No persistence or network transfer is performed.
 - The evidence inspection tests passed in CI's `npm test` step (82 tests on the first UI integration attempt); that attempt's production build caught a TypeScript options-inference error, which was corrected with explicit JSDoc typing. A subsequent check run for commit `85dba6aa` passed; its parallel check is still running.
 - Next: verify the latest run, then build local image/plan parsing and source registration contracts before considering any hosted AI provider.
+
+
+### 2026-12-22 — Codex: floor-plan scale calibration
+
+- Added `src/domain/property/planScaleCalibration.mjs`: calibrates pixels-per-metre from user-known dimensions, rejects conflicting scale measurements and maps image pixels/polygons into the shared world XZ coordinate frame.
+- Added tests and [PLAN_SCALE_CALIBRATION.md](docs/PLAN_SCALE_CALIBRATION.md).
+- This does not detect room boundaries or read dimensions from images. It establishes a defensible coordinate transform once dimensions are supplied; OCR/segmentation and AI extraction remain separate work.
