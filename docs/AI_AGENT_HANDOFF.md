@@ -61,3 +61,16 @@ Append a new entry using this template:
 - **Status:** Implemented; automated repository CI is green. Manual browser interaction review remains outstanding.
 - **Limitations or risks:** The documented geometry/calibration/variant limitations in the preceding entry remain.
 - **Next action requested:** Cursor/Prajwal review PR #4 and exercise the live browser workflow. Do not merge until Prajwal is satisfied with the interaction and scope.
+
+
+## 2026-12-22 — ChatGPT — Preliminary prototype constraint screening
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Implement the next manufacturing slice after the inspector: coarse build-envelope and minimum-feature screening for the current primitive assembly.
+- **Branch:** `codex/prototype-build-checks`, stacked on PR #4 head `779cd89a565fe7cdc03a106a0444b2a55d8aec88`.
+- **Commit / PR:** Branch commits are recorded in the PR when opened.
+- **Files changed:** New `src/prototypeChecks.mjs`, `tests/prototypeChecks.test.mjs`, `docs/PROTOTYPE_CONSTRAINT_CHECKS.md` and `docs/UPLOADED_ARCHIVE_AUDIT.md`; updates to `src/main.tsx`, `README.md`, `docs/development.md` and this handoff log.
+- **Tests run and results:** `node --test tests/prototypeChecks.test.mjs` — 7/7 passed locally. Full dependency-backed repository tests/build and browser interaction are not yet run in this environment.
+- **Status:** Implemented as a pure calculation module and a preliminary inspector panel; CI/browser validation pending.
+- **Limitations or risks:** Checks are only for the current cylinder/frustum proxy scene. Build envelope is axis-aligned in the current orientation. Minimum feature is a coarse external-diameter estimate, not wall thickness or slicer analysis. A pass is not proof of printability or manufacturing readiness. Uploaded legacy archive data and the CC BY-NC pen asset must not be reused commercially without appropriate rights.
+- **Next action requested:** Review this stacked PR and the outstanding PR #4 review findings. Integrate only after review, then extend toward arbitrary imported-mesh bounds and licensed manufacturing assets.
