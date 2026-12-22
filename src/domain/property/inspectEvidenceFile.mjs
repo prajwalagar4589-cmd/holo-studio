@@ -11,7 +11,8 @@ function detectMime(bytes, name) {
       && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'image/webp';
   if (String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-') return 'application/pdf';
   if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'glTF'
-      && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) === 2) {
+      && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) === 2
+      && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, true) === bytes.length) {
     return 'model/gltf-binary';
   }
 
