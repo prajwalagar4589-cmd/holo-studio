@@ -33,3 +33,8 @@ The founder-provided legacy standalone prototype has been statically audited in 
 ### Inspector interaction corrections
 
 The stacked follow-up branch recalculates saved variant dimensions and mass from their stored scale/material using the current scene calibration, avoiding comparisons across different calibration baselines. Measurement mode now records a point on pointer-up only when pointer movement stays within a 5 px click threshold; orbit drags should no longer be interpreted as measurement clicks. This behaviour has unit coverage for the click/drag threshold, but pointer capture and OrbitControls still require browser verification.
+
+
+## Imported triangle-mesh analysis foundation
+
+A new pure module, [`src/meshAnalysis.mjs`](../src/meshAnalysis.mjs), analyses triangulated position/index buffers in calibrated millimetres. It calculates bounds, dimensions and surface area, and only returns volume/mass when the triangle shell is edge-closed and consistently wound. Non-indexed triangle buffers can be welded by coordinate quantization. The module is not yet connected to a file importer or inspector UI; it is the geometry-analysis boundary for a future GLB/glTF, OBJ and STL import workflow. It does not validate self-intersections, vertex-manifoldness, CAD tolerances, shell semantics or source units. See [imported mesh analysis](IMPORTED_MESH_ANALYSIS.md).
