@@ -51,6 +51,10 @@ export function applyPlanOpeningAnnotations(property, annotations, transform, op
     const width = Math.abs(b.t - a.t) * a.length;
     if (width <= 0) throw new RangeError(`Opening ${annotation.id} has zero width`);
     const isDoor = annotation.type === 'door';
+    const evidenceStatus = annotation.evidenceStatus ?? 'observed';
+    if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
+      throw new TypeError(`Opening ${annotation.id} has an invalid evidence status`);
+    }
     const opening = {
       id: annotation.id,
       type: annotation.type,
@@ -61,11 +65,17 @@ export function applyPlanOpeningAnnotations(property, annotations, transform, op
       traversable: isDoor,
       isOpen: isDoor && annotation.isOpen === true,
       connectsRoomIds: isDoor ? [...wall.roomIds] : undefined,
-      evidence: { status: annotation.evidenceStatus ?? 'observed', notes: 'Opening span traced on source floor-plan evidence.' }
+      evidence: { status: evidenceStatus, notes: 'Opening span traced on source floor-plan evidence.' }
     };
     wall.openings ??= [];
     wall.openings.push(opening);
     wall.openings.sort((left, right) => left.offset - right.offset);
+    for (let index = 1; index < wall.openings.length; index += 1) {
+      const previous = wall.openings[index - 1];
+      if (previous.offset + previous.width > wall.openings[index].offset + 1e-8) {
+        throw new Error(`Opening ${annotation.id} overlaps another opening on wall ${wall.id}`);
+      }
+    }
     ids.add(annotation.id);
   }
 
