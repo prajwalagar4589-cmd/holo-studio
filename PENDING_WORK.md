@@ -483,3 +483,16 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Feed the same state into collision/navigation and verify open-door traversal.
 - [x] CI run #436 passed for the integration.
 - [ ] Add animated hinge motion, generic opening editor and browser E2E.
+
+
+### Manual floor-plan tracing increment — 23 December 2026
+- [x] Add local image-signature/size preflight for the image used by the tracing editor.
+- [x] Add known-dimension calibration and room polygon tracing over the source plan.
+- [x] Reject self-intersecting, out-of-image, zero-area and overlapping room boundaries.
+- [x] Generate metric room/wall geometry and preserve measured scale provenance.
+- [x] Add manual door/window span annotation against generated wall overlays.
+- [x] Feed the generated property into the full-colour viewport and spawn first-person mode at the selected entry room.
+- [ ] Run CI and browser E2E for the complete tracing-to-walkthrough workflow.
+- [ ] Add exterior entrance doors, opening edit/remove controls and improved room interior-point selection.
+- [ ] Add AI-assisted room/wall/opening proposals with user review and provenance; no automatic acceptance.
+- [ ] Add photo/scan reconstruction and photorealistic material/lighting evaluation. Current trace output is a geometric draft only.
