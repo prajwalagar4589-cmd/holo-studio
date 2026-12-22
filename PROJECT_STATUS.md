@@ -196,3 +196,12 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Added validation and tests for malformed polygons, dimensions, openings and furniture. Missing material references are reported as warnings.
 - Status: IMPLEMENTED / CI PENDING. This is not yet a Three.js viewport; polygon triangulation, lighting, textures, PBR rendering and camera integration remain.
 - Related docs: [PROPERTY_RENDER_DATA.md](docs/PROPERTY_RENDER_DATA.md) and [FIRST_PERSON_CONTROLLER_CORE.md](docs/FIRST_PERSON_CONTROLLER_CORE.md).
+
+
+## 22 December 2026 — AI proposal boundary
+
+- Added a provider-independent structured proposal validator and immutable preview/accept boundary for AI-generated scene edits.
+- Only finite `entity.translate` operations are accepted (maximum 50 per proposal). Unknown commands/fields are rejected; a preview cannot be accepted if the source scene changed after preview generation.
+- Tests added for immutability, multiple operations, stale previews, malformed metadata, injected fields, missing entities and operation limits.
+- Status: IMPLEMENTED / CI PENDING. No provider call, UI diff/approval controls, geometry creation or auto-application is implemented yet.
+- See [AI_PROPOSAL_SAFETY_BOUNDARY.md](docs/AI_PROPOSAL_SAFETY_BOUNDARY.md).
