@@ -87,3 +87,16 @@ Append a new entry using this template:
 - **Status:** Automated CI passed. Browser pointer/interaction review and physical printer tests remain unverified.
 - **Limitations or risks:** The check is restricted to the current cylinder/frustum proxy parts and axis-aligned build envelope; it is not slicer or manufacturing validation.
 - **Next action requested:** Cursor/Prajwal review PR #4 first and then PR #5. Do not merge either PR without founder approval.
+
+
+## 2026-12-22 — ChatGPT — Inspector review follow-up
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Address the two outstanding PR #4 review findings without editing PR #4's branch directly.
+- **Branch:** `codex/prototype-build-checks`, stacked on `codex/part-inspector-measurement`.
+- **Commit / PR:** Follow-up code commit `f659063a3ea690d8ee5044a93af8561893d6714a`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** `src/main.tsx`, new `src/pointerIntent.mjs`, new `tests/pointerIntent.test.mjs`.
+- **Tests run and results:** `node --test tests/*.test.mjs` — 17/17 passed locally. GitHub Actions run #472 was queued at handoff time.
+- **Status:** Implemented in the stacked follow-up branch; browser pointer-capture behaviour still needs manual verification.
+- **Limitations or risks:** The 5 px click threshold is a provisional interaction constant and may need tuning for touch/high-DPI devices. Pointer capture and OrbitControls interaction must be checked in a real browser.
+- **Next action requested:** Review the stacked changes with PR #5. Merge PR #4 then PR #5 only after founder review; do not merge automatically.
