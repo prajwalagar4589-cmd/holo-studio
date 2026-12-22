@@ -10,6 +10,7 @@ type PropertyViewportProps = {
   openDoorIds?: string[];
   onDoorToggle?: (openingId: string) => void;
   onRoomChange?: (roomId: string) => void;
+  property?: any;
 };
 
 type PropertySceneProps = PropertyViewportProps & { property: any };
@@ -92,15 +93,18 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
 
   useEffect(() => {
     if (walkMode) {
-      state.current = { position: [2, 2], yaw: 0, pitch: 0 };
-      camera.position.set(2, 1.62, 2);
+      const entryRoom = property.rooms?.find((room: any) => room.id === property.entryRoomId) ?? property.rooms?.[0];
+      const points = entryRoom?.boundary?.points ?? [];
+      const start = points.length ? [points.reduce((sum: number, point: number[]) => sum + point[0], 0) / points.length, points.reduce((sum: number, point: number[]) => sum + point[1], 0) / points.length] : [2, 2];
+      state.current = { position: start as [number, number], yaw: 0, pitch: 0 };
+      camera.position.set(start[0], 1.62, start[1]);
       camera.rotation.order = 'YXZ';
       camera.rotation.set(0, 0, 0, 'YXZ');
     } else {
       camera.position.set(4.5, 8.5, 11);
       camera.lookAt(4, 0.8, 3.5);
     }
-  }, [walkMode, camera]);
+  }, [walkMode, camera, property]);
 
   useEffect(() => {
     if (!walkMode) return;
@@ -175,16 +179,16 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   return null;
 }
 
-export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange }: PropertyViewportProps) {
+export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty }: PropertyViewportProps) {
   const property = useMemo(() => {
-    const copy: any = createReferenceApartment();
+    const copy: any = structuredClone(sourceProperty ?? referenceProperty);
     for (const wall of copy.walls) {
       for (const opening of wall.openings ?? []) {
         if (opening.type === 'door' || opening.connectsRoomIds) opening.isOpen = openDoorIds.includes(opening.id);
       }
     }
     return copy;
-  }, [openDoorIds]);
+  }, [sourceProperty, openDoorIds]);
   return (
     <Canvas camera={{ position: [4.5, 8.5, 11], fov: 58, near: 0.1, far: 100 }} shadows>
       <color attach="background" args={['#101d27']} />
