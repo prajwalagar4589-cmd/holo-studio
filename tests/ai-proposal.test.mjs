@@ -49,3 +49,19 @@ test('rejects missing targets and operation counts above the safety limit', () =
   assert.throws(() => createSceneProposalPreview(scene, { ...proposal, operations: [{ type: 'entity.translate', entityId: 'missing', delta: [1, 0, 0] }] }), /Unknown entity/);
   assert.throws(() => createSceneProposalPreview(scene, { ...proposal, operations: Array.from({ length: 51 }, () => proposal.operations[0]) }), /1–50/);
 });
+
+
+test('AI previews allow validated rotation and positive scale edits', () => {
+  const preview = createSceneProposalPreview(scene, {
+    schema: 'holo-scene-proposal/0.1',
+    proposalId: 'draft-transform-002',
+    summary: 'Rotate and resize the selected component.',
+    operations: [
+      { type: 'entity.rotate', entityId: 'pen-body', rotationDelta: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+      { type: 'entity.scale', entityId: 'pen-body', factors: [1.2, 1, 0.8] }
+    ]
+  });
+  const entity = preview.previewScene.entities.find((item) => item.id === 'pen-body');
+  assert.deepEqual(entity.transform.scale, [1.2, 1, 0.8]);
+  assert.ok(Math.abs(Math.hypot(...entity.transform.rotation) - 1) < 1e-10);
+});
