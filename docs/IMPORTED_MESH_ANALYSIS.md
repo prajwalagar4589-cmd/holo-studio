@@ -38,3 +38,9 @@ This module does not load GLB, glTF, OBJ, STL or STEP files. It does not alter s
 ## Verification
 
 `tests/meshAnalysis.test.mjs` covers a calibrated cube, anisotropic scaling, non-indexed vertex welding, open surfaces, inconsistent and globally reversed winding, non-manifold edges, invalid inputs and buffer immutability.
+
+
+## Additional implementation safeguards
+
+- Non-indexed triangle buffers are converted to a welded index representation using quantized coordinate keys; the default tolerance is (10^{-8}) scene units. A too-small tolerance relative to coordinate magnitude is rejected rather than allowing unsafe integer quantization.
+- The returned `edgeClosed` flag means every non-degenerate undirected edge appears exactly twice. It is not a proof of vertex-manifoldness or absence of self-intersection; those checks remain out of scope.
