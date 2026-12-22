@@ -62,6 +62,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       return;
     }
     if (mode === 'rooms') {
+      if (property) { setProperty(null); setTransform(null); onPropertyChange(null); }
       setRoomPoints(current => [...current, point]);
       return;
     }
@@ -78,6 +79,9 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       const measurement = createPlanMeasurement(calibrationPoints[0], calibrationPoints[1], Number(knownLength));
       const next = [...measurements, measurement];
       setMeasurements(next);
+      setProperty(null);
+      setTransform(null);
+      onPropertyChange(null);
       setCalibrationPoints([]);
       setStatus(`Added scale observation: ${measurement.pixelDistance.toFixed(1)} pixels = ${measurement.knownLengthMeters} metres.`);
     } catch (error) {
@@ -229,6 +233,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
         </>}
         {mode === 'rooms' && <>
           <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} /></label>
+          {rooms.length > 0 && <label>Entry room<select value={entryRoomId} onChange={event => { setEntryRoomId(event.target.value); setProperty(null); setTransform(null); onPropertyChange(null); }}>{rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
           <button onClick={() => setRoomPoints(points => points.slice(0, -1))} disabled={!roomPoints.length}>Undo point</button>
           <button onClick={closeRoom} disabled={roomPoints.length < 3}>Close room</button>
           <span>{rooms.length} room(s) traced</span>
