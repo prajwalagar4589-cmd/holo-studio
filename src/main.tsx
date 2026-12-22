@@ -36,10 +36,11 @@ function App() {
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const scene = history[history.length - 1];
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
-  const materialsById = useMemo(
-    () => new Map(scene.materials.map((material: any) => [material.id, material])),
-    [scene]
-  );
+  const materialsById = useMemo(() => {
+    const index = new Map<string, any>();
+    scene.materials.forEach((material: any) => index.set(material.id, material));
+    return index;
+  }, [scene]);
   const explodedPositions = useMemo(
     () => exploded ? computeExplodedTransforms(scene.entities, 'legacy-assembly-root', 0.9) : new Map(),
     [scene, exploded]
