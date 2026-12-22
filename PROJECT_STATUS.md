@@ -118,3 +118,10 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 ## Performance utility CI verification — 22 December 2026
 
 GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166, including frame-metrics tests, frontend build, schema JSON syntax and Python service tests. The metrics utility is not yet connected to live rendering or hardware benchmarks.
+
+
+## Week-one engineering checkpoint — 22 December 2026
+
+- Added live FPS/P95 frame-time diagnostics to the current pen viewport, using the rolling metrics utility. This is not a full profiler or a target-laptop benchmark.
+- The first-week roadmap remains partially complete: repository audit, architecture approval, gesture camera integration, target-laptop measurement, local secret/dependency/licence scans and browser E2E still need work.
+- The current performance-overlay CI run was in progress at last check; verify the final result before claiming this UI change is green.
