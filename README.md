@@ -178,3 +178,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - CI run #84 initially failed because a PowerShell output redirection token was used on Ubuntu. Fixed the workflow to use Bash redirection; run #85 then passed. The failure and correction are documented rather than hidden.
 - A later documentation-only commit triggered another CI run that was still in progress when checked.
 - The domain helpers are not yet wired into the UI. CI passing is not proof of real-world geometry correctness or first-person property navigation.
+
+
+### 2026-12-22 — Legacy pen scene migration adapter (ChatGPT)
+
+- Added src/domain/scene/convertLegacyParts.mjs to map the current four-part pen prototype into the canonical scene model with assembly hierarchy, material references, containment relationships and explicit illustrative provenance.
+- Added tests/scene-migration.test.mjs for conversion validity, source immutability, invalid legacy data and invalid scene IDs.
+- The adapter is isolated and does not yet change the React viewport. UI integration waits for the schema and architecture review.
+- GitHub Actions run #98 was queued for this change; results must be checked before marking the new tests passed.
