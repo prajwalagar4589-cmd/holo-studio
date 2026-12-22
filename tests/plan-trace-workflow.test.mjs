@@ -54,6 +54,15 @@ test('rejects conflicting scale observations rather than silently stretching a p
   }), /disagree on plan scale/);
 });
 
+test('rejects overlapping room polygons but permits adjacent rooms', () => {
+  const measurement = createPlanMeasurement([100,100],[600,100],5);
+  const adjacent = buildPropertyFromTracedPlan({ imageSize, rooms: [roomA, roomB], measurements: [measurement] });
+  assert.equal(adjacent.validation.valid, true);
+  const nested = { id: 'study', name: 'Study', pixelBoundary: [[180,150],[300,150],[300,280],[180,280]] };
+  assert.throws(() => buildPropertyFromTracedPlan({ imageSize, rooms: [roomA, nested], measurements: [measurement] }), /Room boundaries overlap/);
+  assert.throws(() => buildPropertyFromTracedPlan({ imageSize, rooms: [roomA, { ...roomA, id: 'copy' }], measurements: [measurement] }), /Room boundaries overlap/);
+});
+
 test('rejects duplicate room IDs and missing calibration evidence', () => {
   assert.throws(() => buildPropertyFromTracedPlan({
     imageSize, rooms: [roomA, roomA], measurements: [createPlanMeasurement([0,0],[100,0],1)]
