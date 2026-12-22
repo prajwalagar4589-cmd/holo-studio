@@ -299,3 +299,13 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Door state updates the rendered panel and the same property object used by first-person collision/navigation. Open-door traversal is unit tested.
 - GitHub Actions run #436 passed for commit `b7450377`, including tests, production build, schema validation and Python service tests.
 - Status: IMPLEMENTED / VERIFIED IN CI for the synthetic reference apartment. Animated doors, general opening editor UI and browser E2E remain.
+
+
+## 23 December 2026 — Manual floor-plan tracing and property draft
+
+- Added a local floor-plan image workflow with signature/size checks, known-dimension calibration, room polygon tracing, overlap/self-intersection rejection, metric geometry generation and manual door/window annotations.
+- The generated property draft is passed into the existing full-colour property viewport. First-person mode starts inside the selected entry room; traced interior doors can be opened for room-to-room traversal.
+- Added inverse world-to-image coordinate mapping so generated wall segments can be selected and annotated on the source plan.
+- Status: IMPLEMENTED IN CODE / CI PENDING. Unit tests are added; browser tracing and real-plan validation have not yet been run.
+- This is manual geometric reconstruction, not AI plan recognition or photorealistic property reconstruction. The image stays in browser memory and is not uploaded. Room heights/materials are defaults; furniture, stairs and exterior doors remain future work.
+- See [PROPERTY_PLAN_TRACE_EDITOR.md](docs/PROPERTY_PLAN_TRACE_EDITOR.md).
