@@ -114,3 +114,8 @@ A recursive Git tree was fetched for the working branch at commit b772b5bbb3ca47
 - Documentation: build guide, import manifest, original README archive, architecture/workflows and manufacturing/real-estate specs.
 
 The recursive tree confirms that the archive-only plan dataset, training pairs, trained model binary, ancillary training scripts and example plan collection described in docs/IMPORT_MANIFEST.md are not present as tracked files in that branch tree. Do not assume they are available from GitHub. This is a tracked-tree inventory, not a secret scan or complete binary/licence audit.
+
+
+## 9. Updated working-branch inventory
+
+A second recursive tree inspection at commit b836955874ef845c2497b87e3265b4815b5918ee found 62 tracked blobs. The six agent design documents (gesture, performance, AI integration, AI edit workflow, AI evaluation and import/export) are now present on this review branch. The earlier 56-file count was accurate for its earlier commit, before these documents were copied back from the default branch after the branch-targeting mistake. The dataset/model/training assets remain absent from the tracked tree as described above.
