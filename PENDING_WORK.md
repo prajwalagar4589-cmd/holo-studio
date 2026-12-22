@@ -194,3 +194,35 @@ The source audit is recorded in [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_
 - These are design contracts, not implemented features. The current imported dashboard still only has a guided room-view mode; no continuous collision-aware controller or complete multi-input colour reconstruction was verified.
 - Recommended proof sequence: manually authored full-colour reference flat → tested continuous first-person navigation → dimensioned floor-plan reconstruction → photo-assisted appearance → scan registration.
 - Keep this work in documentation/architecture preparation until the founder's previously stated post-JEE Advanced build window, unless the founder explicitly changes that timing.
+
+
+## Work completed / in progress — 22 December 2026 (ChatGPT independent preparation)
+
+This section records progress against the 14-day plan. “Document drafted” does not mean implementation or acceptance tests have passed.
+
+| Roadmap day | Work item | Status | Evidence / remaining gate |
+|---|---|---|---|
+| Day 1 | Repository and source-of-truth audit | PARTIAL | [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md) records inspected source paths and risks. Full local tree, secret scan, licence scan and clean CI run remain. |
+| Day 2 | Product workflows | DOCUMENTED | [docs/USER_WORKFLOWS.md](docs/USER_WORKFLOWS.md) defines three manufacturing workflows and one real-estate workflow with acceptance criteria. Founder must select first manufacturing pilot. |
+| Day 3 | Architecture and integration decision | PROPOSED | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) recommends React/Vite as the primary shell while preserving Claude's dashboard as reference. Claude/founder approval and ADR remain. |
+| Day 4 | Canonical scene schema | DRAFTED | [docs/SCENE_SCHEMA.md](docs/SCENE_SCHEMA.md) defines shared entity/provenance concepts. Formal JSON Schema, runtime validators, fixtures and coordinate/ID decisions remain. |
+| Day 5 | Geometry and assembly operations | PARTIAL | Existing pen scene operations inspected; AI edit contract in [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md). Deterministic assembly module and expanded tests remain. |
+| Day 6 | Gesture interaction design | DOCUMENTED | [docs/GESTURE_SPEC.md](docs/GESTURE_SPEC.md) defines optional low-hand state machine, privacy, fallback and tests. Thresholds and live device tests remain. |
+| Day 7 | Performance baseline | PLANNED | [docs/PERFORMANCE_PLAN.md](docs/PERFORMANCE_PLAN.md) defines repeatable metrics/scenarios. Instrumentation and founder-laptop measurements remain. |
+| Day 8 | AI provider adapter and security | DOCUMENTED | [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md). Provider comparison and implementation remain. |
+| Day 9 | AI preview, acceptance and undo | SPECIFIED | [docs/AI_EDIT_WORKFLOW.md](docs/AI_EDIT_WORKFLOW.md). Operation schema, UI and executable tests remain. |
+| Day 10 | AI quality evaluation | DOCUMENTED | [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md). Rights-cleared benchmark and actual model measurements remain. |
+| Day 11 | Import/export interoperability | DOCUMENTED | [docs/IMPORT_EXPORT_MATRIX.md](docs/IMPORT_EXPORT_MATRIX.md). Implementations and round-trip fixtures remain. |
+| Day 12 | Real-estate data audit | INITIAL REGISTER | [docs/FLOORPLAN_DATA_AUDIT.md](docs/FLOORPLAN_DATA_AUDIT.md). Dataset source/licence verification and benchmark remain. |
+| Day 13 | Safety and threat review | INITIAL REVIEW | [docs/SECURITY_AND_SAFETY_REVIEW.md](docs/SECURITY_AND_SAFETY_REVIEW.md). Local scans, dependency review and runtime tests remain. |
+| Day 14 | Consolidation and independent review | NOT COMPLETE | Claude review and founder decisions are pending. |
+
+### Current next actions
+1. Produce formal JSON Schema and valid/invalid scene fixtures from the conceptual scene draft.
+2. Implement and test deterministic assembly transforms and selection/undo operations in the existing React scene core.
+3. Add CI checks for reproducible npm install, Python tests and secret/dependency scanning where safe.
+4. Resolve the PR stack and branch integration only after review; do not force merge.
+5. Keep hardware-dependent tests explicitly blocked until the target machine is available.
+
+### Scope and integrity note
+This work has advanced documentation and design across more than one week's roadmap, but it has not completed the 14-day plan. Several roadmap items are intentionally marked partial/documented because code, legal review, provider evaluation or target-device evidence is still missing. Do not change them to complete without that evidence.
