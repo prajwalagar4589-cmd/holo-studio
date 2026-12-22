@@ -263,3 +263,11 @@ This work has advanced documentation and design across more than one week's road
 - Corrected RULES_AND_REGULATIONS.md status to say it is a working draft pending founder and Claude review, rather than implying founder approval had already happened.
 - Day 4 and the initial Day 5 code slice now have a passing CI run. Day 1 remains partial, Day 3 remains a proposal, Day 6 is documented but not integrated, and Day 7 still needs instrumentation and founder-device measurements.
 - Day 13 remains an initial threat review only; no dependency audit, secret scan or penetration test has been performed.
+
+
+### 22 December 2026 — Recursive inventory, performance utility and branch correction
+
+- Fetched a recursive Git tree for the working branch at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166; 56 tracked blobs were present. Updated docs/REPOSITORY_AUDIT.md with the major directories and the confirmed absence of archive-only datasets/model files from the tracked tree.
+- Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs. The pure utility calculates rolling frame-time samples, estimated FPS and P50/P95/P99. It is not yet integrated into the renderer or used for target-laptop measurements.
+- Operational correction: six specification files (GESTURE_SPEC, PERFORMANCE_PLAN, AI_INTEGRATION, AI_EDIT_WORKFLOW, AI_EVALUATION and IMPORT_EXPORT_MATRIX) were accidentally created on default branch main because a group of GitHub file-create calls omitted the branch parameter. This was a ChatGPT error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No other main-branch cleanup was attempted.
+- Day 1 has a recursive tracked-tree inventory but remains partial because no local secret scan, full binary/licence audit or local runtime inspection was performed. Day 7 has a testable metrics utility but no renderer integration or hardware benchmark.
