@@ -18,9 +18,14 @@ function buildIndexedMesh(positions, indices, weldTolerance) {
   const keyToIndex = new Map();
   const weldedPositions = [];
   const remap = new Array(positions.length / 3);
+  const quantize = value => {
+    const q = Math.round(value / weldTolerance);
+    if (!Number.isSafeInteger(q)) throw new RangeError('Weld tolerance is too small for coordinate magnitude');
+    return q;
+  };
   for (let i = 0; i < remap.length; i++) {
     const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
-    const key = weldTolerance === 0 ? `${x}|${y}|${z}` : `${Math.round(x / weldTolerance)}|${Math.round(y / weldTolerance)}|${Math.round(z / weldTolerance)}`;
+    const key = weldTolerance === 0 ? `${x}|${y}|${z}` : `${quantize(x)}|${quantize(y)}|${quantize(z)}`;
     let index = keyToIndex.get(key);
     if (index === undefined) {
       index = weldedPositions.length / 3;
