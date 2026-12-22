@@ -475,3 +475,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Window openings remain non-traversable and are rendered as glazing descriptors.
 - [ ] Build a visual opening-placement/edit tool and door open/close interaction.
 - [ ] Replace manually traced annotations with benchmarked plan-symbol recognition.
+
+
+### Property door interaction increment
+- [x] Preserve opening IDs in renderer descriptors.
+- [x] Toggle door state from the viewport and toolbar.
+- [x] Feed the same state into collision/navigation and verify open-door traversal.
+- [x] CI run #436 passed for the integration.
+- [ ] Add animated hinge motion, generic opening editor and browser E2E.
