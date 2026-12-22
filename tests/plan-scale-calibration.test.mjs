@@ -15,7 +15,7 @@ test('calibrates metric scale from user-known dimensions', () => {
   ]);
   assert.equal(scale.pixelsPerMeter, 100);
   assert.equal(scale.metersPerPixel, 0.01);
-  assert.equal(scale.evidenceStatus, 'measured_from_user_dimensions');
+  assert.equal(scale.evidenceStatus, 'measured');
 });
 
 test('rejects conflicting dimensions instead of silently stretching the plan', () => {
@@ -26,7 +26,7 @@ test('rejects conflicting dimensions instead of silently stretching the plan', (
 });
 
 test('maps image pixels into world XZ with origin and rotation', () => {
-  const scale = { metersPerPixel: 0.01, evidenceStatus: 'measured_from_user_dimensions' };
+  const scale = { metersPerPixel: 0.01, evidenceStatus: 'measured' };
   const transform = createPlanWorldTransform(scale, {
     imageOrigin: [100, 100],
     worldOrigin: [10, 20],
