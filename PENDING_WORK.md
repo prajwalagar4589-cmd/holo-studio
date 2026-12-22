@@ -406,3 +406,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [ ] Implement browser-side byte hashing and signature/MIME sniffing before accepting metadata.
 - [ ] Add consent-gated private upload/storage, file deletion and secure parsing for PDFs and 3D scan packages.
 - [ ] Connect evidence records to image/scan understanding and geometry reconstruction with attribute-level provenance.
+
+
+### Real-estate evidence inspection increment
+- [x] Inspect selected file bytes locally before manifest creation.
+- [x] Detect supported image, PDF and 3D scan signatures and compare against declared MIME.
+- [x] Compute SHA-256 locally and enforce file size limits.
+- [ ] Add full parsers, server-side revalidation, malware/archive safeguards and explicit private upload/deletion workflow.
+- [ ] Connect the validated manifest to evidence alignment, reconstruction and review UI.
