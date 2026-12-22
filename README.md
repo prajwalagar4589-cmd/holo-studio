@@ -201,3 +201,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Inspected a recursive Git tree at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166: 56 tracked blobs. Confirmed archive-only datasets, model weights and ancillary training files are not tracked in that tree; see docs/REPOSITORY_AUDIT.md and docs/IMPORT_MANIFEST.md.
 - Added src/performance/frameMetrics.mjs and tests/performance-metrics.test.mjs for rolling frame time, estimated FPS and P50/P95/P99 measurements. The utility is not integrated into the renderer or target-laptop benchmark.
 - Correction: six specification documents were accidentally written to default branch main because branch arguments were omitted. This was ChatGPT's error. Exact contents have been copied to this review branch. PR #3 proposes removing only those six unreviewed files from main; it is open and unmerged. No direct cleanup was made to main.
+
+
+### 2026-12-22 — Performance utility CI result (ChatGPT)
+
+- GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It ran npm ci, npm test (including the new frame-metrics tests), npm run build, scene schema JSON syntax validation and Python service tests.
+- The rolling frame-time utility is now CI-tested, but still not integrated into the live renderer or measured on the founder's laptop.
