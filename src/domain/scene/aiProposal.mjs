@@ -32,8 +32,13 @@ export function createSceneProposalPreview(scene, proposal) {
   const normalizedOperations = [];
   for (const operation of proposal.operations) {
     if (!operation || typeof operation !== 'object' || Array.isArray(operation)) throw new TypeError('each operation must be an object');
-    if (operation.type !== 'entity.translate') throw new Error(`Unsupported AI operation: ${String(operation.type)}`);
-    assertExactKeys(operation, ['type', 'entityId', 'delta'], 'operation');
+    const allowedKeys = {
+      'entity.translate': ['type', 'entityId', 'delta'],
+      'entity.rotate': ['type', 'entityId', 'rotationDelta'],
+      'entity.scale': ['type', 'entityId', 'factors']
+    }[operation.type];
+    if (!allowedKeys) throw new Error(`Unsupported AI operation: ${String(operation.type)}`);
+    assertExactKeys(operation, allowedKeys, 'operation');
     draft = applySceneCommand(draft, operation);
     normalizedOperations.push(structuredClone(operation));
   }
