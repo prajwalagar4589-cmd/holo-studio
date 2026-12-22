@@ -397,3 +397,12 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Extend scene editing and AI preview to quaternion rotation and positive scale operations.
 - [ ] Run browser-level interaction and visual regression tests; profile on founder laptop.
 - [ ] Replace synthetic fixture with the upload → evidence extraction → AI proposal → validated property pipeline.
+
+
+### Real-estate evidence intake increment
+- [x] Define typed evidence roles for floor plans, photos and supported 3D scan formats.
+- [x] Validate file metadata, safe basenames, SHA-256 representation and configurable count/size limits.
+- [x] Detect duplicate IDs and duplicate content hashes without silently deleting user evidence.
+- [ ] Implement browser-side byte hashing and signature/MIME sniffing before accepting metadata.
+- [ ] Add consent-gated private upload/storage, file deletion and secure parsing for PDFs and 3D scan packages.
+- [ ] Connect evidence records to image/scan understanding and geometry reconstruction with attribute-level provenance.
