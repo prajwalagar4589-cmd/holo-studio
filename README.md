@@ -333,3 +333,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added `src/domain/property/firstPersonController.mjs`, controller tests and `docs/FIRST_PERSON_CONTROLLER_CORE.md` in the same workstream.
 - GitHub Actions run #248 is queued for the latest controller test commit; the render-data commits are included in that branch history and will be covered by the subsequent push run.
 - Next: build a dedicated property viewport consuming these descriptors, then connect the controller and implement keyboard/mouse look and movement. Keep property reconstruction as an independent AI/evidence pipeline.
+
+
+### 2026-12-22 — Codex: safe AI scene proposal boundary
+
+- Added `src/domain/scene/aiProposal.mjs`: strict structured proposal envelope, allowlisted operations, immutable preview generation and explicit user-approval gate.
+- Current allowlist intentionally supports only `entity.translate`; arbitrary scripts, unknown fields and unknown operations are rejected. Acceptance fails if the live scene changed after preview creation.
+- Added `tests/ai-proposal.test.mjs` and `docs/AI_PROPOSAL_SAFETY_BOUNDARY.md`.
+- The module does not call an AI provider or apply edits automatically. UI visual diff, accept/reject controls, provider adapter and additional safe geometry commands remain.
+- CI for the AI proposal commit is running; prior property controller/render-data CI through commit `e311adb3` passed.
