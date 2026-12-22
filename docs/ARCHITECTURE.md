@@ -214,3 +214,8 @@ Do not deploy the current development Python server publicly. The local Vite pro
 7. Add manufacturing workflow vertical slice.
 8. Add property semantic scene and walkthrough as secondary modules.
 9. Add AI provider adapters and production services after privacy/security design.
+
+
+## 12. Initial migration bridge
+
+The first bridge from the current prototype to the canonical model is [src/domain/scene/convertLegacyParts.mjs](../src/domain/scene/convertLegacyParts.mjs). It converts the existing pen part array into a version 0.1.0 assembly scene, creates colour material records, labels legacy dimensions as illustrative/AI-suggested and validates the result. It does not yet change the React viewport; this keeps migration isolated until a reviewed UI integration step.
