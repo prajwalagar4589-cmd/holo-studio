@@ -62,3 +62,14 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - Current room schema is rectangular and has no explicit floors/elevations/stairs or per-attribute provenance. The server's blueprint route accepts a single image; no scan registration or plan-plus-photo alignment path was found.
 - Added [docs/REAL_ESTATE_PROTOTYPE_AUDIT.md](docs/REAL_ESTATE_PROTOTYPE_AUDIT.md) with source evidence, capability statuses, risks and recommended implementation order.
 - This was static source inspection only; no runtime, browser, webcam or hosted AI test was performed.
+
+
+## 22 December 2026 — Repository guide and first-week architecture preparation
+
+- Added the founder-facing build/upload/run guide and linked it from README.md. It gives the current Windows commands and clearly distinguishes a local browser prototype from a production deployment.
+- Added source audit, user workflows, proposed architecture and conceptual scene schema.
+- Added design documents for gesture controls, performance measurement, provider-neutral AI, AI edit approval/undo, model evaluation, import/export, initial security review and floor-plan dataset provenance.
+- The current React path was confirmed as a pen workspace using a deterministic Python template service. Claude's imported HTML dashboard/server are a separate prototype path and are not yet integrated.
+- Important: npm build creates a browser bundle, not a Windows executable. Production deployment is not ready; authentication, private storage, secure backend, job processing, privacy controls, monitoring and rate limits are future requirements.
+- Roadmap status has been appended to PENDING_WORK.md. Documentation progress is not being counted as implementation completion. No tests were run in this session.
+- Branch: codex/real-estate-walkthrough-spec.
