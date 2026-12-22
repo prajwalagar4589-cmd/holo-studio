@@ -83,3 +83,30 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Kept calibration anchored to the original scene bounds so changing a preview scale does not silently change the measurement reference.
 - Verification: `node --test tests/*.test.mjs` — 8/8 passing. Strict TypeScript source check was also run against temporary ambient declarations; the full dependency-backed build and browser E2E suite were not run in this environment.
 - Limits: the current pen is represented by simple cylinders/frustums. Volume/mass are estimates for those primitives, not imported CAD solids. Measurements depend on a correct reference length. Variants are not yet persisted. No stress, fit, tolerance or manufacturability simulation is implied.
+
+
+### 2026-12-23 — Codex — Prototype checks and uploaded archive audit
+
+- **Goal:** Continue manufacturing R&D after the part-inspector slice, and inspect the founder-provided legacy archive before reusing any of its code or data.
+- **Completed:** Added a preliminary prototype-screening panel to the React workspace. Users enter a machine's X/Y/Z build envelope and optional minimum external-feature threshold; the panel reports calibrated assembly bounds, axis margins and per-part primitive-proxy warnings. The checks use the inspector's calibration and current what-if scale, do not mutate the scene, and make no printer-profile assumptions.
+- **Archive audit:** Added [docs/UPLOADED_ARCHIVE_AUDIT.md](docs/UPLOADED_ARCHIVE_AUDIT.md). The archive contains a separate standalone dashboard with useful legacy workflows (nine-part demo, BOM export, section cut, assembly steps and floor-plan tools), plus plan/training data and a model binary. It is a reference implementation, not the current React app. The archive README reports 62 browser checks passing; this audit counted the 62 helper calls but did not rerun Playwright. The archive includes a non-commercial pen asset and data whose licences/attribution must be checked before reuse.
+- **Verification:** `node --test tests/*.test.mjs` — 14/14 passed locally across the inspector and prototype-check unit suites. Dependency-backed full build, browser UI testing and printer testing remain pending CI/device validation.
+- **Limitations:** Bounds and minimum-feature estimates only cover current cylinder/frustum proxy parts. No arbitrary-mesh analysis, wall thickness, holes, overhangs, supports, process rules, rotation/packing, tolerance or strength analysis. A pass is not proof of printability.
+- **Next:** Review the stacked PR, resolve the outstanding PR #4 interaction/calibration findings, then migrate the highest-value legacy manufacturing tools into the canonical React scene model one at a time. Keep proprietary plan/model assets out of commits until rights and data-handling rules are verified.
+
+
+- **CI verification (23 December 2026):** GitHub Actions [run #464](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150042966) completed successfully for the prototype-check branch. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. This does not replace browser interaction or physical printer validation.
+
+
+- **Inspector follow-up (23 December 2026):** The stacked prototype-check branch also addresses two PR #4 review findings: saved variant dimensions/mass are recalculated using the current calibration, and measurement points are accepted only for a click (within a 5 px pointer movement threshold), not an orbit drag. Added pointer-intent tests; combined local Node suite is now 17/17 passing. GitHub Actions run #472 is queued for the follow-up code commit.
+
+
+- **CI verification for inspector follow-up (23 December 2026):** GitHub Actions [run #472](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150436547) completed successfully on the follow-up code commit. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. The 5 px pointer threshold and actual pointer capture/orbit behaviour still need browser review.
+
+
+### 2026-12-23 — Codex — Branch integration review
+
+- Added [docs/BRANCH_INTEGRATION_PLAN.md](docs/BRANCH_INTEGRATION_PLAN.md) to map all open PRs and prevent accidental merging of two competing React application shells.
+- The property/canonical-scene stack (PR #1 → #2 → #7) and manufacturing-inspector stack (PR #4 → #5 → #6) are separate. PR #2 and PR #4 both change the app shell and use different scene models; they must be consolidated deliberately, not merged wholesale in parallel.
+- Recommended target is the canonical scene architecture from PR #2, with manufacturing capabilities ported into it. This remains a recommendation, not an accepted architecture decision.
+- No PR has been merged. Founder approval remains mandatory.

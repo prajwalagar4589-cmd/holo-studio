@@ -61,3 +61,68 @@ Append a new entry using this template:
 - **Status:** Implemented; automated repository CI is green. Manual browser interaction review remains outstanding.
 - **Limitations or risks:** The documented geometry/calibration/variant limitations in the preceding entry remain.
 - **Next action requested:** Cursor/Prajwal review PR #4 and exercise the live browser workflow. Do not merge until Prajwal is satisfied with the interaction and scope.
+
+
+## 2026-12-22 — ChatGPT — Preliminary prototype constraint screening
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Implement the next manufacturing slice after the inspector: coarse build-envelope and minimum-feature screening for the current primitive assembly.
+- **Branch:** `codex/prototype-build-checks`, stacked on PR #4 head `779cd89a565fe7cdc03a106a0444b2a55d8aec88`.
+- **Commit / PR:** Branch commits are recorded in the PR when opened.
+- **Files changed:** New `src/prototypeChecks.mjs`, `tests/prototypeChecks.test.mjs`, `docs/PROTOTYPE_CONSTRAINT_CHECKS.md` and `docs/UPLOADED_ARCHIVE_AUDIT.md`; updates to `src/main.tsx`, `README.md`, `docs/development.md` and this handoff log.
+- **Tests run and results:** `node --test tests/*.test.mjs` — 14/14 passed locally across the inspector and prototype-check unit suites. Full dependency-backed repository tests/build and browser interaction are not yet run in this environment.
+- **Status:** Implemented as a pure calculation module and a preliminary inspector panel; CI/browser validation pending.
+- **Limitations or risks:** Checks are only for the current cylinder/frustum proxy scene. Build envelope is axis-aligned in the current orientation. Minimum feature is a coarse external-diameter estimate, not wall thickness or slicer analysis. A pass is not proof of printability or manufacturing readiness. Uploaded legacy archive data and the CC BY-NC pen asset must not be reused commercially without appropriate rights.
+- **Next action requested:** Review this stacked PR and the outstanding PR #4 review findings. Integrate only after review, then extend toward arbitrary imported-mesh bounds and licensed manufacturing assets.
+
+
+## 2026-12-22 — ChatGPT — CI result for prototype constraint checks
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Record repository CI verification for the preliminary prototype-check panel.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** Head `a8a7e54e82efe0dd75a1841f10dcb3a719946d76`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** No product code in this handoff-only entry.
+- **Tests run and results:** GitHub Actions [run #464](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150042966) completed with success. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all completed successfully. The local combined Node test run was 14/14 passing.
+- **Status:** Automated CI passed. Browser pointer/interaction review and physical printer tests remain unverified.
+- **Limitations or risks:** The check is restricted to the current cylinder/frustum proxy parts and axis-aligned build envelope; it is not slicer or manufacturing validation.
+- **Next action requested:** Cursor/Prajwal review PR #4 first and then PR #5. Do not merge either PR without founder approval.
+
+
+## 2026-12-22 — ChatGPT — Inspector review follow-up
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Address the two outstanding PR #4 review findings without editing PR #4's branch directly.
+- **Branch:** `codex/prototype-build-checks`, stacked on `codex/part-inspector-measurement`.
+- **Commit / PR:** Follow-up code commit `f659063a3ea690d8ee5044a93af8561893d6714a`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** `src/main.tsx`, new `src/pointerIntent.mjs`, new `tests/pointerIntent.test.mjs`.
+- **Tests run and results:** `node --test tests/*.test.mjs` — 17/17 passed locally. GitHub Actions run #472 was queued at handoff time.
+- **Status:** Implemented in the stacked follow-up branch; browser pointer-capture behaviour still needs manual verification.
+- **Limitations or risks:** The 5 px click threshold is a provisional interaction constant and may need tuning for touch/high-DPI devices. Pointer capture and OrbitControls interaction must be checked in a real browser.
+- **Next action requested:** Review the stacked changes with PR #5. Merge PR #4 then PR #5 only after founder review; do not merge automatically.
+
+
+## 2026-12-22 — ChatGPT — Inspector follow-up CI result
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Record automated verification after addressing the two PR #4 review findings in the stacked follow-up.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** Code commit `f659063a3ea690d8ee5044a93af8561893d6714a`; [PR #5](https://github.com/prajwalagar4589-cmd/holo-studio/pull/5).
+- **Files changed:** Handoff documentation only.
+- **Tests run and results:** GitHub Actions [run #472](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51150436547) completed successfully. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. Local Node suite: 17/17 passing.
+- **Status:** Automated verification passed; live browser pointer interaction is still untested.
+- **Limitations or risks:** Pointer capture and OrbitControls must be exercised in a real browser. The prototype checks remain limited to the current primitive proxies.
+- **Next action requested:** Review PR #4 followed by PR #5. Founder approval is required before merge.
+
+
+## 2026-12-22 — ChatGPT — Open branch integration map
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Document safe consolidation order for the open PR stacks.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** PR #5 branch; integration plan added as `docs/BRANCH_INTEGRATION_PLAN.md`.
+- **Files changed:** New integration-plan document plus append-only README notes.
+- **Tests run and results:** Documentation-only; no new code tests required. Parent implementation CI is recorded in PR #4–#6.
+- **Status:** Planning note; no branch has been merged or architecture decision accepted.
+- **Limitations or risks:** PR #2 and PR #4 both modify the React app shell and use different scene representations. Merging both wholesale may overwrite features or create duplicate state models.
+- **Next action requested:** Founder reviews the recommended canonical-scene target. Then port manufacturing features into it rather than merging duplicate app shells.

@@ -1,15 +1,18 @@
-import React, { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { BufferGeometry, Line as ThreeLine, LineBasicMaterial, Vector3 } from 'three';
 import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
 import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing.mjs';
+import { checkPrototypeConstraints } from './prototypeChecks.mjs';
+import { isClickMovement } from './pointerIntent.mjs';
 import './style.css';
 
 type V3 = [number, number, number];
 type Measure = { id: number; a: V3; b: V3; mm: number };
 type Variant = { id: number; name: string; part: string; scale: V3; material: string; dims: V3; mass: number };
+type PointerStart = { pointerId: number; x: number; y: number; point: V3 };
 
 function MeasureLine({ a, b }: { a: V3; b: V3 }) {
   const line = useMemo(() => new ThreeLine(new BufferGeometry().setFromPoints([new Vector3(...a), new Vector3(...b)]), new LineBasicMaterial({ color: '#ffce61' })), [...a, ...b]);
@@ -32,21 +35,54 @@ function App() {
   const [variants, setVariants] = useState<Variant[]>([]), [variantName, setVariantName] = useState(''), [variantId, setVariantId] = useState(1);
   const [measureMode, setMeasureMode] = useState(false), [firstPoint, setFirstPoint] = useState<V3|null>(null);
   const [measures, setMeasures] = useState<Measure[]>([]), [measureId, setMeasureId] = useState(1);
+  const [buildEnvelope, setBuildEnvelope] = useState({ x: '', y: '', z: '' });
+  const [minFeatureMm, setMinFeatureMm] = useState('');
+  const [prototypeCheck, setPrototypeCheck] = useState<any>(null);
+  const pointerStart = useRef<PointerStart | null>(null);
   const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
   const metrics = part ? partMetrics(part, factor, scale, material) : null;
   const original = part ? partMetrics(part, factor, [1,1,1], part.material ?? 'ABS') : null;
   const saved = variants.filter(v => v.part === selected);
+  useEffect(() => { setPrototypeCheck(null); }, [parts, scale, refMm, buildEnvelope, minFeatureMm]);
   const clearMeasures = () => { setMeasures([]); setFirstPoint(null); };
   function selectPart(id: string) { const p = parts.find(x => x.id === id); setSelected(id); setScale(p?.scale ?? [1,1,1]); setMaterial(p?.material ?? 'ABS'); }
   function commit() { if (!part) return; setHistory([...history, applyEdit(parts,{type:'configure',id:selected,scale,material})]); clearMeasures(); setStatus(`Applied ${selected} design changes. Undo restores the previous revision.`); }
   function reset() { if (!part) return; setScale([1,1,1]); setMaterial(part.material ?? 'ABS'); setHistory([...history,applyEdit(parts,{type:'configure',id:selected,scale:[1,1,1],material:part.material ?? 'ABS'})]); clearMeasures(); }
   function undo() { if (history.length<2) return; const h=history.slice(0,-1), p=h[h.length-1].find(x=>x.id===selected); setHistory(h); setExtent(sceneExtent(h[h.length-1])); setScale(p?.scale??[1,1,1]); setMaterial(p?.material??'ABS'); clearMeasures(); setStatus('Undid the last scene revision.'); }
   function saveVariant() { if (!metrics || !part) return; const name=variantName.trim()||`Variant ${variantId}`; setVariants([...variants,{id:variantId,name,part:selected,scale:[...scale] as V3,material,dims:[...metrics.dimensions] as V3,mass:metrics.mass}]); setVariantId(variantId+1); setVariantName(''); setStatus(`Saved ${name} for comparison; it is not applied yet.`); }
-  function pointClick(e: any, p: any) {
-    e.stopPropagation(); if (!measureMode) { selectPart(p.id); return; }
-    const b: V3=[e.point.x,e.point.y,e.point.z];
+  function pointDown(e: any, p: any) {
+    e.stopPropagation();
+    if (!measureMode) { selectPart(p.id); return; }
+    pointerStart.current = { pointerId: e.pointerId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, point: [e.point.x, e.point.y, e.point.z] };
+    e.target.setPointerCapture?.(e.pointerId);
+  }
+  function pointUp(e: any) {
+    const start = pointerStart.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    pointerStart.current = null;
+    const end: [number, number] = [e.nativeEvent.clientX, e.nativeEvent.clientY];
+    if (!isClickMovement([start.x, start.y], end, 5)) return;
+    const b = start.point;
     if (!firstPoint) { setFirstPoint(b); setStatus('First point recorded. Click a second point.'); return; }
-    const mm=distanceMm(firstPoint,b,factor); setMeasures([...measures,{id:measureId,a:firstPoint,b,mm}]); setMeasureId(measureId+1); setFirstPoint(null); setStatus(`Measured ${mm.toFixed(2)} mm.`);
+    const mm = distanceMm(firstPoint, b, factor);
+    setMeasures([...measures, { id: measureId, a: firstPoint, b, mm }]);
+    setMeasureId(measureId + 1); setFirstPoint(null); setStatus(`Measured ${mm.toFixed(2)} mm.`);
+  }
+  function pointCancel(e: any) {
+    if (pointerStart.current?.pointerId === e.pointerId) pointerStart.current = null;
+  }
+  function runPrototypeCheck() {
+    try {
+      const checkParts = part ? parts.map(p => p.id === selected ? { ...p, scale } : p) : parts;
+      const result = checkPrototypeConstraints(checkParts, factor, {
+        x: Number(buildEnvelope.x), y: Number(buildEnvelope.y), z: Number(buildEnvelope.z)
+      }, minFeatureMm.trim() ? Number(minFeatureMm) : undefined);
+      setPrototypeCheck(result);
+      setStatus(`Prototype screen completed: ${result.status.toUpperCase()}.`);
+    } catch (error) {
+      setPrototypeCheck(null);
+      setStatus(error instanceof Error ? error.message : 'Could not run prototype checks.');
+    }
   }
   async function loadDraft() {
     setStatus('Loading local draft…');
@@ -59,7 +95,7 @@ function App() {
     <div className="workspace"><section className="work-area">
       <section className="viewport" aria-label="Interactive 3D assembly"><Canvas camera={{position:[3,2,6],fov:42}} onPointerMissed={()=>{if(!measureMode)setSelected('');}}>
         <CameraRig/><ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/><gridHelper args={[12,12,'#234c66','#183346']} position={[0,-3,0]}/>
-        {parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointClick(e,p)}>
+        {parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
           <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/><meshStandardMaterial color={selected===p.id?'#ffce61':p.color} transparent opacity={p.id==='body'?.45:1}/>
         </mesh>)}
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
@@ -77,9 +113,15 @@ function App() {
         <div className="button-row"><button onClick={commit}>Apply changes</button><button className="secondary" onClick={reset}>Reset</button></div><h3>Variant comparison</h3>
         <div className="variant-row"><div><b>Original</b><small>{original.dimensions.map(v=>v.toFixed(1)).join(' × ')} mm · {original.mass.toFixed(2)} g</small></div><button className="secondary small" onClick={()=>{setScale([1,1,1]);setMaterial(part.material??'ABS');clearMeasures();}}>Preview</button></div>
         <div className="variant-save"><input aria-label="Variant name" placeholder="Name this variant" value={variantName} onChange={(e:ChangeEvent<HTMLInputElement>)=>setVariantName(e.target.value)}/><button className="secondary" onClick={saveVariant}>Save</button></div>
-        {saved.map(v=>{const d=original.mass?(v.mass/original.mass-1)*100:0;return <div className="variant-row" key={v.id}><div><b>{v.name}</b><small>{v.dims.map(n=>n.toFixed(1)).join(' × ')} mm · {v.mass.toFixed(2)} g · {d>=0?'+':''}{d.toFixed(1)}%</small></div><button className="secondary small" onClick={()=>{setScale(v.scale);setMaterial(v.material);clearMeasures();}}>Preview</button></div>;})}
+        {saved.map(v=>{const currentVariant=partMetrics(part,factor,v.scale,v.material);const d=original.mass?(currentVariant.mass/original.mass-1)*100:0;return <div className="variant-row" key={v.id}><div><b>{v.name}</b><small>{currentVariant.dimensions.map(n=>n.toFixed(1)).join(' × ')} mm · {currentVariant.mass.toFixed(2)} g · {d>=0?'+':''}{d.toFixed(1)}%</small></div><button className="secondary small" onClick={()=>{setScale(v.scale);setMaterial(v.material);clearMeasures();}}>Preview</button></div>;})}
         <p className="muted">Variants are session-only snapshots. Apply changes to add a revision to undo history.</p></section>:<section className="panel-section"><h2>Part inspector</h2><p className="muted">Select a component in the 3D view or Assembly list.</p></section>}
       <section className="panel-section"><div className="section-heading"><h2>Measurements</h2><button className="secondary small" onClick={clearMeasures}>Clear</button></div><p className="muted">Enable Measure, then click two points on the assembled model.</p>{firstPoint&&<p className="measurement-pending">First point captured · waiting for second</p>}{measures.length?<ol>{measures.map(m=><li key={m.id}>{m.mm.toFixed(2)} mm</li>)}</ol>:<p className="muted">No measurements yet.</p>}</section>
+      <section className="panel-section"><h2>Prototype checks · preliminary</h2><p className="muted">Enter the usable build envelope of a specific machine. Values are in millimetres; no printer profile is assumed.</p>
+        {(['x','y','z'] as const).map(axis=><label className="field-label" key={axis} htmlFor={`envelope-${axis}`}>Build envelope {axis.toUpperCase()} (mm)<input id={`envelope-${axis}`} type="number" min="0.01" step="0.1" value={buildEnvelope[axis]} onChange={e=>setBuildEnvelope({...buildEnvelope,[axis]:e.target.value})}/></label>)}
+        <label className="field-label" htmlFor="min-feature">Minimum external feature (mm) · optional<input id="min-feature" type="number" min="0.01" step="0.01" value={minFeatureMm} onChange={e=>setMinFeatureMm(e.target.value)} /></label>
+        <button className="secondary" onClick={runPrototypeCheck}>Run preliminary checks</button>
+        {prototypeCheck&&<div className="muted" role="status"><p><b>Result: {prototypeCheck.status.toUpperCase()}</b></p><p>Assembly bounds: {prototypeCheck.bounds.dimensions.map((v:number)=>v.toFixed(1)).join(' × ')} mm (X × Y × Z)</p>{prototypeCheck.checks.map((check:any)=><div key={check.id}><b>{check.id === 'build-envelope' ? 'Build envelope' : 'Minimum feature'}: {check.status}</b><p>{check.summary}</p>{check.axes?.map((axis:any)=><p key={axis.axis}>{axis.axis.toUpperCase()}: {axis.actualMm.toFixed(1)} / {axis.limitMm.toFixed(1)} mm · margin {axis.marginMm.toFixed(1)} mm</p>)}{check.features?.filter((feature:any)=>!feature.passes).map((feature:any)=><p key={feature.partId}>{feature.partId}: {feature.estimatedMinimumMm.toFixed(2)} mm estimated · below threshold</p>)}</div>)}<p>Primitive-proxy screening only. Not slicer, CAD or manufacturability validation.</p></div>}
+      </section>
     </aside></div>
     <footer className="disclaimer">Prototype estimates only: parts are cylinders/frustums. Mass is calculated from the displayed primitive and selected density. This is not CAD validation, stress analysis, tolerance checking or manufacturing approval.</footer>
   </main>;
