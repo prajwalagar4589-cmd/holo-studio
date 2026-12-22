@@ -158,3 +158,8 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 - Added proposed ADR-0001 for primary frontend selection. React/Vite is recommended, but founder/Claude approval is pending and the standalone dashboard remains preserved.
 - Pinch mapper now rejects invalid thresholds and resets on tracking loss/invalid landmarks. Tests were added; latest CI run #190 was pending at last check.
 - Canonical scene refactor passed CI run #185 after correcting a TypeScript Map inference issue. Browser manual testing remains outstanding.
+
+
+## Gesture and canonical workspace CI verification — 22 December 2026
+
+GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba, including gesture tracking-loss tests, canonical scene tests, production build, schema JSON syntax and Python service tests. Actual webcam/MediaPipe interaction is not implemented or tested. ADR-0001 remains proposed pending review.
