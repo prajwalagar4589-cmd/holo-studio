@@ -387,3 +387,13 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Add tests for malicious/unknown fields, unsupported commands, invalid targets and operation limits.
 - [ ] Add provider adapter, user-facing visual diff, explicit accept/reject UI and undo-history integration.
 - [ ] Expand allowlisted operations only with validation and tests for each operation type.
+
+
+### Shared R&D workspace and property viewport integration
+- [x] Add distinct Manufacturing R&D and Real-estate Studio workspaces.
+- [x] Add model hierarchy and selected-component inspector around the shared assembly viewport.
+- [x] Render the synthetic property fixture in colour from semantic materials and wall/opening/furniture descriptors.
+- [x] Connect keyboard movement and mouse-look to the first-person controller for a single-storey demo.
+- [x] Extend scene editing and AI preview to quaternion rotation and positive scale operations.
+- [ ] Run browser-level interaction and visual regression tests; profile on founder laptop.
+- [ ] Replace synthetic fixture with the upload → evidence extraction → AI proposal → validated property pipeline.
