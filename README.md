@@ -159,3 +159,13 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Updated PENDING_WORK.md with a day-by-day status table. Days 2, 6, 8, 10 and 11 have documentation deliverables; days 1, 3, 4, 5, 7, 9, 12, 13 and 14 remain partial/proposed/blocked pending implementation, tests, rights review or founder/Claude decisions.
 - No runtime tests were executed in this GitHub-only work session. All commands and repository claims were cross-checked against the inspected files; actual local execution remains required.
 - Working branch: codex/real-estate-walkthrough-spec. Changes remain unmerged.
+
+
+### 2026-12-22 — First scene-core implementation (ChatGPT)
+
+- Added a draft canonical JSON Schema at schemas/scene-0.1.0.schema.json and valid/invalid fixtures under tests/fixtures/.
+- Added src/domain/scene/validateScene.mjs with checks for unique IDs, finite transforms, normalized quaternions, units/coordinate metadata, material and asset references, relationship references, hierarchy cycles and provenance references.
+- Added tests/scene-schema.test.mjs covering the valid/invalid fixtures and key validation failures.
+- Added src/domain/assembly/explodeTransforms.mjs and tests/assembly-explode.test.mjs. The helper computes non-destructive deterministic explode offsets and exact original assembled positions.
+- Changed CI to use npm ci and parse the schema JSON. JSON syntax for the schema and fixtures was checked through the repository integration. The GitHub Actions run was still in progress when checked; no test pass is claimed.
+- This is an initial domain-core slice, not yet wired into the React UI or the imported dashboard. The property geometry validator and assembly relationships still need richer domain-specific rules.
