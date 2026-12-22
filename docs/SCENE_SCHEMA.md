@@ -188,3 +188,8 @@ The conceptual contract now has a draft JSON Schema at [schemas/scene-0.1.0.sche
 The validator checks schema version, IDs, units, coordinate metadata, finite values, transforms/quaternions, materials/assets, relationship references, parent references and hierarchy cycles, and provenance references. It is a first validation layer, not yet a complete domain validator for manufacturing joints, property topology, collision geometry or file contents. The JSON Schema and runtime validator must remain aligned as the contract evolves.
 
 Node tests are in [tests/scene-schema.test.mjs](../tests/scene-schema.test.mjs). The fixtures' JSON syntax was checked during authoring; automated CI execution is still pending. Do not call the schema production-stable until tests pass and Claude/founder review the coordinate and ID conventions.
+
+
+## 14. CI verification update
+
+GitHub Actions Verify run #85 passed on commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6. It ran npm ci, npm test (including scene schema and assembly transform tests), npm run build, JSON syntax validation and Python service unit tests. This verifies the code at that commit. It does not establish geometry correctness beyond the tests or mark the schema production-stable.
