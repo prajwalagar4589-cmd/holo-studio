@@ -323,3 +323,13 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Verification: GitHub Actions run pending at the time of this entry. Unit tests are designed for open doorway transition, closed-door blocking, pitch/eye-height bounds, invalid input and diagonal speed.
 - Limits: no rendered camera/keyboard UI integration, full capsule physics, furniture collision, stairs or multi-floor navigation yet. No browser E2E or target-machine test claimed.
 - Next: connect the controller to a dedicated property viewport and render the synthetic apartment with room-specific PBR materials; keep reconstruction pipeline as a separate track.
+
+
+### 2026-12-22 — Codex: property viewport foundations
+
+- Added `src/domain/property/buildPropertyRenderData.mjs`, a renderer-neutral builder for coloured room floor/ceiling polygons, wall panels split around openings, glazing, closed door panels and optional furniture with evidence labels.
+- Added `tests/property-render-data.test.mjs` and `docs/PROPERTY_RENDER_DATA.md`.
+- This is the data contract for the future real-time property viewport, not a rendered walkthrough. It does not generate textures, lighting, photorealism or AI reconstruction.
+- Added `src/domain/property/firstPersonController.mjs`, controller tests and `docs/FIRST_PERSON_CONTROLLER_CORE.md` in the same workstream.
+- GitHub Actions run #248 is queued for the latest controller test commit; the render-data commits are included in that branch history and will be covered by the subsequent push run.
+- Next: build a dedicated property viewport consuming these descriptors, then connect the controller and implement keyboard/mouse look and movement. Keep property reconstruction as an independent AI/evidence pipeline.
