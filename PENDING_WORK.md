@@ -246,3 +246,11 @@ This work has advanced documentation and design across more than one week's road
 - The later documentation-only head commit had another CI run in progress at the time of this update; the successful run #85 verifies the code/test/CI changes present at its commit. Do not infer that every later documentation commit has finished CI until its run completes.
 - Day 4: draft schema, runtime validator, fixtures and tests are implemented and passed CI. Still requires review and deeper domain-specific validation.
 - Day 5: initial deterministic assembly explode/reassemble transform helper and tests are implemented and passed CI. Still not integrated into the React UI or a full assembly hierarchy/constraint system.
+
+
+### 22 December 2026 — Legacy scene migration bridge
+
+- Added src/domain/scene/convertLegacyParts.mjs to convert the existing pen part array into the canonical scene representation. It creates an assembly root, part entities, colour material records and containment relationships, and labels inherited dimensions as illustrative rather than measured.
+- Added tests/scene-migration.test.mjs for valid conversion, source immutability, invalid input rejection and scene ID validation.
+- This is a migration adapter only; the React viewport still renders the legacy part array and has not yet been migrated to canonical scene state.
+- GitHub Actions run #98 was queued for the new adapter/tests when last checked; do not claim the new tests passed until that run completes.
