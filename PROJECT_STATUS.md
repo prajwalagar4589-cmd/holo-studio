@@ -239,3 +239,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Explicit boundary: files are not uploaded, stored persistently or sent to an AI provider.
 - Tests passed (82 tests in the npm test step). A production-build TypeScript options inference error was corrected with explicit JSDoc types; one CI check for commit `85dba6aa` passed and a parallel check was still in progress at the time of this entry.
 - Status: LOCAL PREFLIGHT UI IMPLEMENTED; secure upload/storage, parsing, source registration and AI reconstruction remain unimplemented.
+
+
+## 22 December 2026 — Floor-plan metric registration
+
+- Added scale calibration from user-provided dimension measurements and pixel-to-world coordinate transforms for points and room polygons.
+- Multiple measurements are checked for consistency; conflicting values fail for user review instead of silently distorting the plan.
+- Status: IMPLEMENTED / CI PENDING. OCR, wall/room detection, deskewing, photo alignment and geometry generation are not implemented.
+- See [PLAN_SCALE_CALIBRATION.md](docs/PLAN_SCALE_CALIBRATION.md).
