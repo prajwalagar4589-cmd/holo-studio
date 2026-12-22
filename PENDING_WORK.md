@@ -315,3 +315,8 @@ GitHub Actions Verify run #146 completed successfully for commit b508cf2abed5248
 - The viewport now shows live FPS and rolling P95 frame time. GitHub Actions run #159 passed for commit a74f8dd78c3fe55c982276e9c3f5569c51415bef, including npm ci, npm test, npm run build, schema JSON syntax validation and Python tests.
 - Expanded scene schema tests for material and geometry asset references, material bounds and revision-parent references in commit d213ec31529a4f8d702409b229baad29c94556c4. A CI result for that latest test expansion is not yet confirmed.
 - Remaining: canonical scene should eventually become the actual application state, with save/load and migration versioning; current display is only a validated derived representation.
+
+
+### Expanded scene validation CI result — 22 December 2026
+
+GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad29c94556c4. It includes the added material/geometry asset reference, material-range and revision-parent tests, plus npm ci, npm test, npm run build, schema JSON syntax validation and Python service tests. This verifies the code at that commit; later documentation-only updates are separate.
