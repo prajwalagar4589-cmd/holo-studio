@@ -279,3 +279,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added command tests. Explode/assemble remains a derived view transform, preserving original canonical transforms.
 - The deterministic local draft service still returns legacy part arrays; the converter is now the explicit boundary into the canonical scene model.
 - GitHub Actions run #177 was queued for this refactor at the time of the entry. Browser manual verification and persistence remain outstanding.
+
+
+### 2026-12-22 — Architecture ADR and gesture mapper hardening (ChatGPT)
+
+- Added proposed ADR-0001 comparing React/Vite as primary shell, standalone dashboard as primary and dual-app maintenance. Recommendation: React/Vite primary, retain claude-build as reference during tested migration. Founder/Claude approval remains pending.
+- Hardened pinch mapper thresholds and tracking-loss behaviour; added tests for invalid thresholds, invalid landmarks and tracking loss.
+- GitHub Actions run #185 passed for the canonical-scene UI refactor after fixing a TypeScript Map inference issue. Run #190 for the subsequent gesture/ADR commit was queued at last check.
+- Gesture mapping is not the same as camera capture or MediaPipe inference; those remain unimplemented in the React workspace.
