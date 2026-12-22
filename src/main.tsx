@@ -35,6 +35,7 @@ function App() {
   const [workspace, setWorkspace] = useState<'rnd' | 'property'>('rnd');
   const [walkMode, setWalkMode] = useState(false);
   const [activeRoom, setActiveRoom] = useState('living');
+  const [openDoorIds, setOpenDoorIds] = useState<string[]>([]);
   const [evidenceItems, setEvidenceItems] = useState<any[]>([]);
   const [evidenceStatus, setEvidenceStatus] = useState('');
   const [exploded, setExploded] = useState(false);
@@ -124,11 +125,12 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport walkMode={walkMode} onRoomChange={setActiveRoom} />
+        <PropertyViewport walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
         <div className="property-hud">{walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
         <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
+        <button onClick={() => setOpenDoorIds((current) => current.includes('bathroom-door') ? current.filter((id) => id !== 'bathroom-door') : [...current, 'bathroom-door'])}>{openDoorIds.includes('bathroom-door') ? 'Close bathroom door' : 'Open bathroom door'}</button>
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
       <section className="evidence-panel">
@@ -143,7 +145,7 @@ function App() {
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
-      <p>Use WASD or arrow keys to walk and drag the viewport to look around. This is the first rendered integration of the controller; stairs, furniture collision and AI reconstruction are not yet available.</p>
+      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click a door panel or use the door control to open/close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
