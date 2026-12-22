@@ -7,6 +7,8 @@ import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs
 import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
+import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
+import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import './style.css';
 
 type FrameSnapshot = {
@@ -33,6 +35,8 @@ function App() {
   const [workspace, setWorkspace] = useState<'rnd' | 'property'>('rnd');
   const [walkMode, setWalkMode] = useState(false);
   const [activeRoom, setActiveRoom] = useState('living');
+  const [evidenceItems, setEvidenceItems] = useState<any[]>([]);
+  const [evidenceStatus, setEvidenceStatus] = useState('');
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
@@ -50,6 +54,32 @@ function App() {
     () => exploded ? computeExplodedTransforms(scene.entities, 'legacy-assembly-root', 0.9) : new Map(),
     [scene, exploded]
   );
+
+  async function inspectEvidence(files: FileList | null, role: 'floor_plan' | 'photo' | 'scan') {
+    if (!files || files.length === 0) return;
+    setEvidenceStatus('Inspecting selected files locally…');
+    try {
+      const inspected = [];
+      for (const file of Array.from(files)) {
+        inspected.push(await inspectPropertyEvidenceFile(file, {
+          id: `evidence-${crypto.randomUUID()}`,
+          role
+        }));
+      }
+      const next = [...evidenceItems, ...inspected];
+      const manifest = createPropertyEvidenceManifest(next);
+      setEvidenceItems(manifest.assets);
+      setEvidenceStatus(`Local checks passed for ${inspected.length} file(s). Nothing has been uploaded or transmitted.`);
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not inspect selected evidence.');
+    }
+  }
+
+  function removeEvidence(id: string) {
+    const next = evidenceItems.filter((item) => item.id !== id);
+    setEvidenceItems(next);
+    setEvidenceStatus(next.length ? 'Evidence list updated locally.' : 'Local evidence list cleared.');
+  }
 
   function moveSelected() {
     if (!selected) return;
@@ -101,6 +131,18 @@ function App() {
         <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
+      <section className="evidence-panel">
+        <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. This prototype does not upload or send them to AI.</p></div>
+        <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
+        <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
+        <label>3D scan/model <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'scan'); input.value = ''; }} /></label>
+        {evidenceItems.length > 0 ? <div className="evidence-list">
+          <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
+          {evidenceItems.map((item) => <div className="evidence-item" key={item.id}><span>{item.name} · {item.role} · {item.mimeType}</span><button onClick={() => removeEvidence(item.id)}>Remove</button></div>)}
+          <button onClick={() => removeEvidence('__clear-all__')}>Clear evidence list</button>
+        </div> : <p>No property evidence selected yet.</p>}
+        <p role="status">{evidenceStatus}</p>
+      </section>
       <p>Use WASD or arrow keys to walk and drag the viewport to look around. This is the first rendered integration of the controller; stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
