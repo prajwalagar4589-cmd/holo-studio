@@ -408,3 +408,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Improved `buildPropertyFromPlanRooms`: collinear room-boundary edges are split at all shared endpoints before deduplication. A long edge shared by multiple shorter room edges now becomes matching wall segments with the correct adjacent room IDs.
 - Added a three-room T-junction test and updated [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
 - CI for the T-junction implementation/test is pending. The previous full integrated run #374 passed before this refinement.
+
+
+### 2026-12-22 — Codex: plan geometry refinement and verification
+
+- Improved the traced-plan builder to split collinear edges at shared endpoints before deduplication. This now handles T-junctions where one room's long wall meets multiple shorter room edges.
+- Normalized property evidence labels to the canonical `measured` / `inferred` vocabulary while retaining `scaleSource: user_known_dimensions` as separate provenance metadata.
+- Added a three-room T-junction test and scale-source provenance assertion.
+- GitHub Actions run #400 passed for commit `32234470`: npm install, all Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
