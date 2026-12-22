@@ -384,3 +384,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added `src/domain/property/planScaleCalibration.mjs`: calibrates pixels-per-metre from user-known dimensions, rejects conflicting scale measurements and maps image pixels/polygons into the shared world XZ coordinate frame.
 - Added tests and [PLAN_SCALE_CALIBRATION.md](docs/PLAN_SCALE_CALIBRATION.md).
 - This does not detect room boundaries or read dimensions from images. It establishes a defensible coordinate transform once dimensions are supplied; OCR/segmentation and AI extraction remain separate work.
+
+
+### 2026-12-22 — Codex: traced floor-plan to semantic property draft
+
+- Added `src/domain/property/buildPropertyFromPlanRooms.mjs`: maps already-traced room polygons through the calibrated image-to-world transform, builds semantic room/wall records, deduplicates exact shared edges and validates the resulting property geometry.
+- The output carries measured-vs-inferred scale provenance, default materials and explicit warnings. Openings/furniture are left empty rather than guessed.
+- Added tests and [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
+- This is not image understanding: a person or future AI stage must still trace room polygons and identify doors/windows. T-junction/partial shared-wall segmentation remains a known limitation.
+- The previous scale-calibration CI attempt exposed one incorrect test expectation; that test was corrected. The current branch run is pending.
