@@ -284,3 +284,10 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Door openings link the two adjacent rooms and are traversable when opened; windows remain non-traversable. Invalid host walls, off-wall spans, overlaps and invalid evidence labels are rejected.
 - Status: IMPLEMENTED / CI PENDING. Automatic door/window detection from raster images, door animation/toggle UI and detailed window-frame rendering remain unimplemented.
 - See [PLAN_OPENING_ANNOTATIONS.md](docs/PLAN_OPENING_ANNOTATIONS.md).
+
+
+## 22 December 2026 — Opening annotation CI verification
+
+- GitHub Actions run #413 passed for commit `d77eff49`, including the new opening annotation tests and all configured CI steps.
+- Traced floor-plan room polygons can now be converted to metric rooms/walls, shared T-junctions split, and user/AI-traced door/window endpoints mapped to validated openings with room connectivity and evidence labels.
+- Remaining: image understanding/segmentation, OCR, automatic opening detection, UI annotation tools and AI reconstruction.
