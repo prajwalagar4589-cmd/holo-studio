@@ -82,10 +82,10 @@ export function validateScene(scene) {
       || !['+X', '-X', '+Y', '-Y', '+Z', '-Z'].includes(scene.coordinateSystem.forward)) {
     fail('coordinateSystem is invalid');
   }
-  for (const field of ['entities', 'relationships', 'assets']) {
+  for (const field of ['entities', 'relationships', 'assets', 'materials']) {
     if (!Array.isArray(scene[field])) fail(`${field} must be an array`);
   }
-  if (scene.entities.length > 100000 || scene.relationships.length > 200000 || scene.assets.length > 100000) {
+  if (scene.entities.length > 100000 || scene.relationships.length > 200000 || scene.assets.length > 100000 || scene.materials.length > 100000) {
     fail('scene exceeds entity, relationship or asset limits');
   }
   checkFiniteTree(scene, 'scene');
@@ -134,6 +134,19 @@ export function validateScene(scene) {
     if (relationship.evidence !== undefined) checkEvidence(relationship.evidence, `${field}.evidence`);
   }
 
+  for (const [index, material] of scene.materials.entries()) {
+    const field = `materials[${index}]`;
+    if (!isObject(material)) fail(`${field} must be an object`);
+    addId(material.id, `${field}.id`);
+    if (typeof material.name !== 'string' || !material.name.trim() || material.name.length > 200) fail(`${field}.name is invalid`);
+    if (typeof material.baseColor !== 'string' || !/^#[a-fA-F0-9]{6}$/.test(material.baseColor)) fail(`${field}.baseColor is invalid`);
+    if (!Number.isFinite(material.roughness) || material.roughness < 0 || material.roughness > 1) fail(`${field}.roughness must be between 0 and 1`);
+    if (!Number.isFinite(material.metalness) || material.metalness < 0 || material.metalness > 1) fail(`${field}.metalness must be between 0 and 1`);
+    if (material.textureRefs !== undefined && !Array.isArray(material.textureRefs)) fail(`${field}.textureRefs must be an array`);
+    for (const ref of material.textureRefs ?? []) checkId(ref, `${field}.textureRefs`);
+    if (material.evidence !== undefined) checkEvidence(material.evidence, `${field}.evidence`);
+  }
+
   for (const [index, asset] of scene.assets.entries()) {
     const field = `assets[${index}]`;
     if (!isObject(asset)) fail(`${field} must be an object`);
@@ -160,16 +173,18 @@ export function validateScene(scene) {
   }
 
   const entityIds = new Set(scene.entities.map((entity) => entity.id));
+  const assetIds = new Set(scene.assets.map((asset) => asset.id));
+  const materialIds = new Set(scene.materials.map((material) => material.id));
   for (const [index, entity] of scene.entities.entries()) {
     if (entity.parentId !== undefined && !entityIds.has(entity.parentId)) {
       fail(`entities[${index}].parentId does not reference an entity`);
     }
     if (entity.parentId === entity.id) fail(`entities[${index}] cannot parent itself`);
     for (const key of ['geometryRef', 'collisionGeometryRef']) {
-      if (entity[key] !== undefined && !ids.has(entity[key])) fail(`entities[${index}].${key} is unresolved`);
+      if (entity[key] !== undefined && !assetIds.has(entity[key])) fail(`entities[${index}].${key} must reference an asset`);
     }
     for (const materialId of entity.materialRefs ?? []) {
-      if (!ids.has(materialId)) fail(`entities[${index}] references unknown material/asset ${materialId}`);
+      if (!materialIds.has(materialId)) fail(`entities[${index}] references unknown material ${materialId}`);
     }
   }
   for (const [index, relationship] of scene.relationships.entries()) {
