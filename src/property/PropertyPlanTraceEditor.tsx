@@ -76,7 +76,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   function addMeasurement() {
     try {
       if (calibrationPoints.length !== 2) throw new Error('Click two endpoints on a known dimension first.');
-      const measurement = createPlanMeasurement(calibrationPoints[0], calibrationPoints[1], Number(knownLength));
+      const measurement = createPlanMeasurement(calibrationPoints[0], calibrationPoints[1], Number(knownLength)) as Measurement;
       const next = [...measurements, measurement];
       setMeasurements(next);
       setProperty(null);
@@ -92,7 +92,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   function closeRoom() {
     try {
       if (!imageSize) throw new Error('Wait for the floor-plan image to finish loading.');
-      const boundary = validateRoomTrace(roomPoints, imageSize);
+      const boundary = validateRoomTrace(roomPoints, imageSize) as Point[];
       const id = `room-${rooms.length + 1}`;
       const room = { id, name: roomName.trim() || id, pixelBoundary: boundary };
       const next = [...rooms, room];
