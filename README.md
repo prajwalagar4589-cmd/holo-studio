@@ -452,3 +452,6 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - **Verification:** Domain tests added for room trace validation, calibration consistency, adjacent/overlapping rooms and coordinate round-tripping. Full CI and browser interaction are pending.
 - **Limitations:** This is manual tracing, not AI plan recognition. Walls/materials/heights use defaults, exterior doors are not traversable, and furniture/stairs/photo-based materials are not reconstructed. The result is a coloured geometric draft, not photorealistic reconstruction.
 - **Next:** Add browser E2E for the tracing flow, then a rights-cleared AI-assisted segmentation/suggestion stage with user review, and a photo/scan reconstruction pipeline that can create realistic continuous first-person scenes.
+
+
+- **CI verification (23 December 2026):** GitHub Actions [run #523](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51153089894) completed successfully on the latest property-tracing code. All 104 Node tests passed; the TypeScript/Vite production build, scene-schema JSON validation and Python service tests also passed. Browser E2E and real floor-plan validation remain untested.
