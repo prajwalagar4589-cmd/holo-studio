@@ -401,3 +401,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Latest GitHub Actions run #374 passed for commit `a37415dc`: `npm ci`, all Node tests, TypeScript/Vite production build, JSON schema validation and Python service tests.
 - The latest passing run now covers the property evidence intake, scale calibration, traced-room-to-property conversion, AI proposal boundary, first-person viewport and R&D dashboard code in this branch.
 - This is CI verification only; it does not replace browser interaction, real uploaded-property reconstruction or target-laptop testing.
+
+
+### 2026-12-22 — Codex: partial shared-wall and T-junction handling
+
+- Improved `buildPropertyFromPlanRooms`: collinear room-boundary edges are split at all shared endpoints before deduplication. A long edge shared by multiple shorter room edges now becomes matching wall segments with the correct adjacent room IDs.
+- Added a three-room T-junction test and updated [PLAN_TO_PROPERTY_DRAFT.md](docs/PLAN_TO_PROPERTY_DRAFT.md).
+- CI for the T-junction implementation/test is pending. The previous full integrated run #374 passed before this refinement.
