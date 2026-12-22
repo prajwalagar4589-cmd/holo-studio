@@ -46,7 +46,7 @@ function PropertyScene({ walkMode, onRoomChange }: PropertyViewportProps) {
         const material: any = materials.get(surface.materialId);
         return <Surface key={surface.id} surface={surface} color={material?.baseColor ?? '#a9a39a'} />;
       })}
-      {data.ceilings.map((surface: any) => {
+      {(walkMode ? data.ceilings : []).map((surface: any) => {
         const material: any = materials.get(surface.materialId);
         return <Surface key={surface.id} surface={surface} color={material?.baseColor ?? '#e7e1d7'} />;
       })}
@@ -121,7 +121,7 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
       look.current.yaw += (event.clientX - previousX) * 0.003;
-      look.current.pitch += (event.clientY - previousY) * 0.003;
+      look.current.pitch -= (event.clientY - previousY) * 0.003;
       previousX = event.clientX;
       previousY = event.clientY;
     };
