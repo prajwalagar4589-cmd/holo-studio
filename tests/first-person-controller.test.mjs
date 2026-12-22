@@ -16,7 +16,7 @@ test('first-person controller moves through an explicitly open doorway and updat
 
 test('first-person controller does not pass through a closed door', () => {
   const property = createReferenceApartment();
-  const state = { position: [6, 3.7], yaw: 0, pitch: 0 };
+  const state = { position: [6, 3.7], yaw: Math.PI, pitch: 0 };
   const next = stepFirstPersonController(property, state, { ...idle, forward: 1, deltaSeconds: 0.1 });
   assert.ok(next.position[1] <= 3.751);
   assert.equal(next.roomId, 'kitchen');
