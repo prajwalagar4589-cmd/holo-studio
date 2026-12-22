@@ -50,3 +50,56 @@ test('rejects duplicate IDs across entity and relationship collections', () => {
   scene.relationships[0].id = scene.entities[0].id;
   assert.throws(() => validateScene(scene), /duplicate ID/);
 });
+
+
+test('accepts explicit material and geometry asset references', () => {
+  const scene = structuredClone(valid);
+  scene.assets.push({
+    id: 'asset-geometry-01',
+    kind: 'geometry',
+    uri: 'project-assets/pen-body.glb',
+    mediaType: 'model/gltf-binary'
+  });
+  scene.materials.push({
+    id: 'material-blue',
+    name: 'Blue polymer',
+    baseColor: '#246b9c',
+    roughness: 0.55,
+    metalness: 0,
+    evidence: { status: 'observed', notes: 'Prototype display colour.' }
+  });
+  scene.entities[1].geometryRef = 'asset-geometry-01';
+  scene.entities[1].materialRefs = ['material-blue'];
+  assert.equal(validateScene(scene), scene);
+});
+
+test('rejects invalid material ranges and unresolved geometry references', () => {
+  const badMaterial = structuredClone(valid);
+  badMaterial.materials.push({
+    id: 'material-bad',
+    name: 'Bad material',
+    baseColor: '#ffffff',
+    roughness: 1.2,
+    metalness: 0
+  });
+  assert.throws(() => validateScene(badMaterial), /roughness/);
+
+  const badAssetRef = structuredClone(valid);
+  badAssetRef.entities[1].geometryRef = 'missing-geometry';
+  assert.throws(() => validateScene(badAssetRef), /must reference an asset/);
+});
+
+test('checks revision parent references', () => {
+  const scene = structuredClone(valid);
+  scene.revisions = [
+    { id: 'revision-one', createdAt: '2026-12-22T00:00:00Z', operation: 'scene.create' },
+    { id: 'revision-two', createdAt: '2026-12-22T00:01:00Z', operation: 'part.move', parentRevisionId: 'revision-one' }
+  ];
+  assert.equal(validateScene(scene), scene);
+
+  const broken = structuredClone(valid);
+  broken.revisions = [
+    { id: 'revision-two', createdAt: '2026-12-22T00:01:00Z', operation: 'part.move', parentRevisionId: 'missing-revision' }
+  ];
+  assert.throws(() => validateScene(broken), /parentRevisionId is unresolved/);
+});
