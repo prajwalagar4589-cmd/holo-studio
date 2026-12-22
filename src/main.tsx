@@ -163,7 +163,6 @@ function App() {
       </section>
       <nav>
         <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
-        <button onClick={() => setOpenDoorIds((current) => current.includes('bathroom-door') ? current.filter((id) => id !== 'bathroom-door') : [...current, 'bathroom-door'])}>{openDoorIds.includes('bathroom-door') ? 'Close bathroom door' : 'Open bathroom door'}</button>
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
       <section className="evidence-panel">
@@ -180,7 +179,7 @@ function App() {
         <p role="status">{evidenceStatus}</p>
       </section>
       {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
-      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click a door panel or use the door control to open/close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
+      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
