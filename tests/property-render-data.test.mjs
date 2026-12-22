@@ -14,8 +14,8 @@ test('builds coloured floor and ceiling polygons from semantic room data', () =>
 
 test('splits wall panels around openings and preserves window/closed-door semantics', () => {
   const data = buildPropertyRenderData(createReferenceApartment());
-  assert.ok(data.panels.some((panel) => panel.kind === 'window' && panel.materialId === 'window-glass'));
-  assert.ok(data.panels.some((panel) => panel.kind === 'door' && panel.semanticId === 'kitchen-bathroom-partition'));
+  assert.ok(data.panels.some((panel) => panel.kind === 'window' && panel.materialId === 'window-glass' && panel.openingId === 'south-window'));
+  assert.ok(data.panels.some((panel) => panel.kind === 'door' && panel.semanticId === 'kitchen-bathroom-partition' && panel.openingId === 'bathroom-door'));
   assert.ok(data.panels.some((panel) => panel.semanticId === 'outer-south' && panel.kind === 'wall'));
 });
 
