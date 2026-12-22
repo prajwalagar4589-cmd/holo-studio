@@ -295,3 +295,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions Verify run #190 passed for commit 23f37d2bfe751256a1992dc6ba2d28bf54a772ba: npm ci, all Node tests, production build, schema JSON syntax check and Python service tests.
 - The tests include the new gesture threshold/tracking-loss cases. The React canonical-scene state refactor also passed the build in this run.
 - Gesture mapper unit tests do not prove webcam/MediaPipe integration; that work remains. ADR-0001 remains proposed for founder/Claude review.
+
+
+### 2026-12-22 — Latest review-branch CI verification (ChatGPT)
+
+- GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba8552e0e00.
+- It completed npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service unit tests.
+- This is the latest branch-head verification recorded at the time of writing. Browser E2E and hardware-specific checks remain unavailable/unrun.
