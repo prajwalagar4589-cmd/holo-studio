@@ -231,3 +231,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Added tests for image/PDF signatures, GLB/glTF/OBJ/STL identification, MIME spoofing, invalid bytes, identifiers and file-size limits.
 - Status: IMPLEMENTED / CI PENDING. No file upload, storage, parsing, malware scanning or AI transmission is implemented.
 - See [PROPERTY_EVIDENCE_INSPECTION.md](docs/PROPERTY_EVIDENCE_INSPECTION.md).
+
+
+## 22 December 2026 — Local evidence intake UI
+
+- Real-estate Studio now has separate selectors for floor plans, property photos and 3D scans. Files are read in-browser, signature-inspected and SHA-256 hashed, then represented in an in-memory manifest. Entries can be removed or cleared.
+- Explicit boundary: files are not uploaded, stored persistently or sent to an AI provider.
+- Tests passed (82 tests in the npm test step). A production-build TypeScript options inference error was corrected with explicit JSDoc types; one CI check for commit `85dba6aa` passed and a parallel check was still in progress at the time of this entry.
+- Status: LOCAL PREFLIGHT UI IMPLEMENTED; secure upload/storage, parsing, source registration and AI reconstruction remain unimplemented.
