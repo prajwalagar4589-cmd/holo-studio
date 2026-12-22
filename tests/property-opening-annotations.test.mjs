@@ -32,7 +32,7 @@ test('maps a traced interior door onto its host wall and connects rooms', () => 
   assert.equal(door.width, 1);
   assert.equal(door.traversable, true);
   assert.equal(door.isOpen, true);
-  assert.deepEqual(door.connectsRoomIds, ['living', 'bedroom']);
+  assert.deepEqual(door.connectsRoomIds, ['bedroom', 'living']);
   assert.deepEqual(source, before);
 });
 
