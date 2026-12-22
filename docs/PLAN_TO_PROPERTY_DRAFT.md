@@ -4,7 +4,7 @@
 
 ## Input
 
-The builder accepts room IDs/names and pixel-coordinate boundary polygons plus a calibrated pixel-to-world transform. The transform should come from user-known dimensions. Room outlines are mapped into metres and assigned floor/ceiling defaults. Exact shared edges between adjacent room polygons are deduplicated into one wall with both room IDs.
+The builder accepts room IDs/names and pixel-coordinate boundary polygons plus a calibrated pixel-to-world transform. The transform should come from user-known dimensions. Room outlines are mapped into metres and assigned floor/ceiling defaults. Collinear room-boundary edges are split at shared endpoints before deduplication, so exact shared edges and partial/T-junction overlaps can become common wall segments with both room IDs.
 
 ## Output
 
