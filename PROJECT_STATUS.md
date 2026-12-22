@@ -125,3 +125,8 @@ GitHub Actions Verify run #115 passed for commit b772b5bbb3ca47054ffa7061c07d877
 - Added live FPS/P95 frame-time diagnostics to the current pen viewport, using the rolling metrics utility. This is not a full profiler or a target-laptop benchmark.
 - The first-week roadmap remains partially complete: repository audit, architecture approval, gesture camera integration, target-laptop measurement, local secret/dependency/licence scans and browser E2E still need work.
 - The current performance-overlay CI run was in progress at last check; verify the final result before claiming this UI change is green.
+
+
+## Performance overlay CI verification — 22 December 2026
+
+GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. The live FPS/P95 overlay and current app passed npm ci, npm tests, production build, schema JSON syntax check and Python service tests. No target-laptop performance claim is made.
