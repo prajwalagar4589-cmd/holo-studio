@@ -19,3 +19,31 @@ test('rejects unknown entities, malformed deltas and unknown commands', () => {
   assert.throws(() => applySceneCommand(scene, { type: 'entity.translate', entityId: 'pen-body', delta: [1, 0] }), /three finite numbers/);
   assert.throws(() => applySceneCommand(scene, { type: 'run-script', source: 'bad' }), /Unsupported scene command/);
 });
+
+
+test('rotation and scaling commands preserve valid transforms without mutating source', () => {
+  const before = structuredClone(scene);
+  const rotated = applySceneCommand(scene, {
+    type: 'entity.rotate',
+    entityId: 'pen-body',
+    rotationDelta: [0, 0, Math.SQRT1_2, Math.SQRT1_2]
+  });
+  const scaled = applySceneCommand(rotated, {
+    type: 'entity.scale',
+    entityId: 'pen-body',
+    factors: [2, 1, 0.5]
+  });
+  const entity = scaled.entities.find((item) => item.id === 'pen-body');
+  assert.ok(Math.abs(Math.hypot(...entity.transform.rotation) - 1) < 1e-10);
+  assert.deepEqual(entity.transform.scale, [2, 1, 0.5]);
+  assert.deepEqual(scene, before);
+});
+
+test('rejects non-normalized rotations and non-positive scale factors', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.rotate', entityId: 'pen-body', rotationDelta: [0, 0, 0, 2]
+  }), /normalized quaternion/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.scale', entityId: 'pen-body', factors: [1, 0, 1]
+  }), /positive finite numbers/);
+});
