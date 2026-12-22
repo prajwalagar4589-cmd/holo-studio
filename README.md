@@ -251,3 +251,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added a first-week checkpoint to PENDING_WORK.md. Days 2, 4 and 5 have meaningful documentation/code deliverables; Days 1, 3, 6 and 7 remain partial pending scans, approvals, camera integration and target-device measurements.
 - The current performance overlay commit's CI run was still in progress at the time of this entry; verify before calling the overlay build green.
 - Week one is not declared complete. Remaining gates include architecture approval, schema/domain test expansion, canonical scene UI integration, manufacturing pilot selection, local security/licence scans and browser interaction testing.
+
+
+### 2026-12-22 — Performance overlay CI result (ChatGPT)
+
+- GitHub Actions Verify run #146 passed for commit b508cf2abed52482a06a6d6a991211cb8d687a9e. It ran npm ci, npm test, npm run build, scene schema JSON syntax validation and Python service tests.
+- The FPS/P95 readout compiles and is covered by the existing build/test pipeline; actual rendering performance on the founder's laptop remains unmeasured.
