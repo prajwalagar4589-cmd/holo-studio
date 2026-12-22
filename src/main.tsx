@@ -6,6 +6,7 @@ import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
+import { PropertyViewport } from './property/PropertyViewport';
 import './style.css';
 
 type FrameSnapshot = {
@@ -29,6 +30,9 @@ function FrameStats({ onSample }: { onSample: (value: FrameSnapshot) => void }) 
 }
 
 function App() {
+  const [workspace, setWorkspace] = useState<'rnd' | 'property'>('rnd');
+  const [walkMode, setWalkMode] = useState(false);
+  const [activeRoom, setActiveRoom] = useState('living');
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
@@ -82,8 +86,23 @@ function App() {
   }
 
   return <main>
-    <header><h1>Holo Studio</h1><p>Assembly workspace · Pen prototype</p></header>
-    <section className="viewport" aria-label="Interactive 3D pen assembly">
+    <header><h1>Holo Studio</h1><p>Unified 3D R&D and property visualization workspace</p></header>
+    <div className="workspace-tabs" role="tablist" aria-label="Workspace">
+      <button role="tab" aria-selected={workspace === 'rnd'} onClick={() => { setWorkspace('rnd'); setWalkMode(false); }}>Manufacturing R&D</button>
+      <button role="tab" aria-selected={workspace === 'property'} onClick={() => { setWorkspace('property'); setWalkMode(false); }}>Real-estate studio</button>
+    </div>
+    {workspace === 'property' ? <>
+      <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
+        <PropertyViewport walkMode={walkMode} onRoomChange={setActiveRoom} />
+        <div className="property-hud">{walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
+      </section>
+      <nav>
+        <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
+      </nav>
+      <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
+      <p>Use WASD or arrow keys to walk and drag the viewport to look around. This is the first rendered integration of the controller; stairs, furniture collision and AI reconstruction are not yet available.</p>
+    </> : <>
+    <section className="viewport" aria-label="Interactive 3D assembly test bench">
       <div className="performance-readout" aria-live="off">
         {!frameStats || frameStats.fps === null
           ? 'FPS: measuring…'
@@ -126,6 +145,7 @@ function App() {
     <p className="scene-status">Canonical scene v{scene.schemaVersion} · {scene.entities.length} entities · schema checks passed</p>
     <p>Use the controls to inspect the assembly. Camera gestures and AI generation are planned integrations.</p>
     <p role="status">{status}</p>
+    </>}
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
