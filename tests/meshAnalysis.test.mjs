@@ -76,12 +76,20 @@ test('non-manifold edge multiplicity withholds volume', () => {
   assert.equal(result.volumeMm3, null);
 });
 
+test('degenerate triangles withhold enclosed volume', () => {
+  const result = analyzeTriangleMesh({ positions: [0,0,0, 1,0,0, 2,0,0] }, { mmPerUnit: 1 });
+  assert.equal(result.edgeClosed, false);
+  assert.equal(result.volumeMm3, null);
+  assert.equal(result.surfaceAreaMm2, 0);
+});
+
 test('rejects invalid positions, indices, scale, calibration and density', () => {
   assert.throws(() => analyzeTriangleMesh({ positions: [0,0,0] }, { mmPerUnit: 1 }), /three XYZ/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions, indices: [0,1,99] }, { mmPerUnit: 1 }), /valid triangle indices/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 0 }), /Calibration/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, scale: [1,0,1] }), /Scale values/);
   assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, densityGPerCm3: -1 }), /Density/);
+  assert.throws(() => analyzeTriangleMesh({ positions: cubePositions }, { mmPerUnit: 1, weldTolerance: 1e-30 }), /Weld tolerance/);
 });
 
 test('analysis does not mutate supplied geometry buffers', () => {
