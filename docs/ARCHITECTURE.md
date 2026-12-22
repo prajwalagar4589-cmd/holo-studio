@@ -219,3 +219,8 @@ Do not deploy the current development Python server publicly. The local Vite pro
 ## 12. Initial migration bridge
 
 The first bridge from the current prototype to the canonical model is [src/domain/scene/convertLegacyParts.mjs](../src/domain/scene/convertLegacyParts.mjs). It converts the existing pen part array into a version 0.1.0 assembly scene, creates colour material records, labels legacy dimensions as illustrative/AI-suggested and validates the result. It does not yet change the React viewport; this keeps migration isolated until a reviewed UI integration step.
+
+
+## 13. Pen workspace canonical-state migration update
+
+The current React pen workspace has now been refactored so its undo history stores canonical scene documents rather than the legacy part array. Rendering reads part entities and material records from that scene. Selection uses stable entity IDs; move-selected applies the immutable `entity.translate` command; explode/assemble uses a derived view transform and does not alter saved assembly transforms. The legacy converter remains the import boundary for the local pen template. This is the first integrated vertical slice of the domain/rendering separation, pending CI and manual browser verification.
