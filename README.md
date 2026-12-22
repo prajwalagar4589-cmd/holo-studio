@@ -416,3 +416,12 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Normalized property evidence labels to the canonical `measured` / `inferred` vocabulary while retaining `scaleSource: user_known_dimensions` as separate provenance metadata.
 - Added a three-room T-junction test and scale-source provenance assertion.
 - GitHub Actions run #400 passed for commit `32234470`: npm install, all Node tests, TypeScript/Vite build, scene-schema JSON validation and Python service tests.
+
+
+### 2026-12-22 — Codex: evidence-backed opening annotations
+
+- Added `src/domain/property/applyPlanOpeningAnnotations.mjs`: maps traced door/window endpoints from plan pixels onto a chosen semantic wall, derives metric offset/width, validates line deviation and bounds, attaches provenance and rejects overlapping spans.
+- Interior doors link their two rooms and are traversable but default closed; windows remain non-traversable. Source property is cloned and geometry is revalidated.
+- Added tests and [PLAN_OPENING_ANNOTATIONS.md](docs/PLAN_OPENING_ANNOTATIONS.md).
+- This is annotation ingestion, not automatic detection of doors/windows from raster plans. Door animation/toggle UI and detailed window frames remain.
+- CI for this new opening annotation module is pending. Prior T-junction + provenance CI run #400 passed.
