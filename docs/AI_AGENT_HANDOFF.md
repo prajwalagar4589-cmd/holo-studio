@@ -48,3 +48,16 @@ Append a new entry using this template:
 - **Status:** Partial — feature code and documentation are pushed for review; full dependency-backed build and browser interaction verification remain pending.
 - **Limitations or risks:** The current pen is rendered as cylinders/frustums, so volume and mass estimates describe those primitives, not arbitrary CAD geometry. Manual calibration affects dimensional accuracy. Variants are session-only. No stress, tolerance, fit or manufacturability analysis is implemented.
 - **Next action requested:** Cursor should review PR #4, run the full `npm install`, `npm test` and `npm run build` workflow in a normal development environment, and test pointer measurement/OrbitControls in-browser. Report any corrections in a new append-only handoff entry rather than duplicating this feature. After review, continue toward project-file persistence and generic imported-part inspection.
+
+
+## 2026-12-22 — ChatGPT — CI result for PR #4
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Record the completed automated verification for the manufacturing inspector milestone.
+- **Branch:** `codex/part-inspector-measurement`.
+- **Commit / PR:** Current implementation head before this log entry: `7885418356f975d5418673d5302ecf862268c969`; [PR #4](https://github.com/prajwalagar4589-cmd/holo-studio/pull/4).
+- **Files changed:** This handoff log only.
+- **Tests run and results:** GitHub Actions run [51082653092](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51082653092) completed successfully. The workflow passed npm install, npm test, npm run build and Python service unit tests. PR reports mergeable.
+- **Status:** Implemented; automated repository CI is green. Manual browser interaction review remains outstanding.
+- **Limitations or risks:** The documented geometry/calibration/variant limitations in the preceding entry remain.
+- **Next action requested:** Cursor/Prajwal review PR #4 and exercise the live browser workflow. Do not merge until Prajwal is satisfied with the interaction and scope.
