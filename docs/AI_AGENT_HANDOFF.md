@@ -113,3 +113,16 @@ Append a new entry using this template:
 - **Status:** Automated verification passed; live browser pointer interaction is still untested.
 - **Limitations or risks:** Pointer capture and OrbitControls must be exercised in a real browser. The prototype checks remain limited to the current primitive proxies.
 - **Next action requested:** Review PR #4 followed by PR #5. Founder approval is required before merge.
+
+
+## 2026-12-22 — ChatGPT — Open branch integration map
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Document safe consolidation order for the open PR stacks.
+- **Branch:** `codex/prototype-build-checks`.
+- **Commit / PR:** PR #5 branch; integration plan added as `docs/BRANCH_INTEGRATION_PLAN.md`.
+- **Files changed:** New integration-plan document plus append-only README notes.
+- **Tests run and results:** Documentation-only; no new code tests required. Parent implementation CI is recorded in PR #4–#6.
+- **Status:** Planning note; no branch has been merged or architecture decision accepted.
+- **Limitations or risks:** PR #2 and PR #4 both modify the React app shell and use different scene representations. Merging both wholesale may overwrite features or create duplicate state models.
+- **Next action requested:** Founder reviews the recommended canonical-scene target. Then port manufacturing features into it rather than merging duplicate app shells.
