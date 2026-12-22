@@ -113,3 +113,16 @@ Append a new entry using this template:
 - **Status:** Automated verification passed; live browser pointer interaction is still untested.
 - **Limitations or risks:** Pointer capture and OrbitControls must be exercised in a real browser. The prototype checks remain limited to the current primitive proxies.
 - **Next action requested:** Review PR #4 followed by PR #5. Founder approval is required before merge.
+
+
+## 2026-12-22 — ChatGPT — Imported triangle-mesh analysis foundation
+
+- **From / to:** ChatGPT → Prajwal and Cursor.
+- **Task:** Prepare geometry-based inspection for imported manufacturing parts, beyond the current cylinder/frustum pen proxy.
+- **Branch:** `codex/imported-mesh-metrics`, stacked on `codex/prototype-build-checks` / PR #5.
+- **Commit / PR:** Branch commits include `0db042de98095fc982d349cb068eec5ba2fc2d05`, `fb5c14c6ed71bac17f8aac200fd07f6890513d0d` and `ade00763b15e3176ccb57e7d254dfa147c3205e4`; PR pending creation.
+- **Files changed:** New `src/meshAnalysis.mjs`, `tests/meshAnalysis.test.mjs`, `docs/IMPORTED_MESH_ANALYSIS.md`; README/development/handoff documentation.
+- **Tests run and results:** Combined Node suite `node --test tests/*.test.mjs` — 27/27 passed locally.
+- **Status:** Implemented as a format-independent geometry-analysis module; importer and UI integration remain pending.
+- **Limitations or risks:** Edge-count closure and consistent winding are conservative preconditions for volume, not full CAD validity. Self-intersections, vertex-manifoldness, cavity semantics, units metadata and CAD tolerances are not checked. Do not describe estimates as certified volume or manufacturability.
+- **Next action requested:** Review the module; then implement secure local mesh import with explicit unit/transform handling and source provenance before exposing geometry-derived mass in the inspector.
