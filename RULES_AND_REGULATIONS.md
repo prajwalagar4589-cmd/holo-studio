@@ -1,6 +1,6 @@
 # Holo Studio — Rules and Regulations
 
-**Status:** Founder-approved working instructions pending Claude's technical review. These rules apply to every person, AI agent, contractor and tool contributing to Holo Studio. They are subordinate only to applicable law and explicit instructions from the founder, Prajwal.
+**Status:** Working draft prepared for founder and Claude review; not yet approved as final. These rules apply to every person, AI agent, contractor and tool contributing to Holo Studio. They are subordinate only to applicable law and explicit instructions from the founder, Prajwal.
 
 ## 1. Ownership, authority and decision rights
 
