@@ -59,19 +59,22 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
     const openings = [...(wall.openings ?? [])].sort((a, b) => a.offset - b.offset);
     let cursor = 0;
     for (const opening of openings) {
-      if (![opening.offset, opening.width, opening.sillHeight ?? 0, opening.headHeight].every(Number.isFinite)
+      const sillHeight = opening.sillHeight ?? 0;
+      if (![opening.offset, opening.width, sillHeight, opening.headHeight].every(Number.isFinite)
           || opening.offset < cursor || opening.width <= 0 || opening.offset + opening.width > length + EPSILON
-          || opening.sillHeight < 0 || opening.headHeight <= opening.sillHeight || opening.headHeight > wall.height) {
+          || sillHeight < 0 || opening.headHeight <= sillHeight || opening.headHeight > wall.height) {
         throw new RangeError(`wall ${wall.id} has an invalid or overlapping opening`);
       }
       addPanel(panels, wall, cursor, opening.offset, 0, wall.height);
       addPanel(panels, wall, opening.offset + opening.width, length, 0, wall.height);
-      addPanel(panels, wall, opening.offset, opening.offset + opening.width, 0, opening.sillHeight);
+      addPanel(panels, wall, opening.offset, opening.offset + opening.width, 0, sillHeight);
       addPanel(panels, wall, opening.offset, opening.offset + opening.width, opening.headHeight, wall.height);
       if (opening.type === 'door' && opening.isOpen === false) {
-        addPanel(panels, wall, opening.offset, opening.offset + opening.width, opening.sillHeight, opening.headHeight, 'door');
+        addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'door');
+        panels[panels.length - 1].materialId = opening.materialId ?? 'interior-wall';
       } else if (opening.type === 'window') {
-        addPanel(panels, wall, opening.offset, opening.offset + opening.width, opening.sillHeight, opening.headHeight, 'window');
+        addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'window');
+        panels[panels.length - 1].materialId = opening.materialId ?? 'window-glass';
       }
       cursor = opening.offset + opening.width;
     }
