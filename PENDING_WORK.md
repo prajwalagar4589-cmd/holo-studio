@@ -361,3 +361,11 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - CI run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; verify the result.
 - Next implementation sequence: (1) robust property wall/room topology and opening validation, (2) continuous collision-aware first-person controller, (3) reference apartment fixture with materials and lighting, (4) workspace-level property mode and source/evidence panel, (5) reconstruction adapter contracts and evaluation harness.
 - Do not claim full-colour reconstruction, AI-generated property geometry, collision-safe walkthrough or dashboard completion until implemented and tested.
+
+
+### R-E3 implementation increment — single-storey controller core
+- [x] Implement a pure first-person controller step API over the semantic property model.
+- [x] Add yaw/pitch, normalized movement axes, frame-delta guard, room identity and eye-height derivation.
+- [x] Add unit tests for traversable doorway, closed door, look bounds, invalid input and diagonal speed.
+- [ ] Integrate into a dedicated rendered property viewport and validate pointer-lock/keyboard behaviour in a browser.
+- [ ] Add capsule/furniture collision, floor transitions and multi-storey navigation after the single-floor loop is rendered and tested.
