@@ -193,3 +193,8 @@ Node tests are in [tests/scene-schema.test.mjs](../tests/scene-schema.test.mjs).
 ## 14. CI verification update
 
 GitHub Actions Verify run #85 passed on commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6. It ran npm ci, npm test (including scene schema and assembly transform tests), npm run build, JSON syntax validation and Python service unit tests. This verifies the code at that commit. It does not establish geometry correctness beyond the tests or mark the schema production-stable.
+
+
+## 15. Legacy prototype migration bridge
+
+[src/domain/scene/convertLegacyParts.mjs](../src/domain/scene/convertLegacyParts.mjs) converts the current pen array into the canonical scene draft. It preserves the legacy source array, creates an assembly root and part entities, maps colour values to material records and marks the legacy dimensions as illustrative. Tests are in [tests/scene-migration.test.mjs](../tests/scene-migration.test.mjs). This adapter is only for the current pen prototype, not a general-purpose importer.
