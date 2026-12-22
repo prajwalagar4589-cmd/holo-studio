@@ -92,6 +92,29 @@ function App() {
     setEvidenceStatus(next.length ? 'Evidence list updated locally.' : 'Local evidence list cleared.');
   }
 
+  async function openFloorPlanForTracing(file: File) {
+    try {
+      const inspected = await inspectPropertyEvidenceFile(file, {
+        id: `evidence-${crypto.randomUUID()}`,
+        role: 'floor_plan'
+      });
+      if (!inspected.mimeType.startsWith('image/')) {
+        throw new Error('Tracing currently requires a PNG, JPEG or WebP image. PDFs can be stored as evidence but are not traceable in this editor yet.');
+      }
+      if (!evidenceItems.some((item) => item.sha256 === inspected.sha256)) {
+        const manifest = createPropertyEvidenceManifest([...evidenceItems, inspected]);
+        setEvidenceItems(manifest.assets);
+      }
+      setFloorPlanUrl(URL.createObjectURL(file));
+      setFloorPlanName(file.name);
+      setPropertyDraft(null);
+      setOpenDoorIds([]);
+      setEvidenceStatus('Floor plan passed local file-signature and size checks. It remains in this browser session.');
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not open this floor plan for tracing.');
+    }
+  }
+
   function moveSelected() {
     if (!selected) return;
     try {
@@ -146,7 +169,7 @@ function App() {
       <section className="evidence-panel">
         <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. This prototype does not upload or send them to AI.</p></div>
         <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
-        <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) { setFloorPlanUrl(URL.createObjectURL(file)); setFloorPlanName(file.name); setPropertyDraft(null); setOpenDoorIds([]); } event.currentTarget.value = ''; }} /></label>
+        <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; if (file) await openFloorPlanForTracing(file); input.value = ''; }} /></label>
         <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
         <label>3D scan/model <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'scan'); input.value = ''; }} /></label>
         {evidenceItems.length > 0 ? <div className="evidence-list">
