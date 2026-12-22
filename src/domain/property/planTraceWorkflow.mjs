@@ -21,6 +21,56 @@ function onSegment(a, b, p, epsilon = 1e-8) {
     && p[1] >= Math.min(a[1], b[1]) - epsilon && p[1] <= Math.max(a[1], b[1]) + epsilon;
 }
 
+
+function pointOnBoundary(point, a, b) {
+  return Math.abs(orientation(a, b, point)) <= 1e-8
+    && point[0] >= Math.min(a[0], b[0]) - 1e-8 && point[0] <= Math.max(a[0], b[0]) + 1e-8
+    && point[1] >= Math.min(a[1], b[1]) - 1e-8 && point[1] <= Math.max(a[1], b[1]) + 1e-8;
+}
+
+function pointInsidePolygon(point, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[j], b = polygon[i];
+    if (pointOnBoundary(point, a, b)) return false;
+    const crosses = (a[1] > point[1]) !== (b[1] > point[1])
+      && point[0] < ((b[0] - a[0]) * (point[1] - a[1])) / (b[1] - a[1]) + a[0];
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function properSegmentsCross(a, b, c, d) {
+  const o1 = orientation(a, b, c), o2 = orientation(a, b, d);
+  const o3 = orientation(c, d, a), o4 = orientation(c, d, b);
+  return ((o1 > 1e-8 && o2 < -1e-8) || (o1 < -1e-8 && o2 > 1e-8))
+    && ((o3 > 1e-8 && o4 < -1e-8) || (o3 < -1e-8 && o4 > 1e-8));
+}
+
+function polygonCentroid(points) {
+  let areaTwice = 0, x = 0, y = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    const cross = a[0] * b[1] - b[0] * a[1];
+    areaTwice += cross;
+    x += (a[0] + b[0]) * cross;
+    y += (a[1] + b[1]) * cross;
+  }
+  return [x / (3 * areaTwice), y / (3 * areaTwice)];
+}
+
+function roomPolygonsOverlap(a, b) {
+  if (a.some(point => pointInsidePolygon(point, b)) || b.some(point => pointInsidePolygon(point, a))) return true;
+  const centreA = polygonCentroid(a), centreB = polygonCentroid(b);
+  if (pointInsidePolygon(centreA, b) || pointInsidePolygon(centreB, a)) return true;
+  for (let i = 0; i < a.length; i++) {
+    for (let j = 0; j < b.length; j++) {
+      if (properSegmentsCross(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
+    }
+  }
+  return false;
+}
+
 function segmentsIntersect(a, b, c, d) {
   const o1 = orientation(a, b, c), o2 = orientation(a, b, d);
   const o3 = orientation(c, d, a), o4 = orientation(c, d, b);
@@ -93,6 +143,13 @@ export function buildPropertyFromTracedPlan(input, options = {}) {
       pixelBoundary: validateRoomTrace(room.pixelBoundary, input.imageSize)
     };
   });
+  for (let i = 0; i < rooms.length; i++) {
+    for (let j = i + 1; j < rooms.length; j++) {
+      if (roomPolygonsOverlap(rooms[i].pixelBoundary, rooms[j].pixelBoundary)) {
+        throw new Error(`Room boundaries overlap: ${rooms[i].id} and ${rooms[j].id}`);
+      }
+    }
+  }
   const measurements = input.measurements.map((measurement, index) => {
     if (!measurement || !Number.isFinite(measurement.knownLengthMeters) || measurement.knownLengthMeters <= 0) {
       throw new RangeError(`Measurement ${index} requires a positive known length in metres`);
