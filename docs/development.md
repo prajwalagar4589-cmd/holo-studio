@@ -28,3 +28,8 @@ The inspector includes a **Prototype checks** section. Enter the usable X/Y/Z bu
 This is an early screening aid only. It uses the current cylinder/frustum proxy dimensions, not arbitrary imported mesh geometry. It does not analyse wall thickness, holes, overhangs, supports, build-plate rotation/packing, process/material rules, tolerances, strength or actual slicer output. A passing result is not a printability or manufacturability guarantee. See [prototype constraint checks](PROTOTYPE_CONSTRAINT_CHECKS.md).
 
 The founder-provided legacy standalone prototype has been statically audited in [UPLOADED_ARCHIVE_AUDIT.md](UPLOADED_ARCHIVE_AUDIT.md). Its BOM, section-cut, assembly-step and guided-flat features are references for deliberate migration; do not assume they are already implemented in this React workspace.
+
+
+### Inspector interaction corrections
+
+The stacked follow-up branch recalculates saved variant dimensions and mass from their stored scale/material using the current scene calibration, avoiding comparisons across different calibration baselines. Measurement mode now records a point on pointer-up only when pointer movement stays within a 5 px click threshold; orbit drags should no longer be interpreted as measurement clicks. This behaviour has unit coverage for the click/drag threshold, but pointer capture and OrbitControls still require browser verification.
