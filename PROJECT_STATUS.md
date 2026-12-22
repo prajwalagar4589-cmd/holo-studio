@@ -263,3 +263,9 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - The run includes the local evidence preflight, plan scale calibration, traced polygon-to-property draft, first-person property viewport, R&D workspace and AI proposal operations.
 - Two earlier test-only expectation failures were corrected and the full run is now green.
 - Remaining unverified: browser E2E, actual user image/scan reconstruction, webcam, hosted AI and founder-laptop performance.
+
+
+## 22 December 2026 — Partial shared-wall splitting
+
+- Improved plan-to-property conversion to split collinear boundary edges at shared endpoints before deduplicating walls. This handles common T-junctions where one room has a long wall and adjacent rooms contribute shorter matching segments.
+- Added a three-room T-junction test. CI is pending for this refinement; previous integrated CI run #374 passed before this change.
