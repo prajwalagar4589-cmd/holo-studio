@@ -16,6 +16,7 @@ test('calibrates metric scale from user-known dimensions', () => {
   assert.equal(scale.pixelsPerMeter, 100);
   assert.equal(scale.metersPerPixel, 0.01);
   assert.equal(scale.evidenceStatus, 'measured');
+  assert.equal(scale.scaleSource, 'user_known_dimensions');
 });
 
 test('rejects conflicting dimensions instead of silently stretching the plan', () => {
