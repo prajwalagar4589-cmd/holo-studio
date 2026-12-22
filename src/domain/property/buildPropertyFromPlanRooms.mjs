@@ -121,7 +121,7 @@ export function buildPropertyFromPlanRooms(input, options = {}) {
   }
   const validation = validatePropertyGeometry(property);
   if (!validation.valid) throw new Error(`Generated property geometry is invalid: ${validation.errors.join('; ')}`);
-  if (property.provenance.status !== 'measured_from_user_dimensions') {
+  if (property.provenance.status !== 'measured') {
     property.provenance.warnings = ['Plan scale is not confirmed by user-known dimensions.'];
   }
   return { property, validation };
