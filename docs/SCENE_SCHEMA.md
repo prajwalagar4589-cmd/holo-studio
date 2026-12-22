@@ -203,3 +203,10 @@ GitHub Actions Verify run #85 passed on commit bdd236e5c5afed64fac6b9622ec7d2a6b
 ## 16. React prototype bridge
 
 The React pen workspace now derives the canonical scene through [convertLegacyPartsToScene](../src/domain/scene/convertLegacyParts.mjs) and displays the schema version/entity count with validation status. This is deliberately a bridge: the legacy part array remains the application state source and the canonical scene is not yet persisted or used to construct the renderer. GitHub Actions run #159 passed for this integration commit. Additional material/asset and revision-reference tests were added afterward and require their own CI confirmation.
+
+
+## 17. Canonical scene becomes the pen workspace state
+
+The React pen workspace now stores canonical scene documents in its undo history. Part meshes are rendered from canonical part entities and referenced material records. Moving a part uses [applySceneCommand](../src/domain/scene/commands.mjs), which returns a validated new scene without mutating the previous revision. Explode/assemble uses [computeExplodedTransforms](../src/domain/assembly/explodeTransforms.mjs) as a non-destructive presentation transform. The local draft service's legacy part response is converted at the boundary by [convertLegacyPartsToScene](../src/domain/scene/convertLegacyParts.mjs).
+
+This is limited to the pen prototype and its current simple cylinder geometry. It does not yet provide persistence, general CAD import, full geometry/topology validation, or a property scene renderer. The refactor commit's CI run is pending.
