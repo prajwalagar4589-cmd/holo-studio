@@ -313,3 +313,13 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added focused Node tests and design notes in `docs/PROPERTY_GEOMETRY_VALIDATION.md` and `docs/PROPERTY_NAVIGATION_GRAPH.md`.
 - Verification: GitHub Actions Verify run #213 was queued for commit `4d72441b68552092545c50efff4da34beae9b08d`; results must be checked before calling these tests/build green. No browser walkthrough, AI reconstruction or target-device test is claimed.
 - Next: add collision-aware continuous navigation over semantic property geometry, then connect property scenes to the shared workspace without making the pen-specific UI the application's centre.
+
+
+### 2026-12-22 — Codex: first-person controller foundation
+
+- Goal: advance the property walkthrough as a real application track while keeping the shared R&D platform central; the pen remains a test assembly only.
+- Added `src/domain/property/firstPersonController.mjs`: frame-time-scaled keyboard/controller movement, yaw/pitch, normalized diagonal speed, semantic room membership, open/closed-door collision delegation and room-derived eye height.
+- Added `tests/first-person-controller.test.mjs` and `docs/FIRST_PERSON_CONTROLLER_CORE.md`.
+- Verification: GitHub Actions run pending at the time of this entry. Unit tests are designed for open doorway transition, closed-door blocking, pitch/eye-height bounds, invalid input and diagonal speed.
+- Limits: no rendered camera/keyboard UI integration, full capsule physics, furniture collision, stairs or multi-floor navigation yet. No browser E2E or target-machine test claimed.
+- Next: connect the controller to a dedicated property viewport and render the synthetic apartment with room-specific PBR materials; keep reconstruction pipeline as a separate track.
