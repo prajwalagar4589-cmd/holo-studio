@@ -103,3 +103,14 @@ These routes, model files, datasets and dashboard interactions need their own te
 ## 7. Audit limitations
 
 This report is based on selected source files fetched from GitHub. It is not a complete tree inventory, dependency vulnerability scan, secret scan, licence audit, runtime test or independent code review. Complete those tasks from a local clone before a public or customer-facing release.
+
+
+## 8. Recursive Git tree inventory update
+
+A recursive Git tree was fetched for the working branch at commit b772b5bbb3ca47054ffa7061c07d8770f54b1166. It contained 56 tracked file blobs at that point. Top-level project areas confirmed:
+- Governance: AGENTS.md, CLAUDE.md, GEMINI.md, DEEPSEEK.md, RULES_AND_REGULATIONS.md, AIM_AND_OBJECTIVES.md, PENDING_WORK.md, PROJECT_STATUS.md and README.md.
+- App/build: index.html, package.json, package-lock.json, tsconfig.json, vite.config.ts, src/, schemas/, tests/, service/ and .github/workflows/ci.yml.
+- Imported Claude prototype: claude-build/holo-studio-dashboard.html, server.py, plan_validation.py, requirements.txt and one plan-validation test module.
+- Documentation: build guide, import manifest, original README archive, architecture/workflows and manufacturing/real-estate specs.
+
+The recursive tree confirms that the archive-only plan dataset, training pairs, trained model binary, ancillary training scripts and example plan collection described in docs/IMPORT_MANIFEST.md are not present as tracked files in that branch tree. Do not assume they are available from GitHub. This is a tracked-tree inventory, not a secret scan or complete binary/licence audit.
