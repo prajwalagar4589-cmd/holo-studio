@@ -85,6 +85,8 @@ export function validateScene(scene) {
   for (const field of ['entities', 'relationships', 'assets', 'materials']) {
     if (!Array.isArray(scene[field])) fail(`${field} must be an array`);
   }
+  if (scene.revisions !== undefined && !Array.isArray(scene.revisions)) fail('revisions must be an array');
+  if (scene.metadata !== undefined && !isObject(scene.metadata)) fail('metadata must be an object');
   if (scene.entities.length > 100000 || scene.relationships.length > 200000 || scene.assets.length > 100000 || scene.materials.length > 100000) {
     fail('scene exceeds entity, relationship or asset limits');
   }
@@ -175,6 +177,14 @@ export function validateScene(scene) {
   const entityIds = new Set(scene.entities.map((entity) => entity.id));
   const assetIds = new Set(scene.assets.map((asset) => asset.id));
   const materialIds = new Set(scene.materials.map((material) => material.id));
+  for (const [index, material] of scene.materials.entries()) {
+    for (const ref of material.textureRefs ?? []) {
+      if (!assetIds.has(ref)) fail(`materials[${index}] references unknown texture asset ${ref}`);
+    }
+    if (material.evidence?.sourceRefs) {
+      for (const ref of material.evidence.sourceRefs) if (!assetIds.has(ref)) fail(`materials[${index}] evidence references unknown source asset ${ref}`);
+    }
+  }
   for (const [index, entity] of scene.entities.entries()) {
     if (entity.parentId !== undefined && !entityIds.has(entity.parentId)) {
       fail(`entities[${index}].parentId does not reference an entity`);
@@ -186,6 +196,9 @@ export function validateScene(scene) {
     for (const materialId of entity.materialRefs ?? []) {
       if (!materialIds.has(materialId)) fail(`entities[${index}] references unknown material ${materialId}`);
     }
+    for (const evidence of Object.values(entity.attributeEvidence ?? {})) {
+      for (const ref of evidence.sourceRefs ?? []) if (!assetIds.has(ref)) fail(`entities[${index}] evidence references unknown source asset ${ref}`);
+    }
   }
   for (const [index, relationship] of scene.relationships.entries()) {
     if (!entityIds.has(relationship.from) || !entityIds.has(relationship.to)) {
@@ -193,6 +206,12 @@ export function validateScene(scene) {
     }
   }
 
+  const revisionIds = new Set((scene.revisions ?? []).map((revision) => revision.id));
+  for (const [index, revision] of (scene.revisions ?? []).entries()) {
+    if (revision.parentRevisionId !== undefined && !revisionIds.has(revision.parentRevisionId)) {
+      fail(`revisions[${index}].parentRevisionId is unresolved`);
+    }
+  }
   const parentById = new Map(scene.entities.map((entity) => [entity.id, entity.parentId]));
   for (const entity of scene.entities) {
     const seen = new Set([entity.id]);
