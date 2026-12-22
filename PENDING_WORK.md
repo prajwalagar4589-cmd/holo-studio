@@ -451,3 +451,10 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Add T-junction test with one long wall adjoining two shorter room edges.
 - [ ] Verify the new T-junction suite and full CI run.
 - [ ] Continue with explicit door/window annotation and evidence-backed opening placement.
+
+
+### Plan-to-property geometry verification
+- [x] Split collinear shared edges at T-junction endpoints and merge adjacent room IDs.
+- [x] Use canonical measured/inferred provenance status and preserve the scale source separately.
+- [x] Verify with GitHub Actions run #400 (commit `32234470`): all configured CI steps passed.
+- [ ] Add validated door/window annotations and evidence-backed openings so generated rooms become traversable.
