@@ -128,6 +128,8 @@ function App() {
             return <mesh
               key={part.id}
               position={position as [number, number, number]}
+              quaternion={part.transform.rotation as [number, number, number, number]}
+              scale={part.transform.scale as [number, number, number]}
               onClick={(event) => { event.stopPropagation(); setSelected(part.id); }}
             >
               <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />
