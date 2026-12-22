@@ -158,7 +158,7 @@ function PropertyCamera({ walkMode, onRoomChange }: PropertyViewportProps) {
       deltaSeconds: Math.min(delta, 0.1)
     }, { walkSpeed: 2.1, radius: 0.22, cameraHeight: 1.62 });
     look.current = { yaw: 0, pitch: 0 };
-    state.current = { position: next.position, yaw: next.yaw, pitch: next.pitch };
+    state.current = { position: [next.position[0], next.position[1]] as [number, number], yaw: next.yaw, pitch: next.pitch };
     camera.position.set(next.position[0], next.eyeHeight, next.position[1]);
     camera.rotation.order = 'YXZ';
     camera.rotation.set(next.pitch, -next.yaw, 0, 'YXZ');
