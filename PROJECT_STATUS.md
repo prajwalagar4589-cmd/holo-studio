@@ -223,3 +223,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Duplicate content is surfaced as a warning; uploaded source assets are labelled observed, not treated as proof of every derived measurement.
 - Status: IMPLEMENTED / LATEST CI PENDING. Actual file-byte hashing/signature sniffing, browser upload, private storage, consent, PDF/scan parsing and AI processing remain unimplemented.
 - See [PROPERTY_EVIDENCE_MANIFEST.md](docs/PROPERTY_EVIDENCE_MANIFEST.md).
+
+
+## 22 December 2026 — Local evidence file inspection
+
+- Added byte-signature detection and Web Crypto SHA-256 for supported floor-plan/photo and 3D scan formats before manifest creation. Browser-declared MIME mismatches and oversized/unsupported files are rejected.
+- Added tests for image/PDF signatures, GLB/glTF/OBJ/STL identification, MIME spoofing, invalid bytes, identifiers and file-size limits.
+- Status: IMPLEMENTED / CI PENDING. No file upload, storage, parsing, malware scanning or AI transmission is implemented.
+- See [PROPERTY_EVIDENCE_INSPECTION.md](docs/PROPERTY_EVIDENCE_INSPECTION.md).
