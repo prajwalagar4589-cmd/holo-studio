@@ -291,3 +291,11 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - GitHub Actions run #413 passed for commit `d77eff49`, including the new opening annotation tests and all configured CI steps.
 - Traced floor-plan room polygons can now be converted to metric rooms/walls, shared T-junctions split, and user/AI-traced door/window endpoints mapped to validated openings with room connectivity and evidence labels.
 - Remaining: image understanding/segmentation, OCR, automatic opening detection, UI annotation tools and AI reconstruction.
+
+
+## 22 December 2026 — Property door interaction
+
+- The reference property viewport now exposes semantic door IDs and supports click-to-toggle plus a toolbar open/close control.
+- Door state updates the rendered panel and the same property object used by first-person collision/navigation. Open-door traversal is unit tested.
+- GitHub Actions run #436 passed for commit `b7450377`, including tests, production build, schema validation and Python service tests.
+- Status: IMPLEMENTED / VERIFIED IN CI for the synthetic reference apartment. Animated doors, general opening editor UI and browser E2E remain.
