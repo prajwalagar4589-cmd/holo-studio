@@ -4,7 +4,7 @@ import { createPlanWorldTransform } from '../src/domain/property/planScaleCalibr
 import { buildPropertyFromPlanRooms } from '../src/domain/property/buildPropertyFromPlanRooms.mjs';
 
 const transform = createPlanWorldTransform(
-  { metersPerPixel: 0.01, evidenceStatus: 'measured_from_user_dimensions' }
+  { metersPerPixel: 0.01, evidenceStatus: 'measured' }
 );
 const input = {
   id: 'sample-flat',
@@ -24,7 +24,7 @@ test('builds metric room polygons and deduplicates exact shared walls', () => {
   const shared = property.walls.find((wall) => wall.roomIds.length === 2);
   assert.ok(shared);
   assert.deepEqual(property.rooms[0].boundary.points, [[0, 0], [4, 0], [4, 3], [0, 3]]);
-  assert.equal(property.provenance.status, 'measured_from_user_dimensions');
+  assert.equal(property.provenance.status, 'measured');
 });
 
 test('marks unscaled plans as inferred and warns against treating dimensions as measured', () => {
