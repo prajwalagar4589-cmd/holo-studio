@@ -90,21 +90,23 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
   const lastRoomId = useRef('');
+  const entryRoom = property.rooms?.find((room: any) => room.id === property.entryRoomId) ?? property.rooms?.[0];
+  const entryPoints = entryRoom?.boundary?.points ?? [];
+  const startX = entryPoints.length ? entryPoints.reduce((sum: number, point: number[]) => sum + point[0], 0) / entryPoints.length : 2;
+  const startZ = entryPoints.length ? entryPoints.reduce((sum: number, point: number[]) => sum + point[1], 0) / entryPoints.length : 2;
 
   useEffect(() => {
     if (walkMode) {
-      const entryRoom = property.rooms?.find((room: any) => room.id === property.entryRoomId) ?? property.rooms?.[0];
-      const points = entryRoom?.boundary?.points ?? [];
-      const start = points.length ? [points.reduce((sum: number, point: number[]) => sum + point[0], 0) / points.length, points.reduce((sum: number, point: number[]) => sum + point[1], 0) / points.length] : [2, 2];
-      state.current = { position: start as [number, number], yaw: 0, pitch: 0 };
-      camera.position.set(start[0], 1.62, start[1]);
+      const start: [number, number] = [startX, startZ];
+      state.current = { position: start, yaw: 0, pitch: 0 };
+      camera.position.set(startX, 1.62, startZ);
       camera.rotation.order = 'YXZ';
       camera.rotation.set(0, 0, 0, 'YXZ');
     } else {
       camera.position.set(4.5, 8.5, 11);
       camera.lookAt(4, 0.8, 3.5);
     }
-  }, [walkMode, camera, property]);
+  }, [walkMode, camera, startX, startZ]);
 
   useEffect(() => {
     if (!walkMode) return;
