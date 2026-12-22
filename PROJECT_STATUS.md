@@ -309,3 +309,9 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Status: IMPLEMENTED IN CODE / CI PENDING. Unit tests are added; browser tracing and real-plan validation have not yet been run.
 - This is manual geometric reconstruction, not AI plan recognition or photorealistic property reconstruction. The image stays in browser memory and is not uploaded. Room heights/materials are defaults; furniture, stairs and exterior doors remain future work.
 - See [PROPERTY_PLAN_TRACE_EDITOR.md](docs/PROPERTY_PLAN_TRACE_EDITOR.md).
+
+
+## 23 December 2026 — Property tracing CI verification
+
+- GitHub Actions [run #523](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51153089894) passed on the latest property-tracing code: 104/104 Node tests, TypeScript/Vite production build, scene-schema JSON validation and Python service tests.
+- Status: AUTOMATED CI VERIFIED. Browser tracing interactions, real plan accuracy and first-person walkthrough on a real property remain untested.
