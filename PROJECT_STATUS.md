@@ -82,3 +82,12 @@ Only mark a feature complete after evidence and applicable tests. Keep measured,
 - Added deterministic non-destructive assembly explode/reassemble transform helpers and tests.
 - Updated CI to use npm ci and parse the scene schema JSON. CI was still running at the last check; automated test success is not yet verified.
 - These modules are not yet connected to the React viewport. Treat them as a first isolated domain-core slice requiring review and integration.
+
+
+## CI verification — 22 December 2026
+
+- GitHub Actions Verify run #85 passed for commit bdd236e5c5afed64fac6b9622ec7d2a6bed7d7d6.
+- Passed: npm ci, npm test, npm run build, JSON syntax validation for the scene schema and Python service unit tests.
+- The new scene schema validator tests and assembly explode/reassemble tests were included.
+- A prior CI attempt failed due to using PowerShell redirection on an Ubuntu runner; corrected to Bash redirection and rerun successfully.
+- Later documentation-only changes have a separate run pending; verify that run before treating the current branch head as fully green.
