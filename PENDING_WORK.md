@@ -378,3 +378,12 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Validate dimensions/opening bounds and report unresolved material IDs.
 - [ ] Triangulate polygons and connect descriptors to a dedicated React Three Fiber property viewport.
 - [ ] Add PBR texture assets, lighting/shadow budgets and measured laptop performance tests.
+
+
+### R&D AI workflow increment — safe proposal boundary
+- [x] Define a strict structured proposal envelope and allowlist the first reversible scene edit.
+- [x] Generate a draft preview on a cloned scene; do not mutate the active document.
+- [x] Require an explicit approval call and reject stale previews.
+- [x] Add tests for malicious/unknown fields, unsupported commands, invalid targets and operation limits.
+- [ ] Add provider adapter, user-facing visual diff, explicit accept/reject UI and undo-history integration.
+- [ ] Expand allowlisted operations only with validation and tests for each operation type.
