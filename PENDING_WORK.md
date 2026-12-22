@@ -254,3 +254,12 @@ This work has advanced documentation and design across more than one week's road
 - Added tests/scene-migration.test.mjs for valid conversion, source immutability, invalid input rejection and scene ID validation.
 - This is a migration adapter only; the React viewport still renders the legacy part array and has not yet been migrated to canonical scene state.
 - GitHub Actions run #98 was queued for the new adapter/tests when last checked; do not claim the new tests passed until that run completes.
+
+
+### CI verification and repository hardening — 22 December 2026
+
+- GitHub Actions Verify run #98 completed successfully for commit 3073b4f01d7334544be2893dbff81270a157e8f8. Passed npm ci, npm test (including scene-schema, assembly-explode and legacy migration tests), npm run build, JSON schema syntax check and Python service unit tests.
+- Expanded .gitignore to exclude .env files (while allowing .env.example), local secrets, uploads, user-data and local-data directories, keys/certificates and common local artifacts. This is preventive hygiene, not proof that Git history is free of secrets; a complete secret scan is still required.
+- Corrected RULES_AND_REGULATIONS.md status to say it is a working draft pending founder and Claude review, rather than implying founder approval had already happened.
+- Day 4 and the initial Day 5 code slice now have a passing CI run. Day 1 remains partial, Day 3 remains a proposal, Day 6 is documented but not integrated, and Day 7 still needs instrumentation and founder-device measurements.
+- Day 13 remains an initial threat review only; no dependency audit, secret scan or penetration test has been performed.
