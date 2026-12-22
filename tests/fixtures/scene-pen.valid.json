@@ -2,39 +2,128 @@
   "schemaVersion": "0.1.0",
   "sceneId": "pen-demo-001",
   "name": "Exploded pen prototype",
-  "units": { "length": "m", "angle": "rad" },
-  "coordinateSystem": { "handedness": "right", "up": "Y", "forward": "-Z" },
+  "units": {
+    "length": "m",
+    "angle": "rad"
+  },
+  "coordinateSystem": {
+    "handedness": "right",
+    "up": "Y",
+    "forward": "-Z"
+  },
   "entities": [
     {
       "id": "pen-assembly",
       "kind": "assembly",
       "name": "Pen assembly",
-      "transform": { "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
-      "attributes": { "purpose": "Illustrative prototype" }
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "attributes": {
+        "purpose": "Illustrative prototype"
+      }
     },
     {
       "id": "pen-body",
       "kind": "part",
       "name": "Barrel",
       "parentId": "pen-assembly",
-      "transform": { "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
-      "attributes": { "primitive": "cylinder", "radius": 0.14, "height": 2.8, "colour": "#246b9c" },
-      "attributeEvidence": { "height": { "status": "ai_suggested", "notes": "Illustrative demo dimension; not measured." } }
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "attributes": {
+        "primitive": "cylinder",
+        "radius": 0.14,
+        "height": 2.8,
+        "colour": "#246b9c"
+      },
+      "attributeEvidence": {
+        "height": {
+          "status": "ai_suggested",
+          "notes": "Illustrative demo dimension; not measured."
+        }
+      }
     },
     {
       "id": "pen-refill",
       "kind": "part",
       "name": "Refill",
       "parentId": "pen-assembly",
-      "transform": { "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
-      "attributes": { "primitive": "cylinder", "radius": 0.045, "height": 2.5, "colour": "#dce8ee" }
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "attributes": {
+        "primitive": "cylinder",
+        "radius": 0.045,
+        "height": 2.5,
+        "colour": "#dce8ee"
+      }
     }
   ],
   "relationships": [
-    { "id": "rel-assembly-body", "kind": "contains", "from": "pen-assembly", "to": "pen-body" },
-    { "id": "rel-assembly-refill", "kind": "contains", "from": "pen-assembly", "to": "pen-refill" }
+    {
+      "id": "rel-assembly-body",
+      "kind": "contains",
+      "from": "pen-assembly",
+      "to": "pen-body"
+    },
+    {
+      "id": "rel-assembly-refill",
+      "kind": "contains",
+      "from": "pen-assembly",
+      "to": "pen-refill"
+    }
   ],
   "assets": [],
   "revisions": [],
-  "metadata": { "fixture": true, "warning": "Illustrative geometry only." }
+  "metadata": {
+    "fixture": true,
+    "warning": "Illustrative geometry only."
+  },
+  "materials": []
 }
