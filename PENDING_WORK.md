@@ -330,3 +330,11 @@ GitHub Actions Verify run #161 passed for commit d213ec31529a4f8d702409b229baad2
 - Explode/assemble uses derived transforms only; it does not mutate the canonical source scene. The local deterministic draft service remains the source of legacy part arrays, converted at the import boundary.
 - GitHub Actions run #177 was queued for this UI/state refactor and command tests when last checked. Do not claim this integration passed until the run completes.
 - Remaining: browser manual testing, persistence/save-load, general geometry import, richer geometry/domain validation and real-estate property entity rendering.
+
+
+### Architecture ADR and gesture mapper hardening — 22 December 2026
+
+- Added docs/decisions/ADR-0001-primary-frontend.md. It compares React/Vite primary shell, standalone dashboard primary and dual-app options; recommends React/Vite while preserving claude-build as a reference. Status is PROPOSED and requires founder/Claude approval.
+- Hardened src/gestures.mjs: thresholds must be finite and correctly ordered; tracking loss and invalid landmark coordinates reset pinch state. Added tests for tracking loss, invalid coordinates and invalid thresholds.
+- GitHub Actions run #185 passed for commit 02e5d19ba02e6676fa7996b40005d35b92a9322c, verifying the canonical-scene UI refactor after its TypeScript material-map fix. The gesture/ADR commit is later; run #190 is queued and must be checked before claiming the new gesture tests pass.
+- Day 3 now has a formal proposed ADR but remains awaiting approval. Day 6 has a hardened/tested mapper design but remains without camera inference or UI command integration.
