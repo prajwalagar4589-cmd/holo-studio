@@ -369,3 +369,12 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Add unit tests for traversable doorway, closed door, look bounds, invalid input and diagonal speed.
 - [ ] Integrate into a dedicated rendered property viewport and validate pointer-lock/keyboard behaviour in a browser.
 - [ ] Add capsule/furniture collision, floor transitions and multi-storey navigation after the single-floor loop is rendered and tested.
+
+
+### R-E5 implementation increment — renderer-neutral property scene descriptors
+- [x] Convert room polygons and material references into floor/ceiling descriptors.
+- [x] Split wall solids around openings; represent window glazing and closed doors as semantic panels.
+- [x] Carry furniture dimensions and evidence labels into optional render descriptors.
+- [x] Validate dimensions/opening bounds and report unresolved material IDs.
+- [ ] Triangulate polygons and connect descriptors to a dedicated React Three Fiber property viewport.
+- [ ] Add PBR texture assets, lighting/shadow budgets and measured laptop performance tests.
