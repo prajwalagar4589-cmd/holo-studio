@@ -43,3 +43,12 @@ test('two-hand scale factor is clamped and reset clears active state', () => {
   session.reset();
   assert.equal(session([makeHand(0.3), makeHand(0.7)]).type, 'scale-start');
 });
+
+test('single-hand gestures remain suppressed until both hands release after scaling', () => {
+  const session = createTwoHandScaleSession();
+  session([makeHand(0.2), makeHand(0.8)]);
+  assert.equal(session([makeHand(0.2, false), makeHand(0.8)]).type, 'scale-end');
+  assert.equal(session([makeHand(0.2, false), makeHand(0.8)]).type, 'scale-wait-release');
+  assert.equal(session([makeHand(0.2, false), makeHand(0.8, false)]).type, 'scale-ready');
+  assert.equal(session([makeHand(0.2), null]), null);
+});
