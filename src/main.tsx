@@ -120,6 +120,8 @@ function App() {
     try {
       const asset = await loadLocalAsset(file);
       setImportedAsset(asset);
+      setAssetReferenceMm('');
+      setAssetMaterial('');
       setSelected('');
       setMeasureMode(false);
       clearMeasures();
@@ -178,6 +180,8 @@ function App() {
       setFirstPoint(null);
       setPrototypeCheck(null);
       setImportedAsset(restoredAsset);
+      setAssetReferenceMm(project.asset?.referenceMm ?? '');
+      setAssetMaterial(project.asset?.material ?? '');
       setSelectedImportedNode('');
       setStatus(`Opened ${file.name}. Scene, workspace settings${project.asset ? ' and imported geometry' : ''} restored.`);
     } catch (error) {
