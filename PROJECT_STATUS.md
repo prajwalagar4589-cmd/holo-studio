@@ -342,7 +342,7 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 - Local AI drafting currently emits limited frustum-style parametric parts; it is not a general CAD modeler.
 - Floor-plan reconstruction is manual tracing/calibration, not automatic AI interpretation. Photo/scan reconstruction and photorealistic inference remain unimplemented.
 - Voice output is available through OS speech synthesis; local speech-to-text has not been selected or implemented.
-- Imported meshes are session-only in the new integrated panel; portable package integration into the canonical scene remains open.
+- Imported meshes are session-only during editing, but can be included in a portable .holo.zip package with the canonical scene and SHA-256 verification. Scene-only JSON remains available.
 - No physical camera/button/microphone tests have been performed.
 
 ### Next gate
@@ -352,3 +352,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Portable project packaging is now implemented on the working branch: scene-only JSON remains available, and `.holo.zip` can include the original GLB/glTF/OBJ/STL asset with SHA-256 verification and atomic restore. Automated unit/browser verification is pending.
 
 - Local Ollama drafting now supports a refinement pass: the current supported parametric assembly is validated and sent as context, and the model returns a complete revised proposal for user acceptance or discard. Material and scale metadata are retained through canonical-scene conversion.
+
+- The local AI generator now supports frustum, cylinder, box and sphere primitives plus schema-validated revision context. It remains concept geometry, not CAD-grade output.
