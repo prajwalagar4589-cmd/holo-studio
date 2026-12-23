@@ -492,3 +492,9 @@ Append a new entry using this template:
 - Added `createTwoHandScaleSession`: pinch with both hands, then move apart/together to scale the selected part. Scale is bounded to 0.25–4× relative to gesture start, shown as a preview and committed on release. The session waits for both hands to release before resuming single-hand commands.
 - Added pure gesture tests for start/change/end, scaling direction, clamp, one-hand rejection and release guard. Fixed the existing pinch-drag path to capture the selected entity's initial translation.
 - Real camera ordering, occlusion, threshold, false-positive rate and frame-time still require physical target-laptop validation.
+
+ 
+### Editable floor-plan room outlines update — 24 December 2026
+- Accepted AI room suggestions and manually traced rooms now show selectable room boundaries. Selecting a room reveals draggable vertex handles; pointer movement updates the room polygon in image coordinates and invalidates any previously built property draft.
+- AI proposals are appended to existing manual traces rather than replacing them. Local vision requests are aborted when the floor plan changes or the trace is reset.
+- Browser E2E now checks the room vertex handles and drags one before scale calibration/build. Polygon self-intersection and overlap validation, room delete/rename, and multi-room benchmark quality remain open.
