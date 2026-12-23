@@ -62,3 +62,11 @@ Imported assemblies often contain multiple independent closed solids. Their tria
 - Hidden nodes remain in the BOM and geometry totals; hiding is presentation-only. The currently selected asset material is shown as a user-supplied global material choice, not inferred per component.
 - CSV export quotes fields and prefixes spreadsheet formula-leading text (including whitespace-prefixed formulas) to reduce CSV injection risk.
 - This is a **draft quantity schedule**, not a costing system. It does not group duplicate names, infer material per part, calculate procurement yield, scrap, process cost, supplier pricing or verified mass per row.
+
+
+## Source provenance and embedded-asset integrity
+
+- When Web Crypto is available, the importer computes SHA-256 over the exact original file bytes and displays a short fingerprint in the inspector. The optional full hash is saved in the `.holo.json` asset manifest.
+- On project reopen, the embedded asset is re-imported and its freshly computed hash is compared with the manifest before the active workspace is replaced. A mismatch rejects the project open, preserving the current workspace.
+- Older project files without a source hash remain supported. If Web Crypto is unavailable, import continues with a visible warning and the hash field is omitted.
+- This hash establishes byte-level identity for the embedded source asset; it is not a digital signature, publisher identity, or tamper-proof trust chain for the project document as a whole.
