@@ -37,6 +37,10 @@ test('portable package rejects unsupported assets and tampered archive data', as
 
 test('portable package rejects unexpected archive entries', async () => {
   const bytes = await createPortableScenePackage(scene);
-  const result = await openPortableScenePackage(bytes);
-  assert.deepEqual(result.scene, scene);
+  const entries = readStoredZip(bytes);
+  const tampered = createStoredZip([
+    ...[...entries.entries()].map(([name, data]) => ({ name, data })),
+    { name: 'unexpected.txt', data: new Uint8Array([1, 2, 3]) }
+  ]);
+  await assert.rejects(() => openPortableScenePackage(tampered), /unexpected or missing files/);
 });
