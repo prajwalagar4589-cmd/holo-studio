@@ -1,54 +1,74 @@
-type RecognitionResultLike = { 0: { transcript: string }; isFinal?: boolean };
-type RecognitionEventLike = { resultIndex: number; results: ArrayLike<RecognitionResultLike> };
-type RecognitionLike = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  maxAlternatives: number;
-  onresult: ((event: RecognitionEventLike) => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-};
-type RecognitionConstructor = new () => RecognitionLike;
-type VoiceWindow = Window & {
-  SpeechRecognition?: RecognitionConstructor;
-  webkitSpeechRecognition?: RecognitionConstructor;
-};
+export type MicrophoneMonitor = { stop(): void };
 
-export type DictationSession = { stop(): void; abort(): void };
-
-/** Start one user-initiated dictation session. No always-on microphone or background recording. */
-export function startSpeechDictation(
-  onText: (text: string) => void,
-  onState: (state: 'listening' | 'idle' | 'error', detail?: string) => void
-): DictationSession {
-  if (typeof window === 'undefined') throw new Error('Voice input requires a browser');
-  const host = window as VoiceWindow;
-  const Constructor = host.SpeechRecognition ?? host.webkitSpeechRecognition;
-  if (!Constructor) throw new Error('This browser does not support speech recognition. Type the prompt instead.');
-  const recognition = new Constructor();
-  recognition.lang = navigator.language || 'en-US';
-  recognition.interimResults = true;
-  recognition.continuous = false;
-  recognition.maxAlternatives = 1;
-  recognition.onresult = (event) => {
-    const transcript = Array.from({ length: event.results.length }, (_, index) => event.results[index]?.[0]?.transcript ?? '').join(' ').trim();
-    if (transcript) onText(transcript.slice(0, 1000));
-  };
-  recognition.onerror = (event) => onState('error', event.error || 'Microphone recognition failed');
-  recognition.onend = () => onState('idle');
-  recognition.start();
-  onState('listening');
-  return {
-    stop: () => recognition.stop(),
-    abort: () => recognition.abort()
-  };
+/** Enumerate audio inputs after browser permission has been granted. */
+export async function listAudioInputs(): Promise<MediaDeviceInfo[]> {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  try {
+    return (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'audioinput');
+  } catch {
+    return [];
+  }
 }
 
-/** Speak a short status response using the operating system's current default output device. */
+/**
+ * Open a microphone only after an explicit user action and report a local input
+ * level. No audio is recorded, transcribed, stored or transmitted by this meter.
+ */
+export async function createMicrophoneMonitor(
+  deviceId: string | undefined,
+  onLevel: (level: number) => void
+): Promise<MicrophoneMonitor> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access is unavailable in this browser or context');
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: deviceId ? { deviceId: { exact: deviceId } } : true,
+    video: false
+  });
+  let context: AudioContext | null = null;
+  let frame = 0;
+  let stopped = false;
+  try {
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) throw new Error('Web Audio is unavailable in this browser');
+    context = new AudioContextConstructor();
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    const sample = () => {
+      if (stopped || !context) return;
+      analyser.getByteTimeDomainData(samples);
+      let energy = 0;
+      for (const value of samples) {
+        const normalized = (value - 128) / 128;
+        energy += normalized * normalized;
+      }
+      onLevel(Math.min(1, Math.sqrt(energy / samples.length) * 3));
+      frame = requestAnimationFrame(sample);
+    };
+    await context.resume();
+    sample();
+    return {
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        cancelAnimationFrame(frame);
+        stream.getTracks().forEach(track => track.stop());
+        source.disconnect();
+        analyser.disconnect();
+        void context?.close();
+        context = null;
+        onLevel(0);
+      }
+    };
+  } catch (error) {
+    stream.getTracks().forEach(track => track.stop());
+    if (context) void context.close();
+    throw error;
+  }
+}
+
+/** Speak a short status response through the operating system's default output device. */
 export function speakText(text: string): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
   window.speechSynthesis.cancel();
