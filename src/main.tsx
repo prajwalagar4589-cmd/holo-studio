@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
+import { createHandTracker } from './handTracking';
+import type { HandTracker, Landmark } from './handTracking';
 import { pen } from './scene.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
@@ -17,6 +21,25 @@ type FrameSnapshot = {
   fps: number | null;
   p95FrameTimeMs: number | null;
 };
+
+type GestureStatus = 'off' | 'starting' | 'active' | 'error';
+const clampGesture = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
+
+function pickPartAt(ndc: [number, number], camera: THREE.Camera, scene: THREE.Scene): string | null {
+  const raycaster = new THREE.Raycaster();
+  raycaster.setFromCamera(new THREE.Vector2(ndc[0], ndc[1]), camera);
+  const meshes = scene.children.filter((object) => object.type === 'Mesh' && object.name);
+  return raycaster.intersectObjects(meshes, false)[0]?.object.name ?? null;
+}
+
+function SceneRig({ gestureRef }: { gestureRef: React.MutableRefObject<{ camera: THREE.Camera | null; scene: THREE.Scene | null }> }) {
+  const { camera, scene } = useThree();
+  useEffect(() => {
+    gestureRef.current.camera = camera;
+    gestureRef.current.scene = scene;
+  }, [camera, scene, gestureRef]);
+  return null;
+}
 
 function FrameStats({ onSample }: { onSample: (value: FrameSnapshot) => void }) {
   const meter = useRef(createFrameMetrics({ sampleLimit: 180 }));
@@ -53,7 +76,124 @@ function App() {
   const [selected, setSelected] = useState('');
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
-  const scene = history[history.length - 1];
+  const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
+  const [reticle, setReticle] = useState<[number, number] | null>(null);
+  const [gesturePreview, setGesturePreview] = useState<any | null>(null);
+  const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
+  const gestureStateRef = useRef<{ pinchEntity: string; startNDC: [number, number] | null; startTranslation: [number, number, number] | null }>({ pinchEntity: '', startNDC: null, startTranslation: null });
+  const trackerRef = useRef<HandTracker | null>(null);
+  const smootherRef = useRef(createLandmarkSmoother());
+  const sessionRef = useRef(createGestureSession());
+  const sceneRef = useRef<any>(null);
+  const previewRef = useRef<any>(null);
+
+  const commitGesturePreview = useCallback(() => {
+    if (previewRef.current) setHistory((currentHistory: any[]) => [...currentHistory, previewRef.current]);
+    previewRef.current = null;
+    setGesturePreview(null);
+  }, []);
+
+  const cancelGesturePreview = useCallback(() => {
+    gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+    previewRef.current = null;
+    setGesturePreview(null);
+  }, []);
+
+  const handleGestureLandmarks = useCallback((landmarks: Landmark[] | null) => {
+    const smoothed = landmarks ? smootherRef.current(landmarks) : smootherRef.current(null);
+    const event = sessionRef.current(smoothed) as { type: string; ndc?: [number, number] } | null;
+    if (!event) return;
+    const state = gestureStateRef.current;
+    const pick = (ndc?: [number, number]) => {
+      const { camera, scene } = gestureSceneRef.current;
+      return ndc && camera && scene ? pickPartAt(ndc, camera, scene) : null;
+    };
+    switch (event.type) {
+      case 'point':
+        if (event.ndc) setReticle(event.ndc);
+        break;
+      case 'select-candidate': {
+        const id = pick(event.ndc) ?? '';
+        if (id) { setSelected(id); setStatus(`Selected ${id} by gesture.`); }
+        break;
+      }
+      case 'pinch-start': {
+        const id = pick(event.ndc) ?? '';
+        if (id && event.ndc) {
+          state.pinchEntity = id;
+          state.startNDC = event.ndc;
+          state.startTranslation = null;
+          setSelected(id);
+          setStatus(`Grabbed ${id} - move your hand, then release the pinch to drop.`);
+        }
+        break;
+      }
+      case 'pinch-move': {
+        if (event.ndc) setReticle(event.ndc);
+        if (state.pinchEntity && state.startNDC && state.startTranslation && event.ndc && sceneRef.current) {
+          const dx = clampGesture((event.ndc[0] - state.startNDC[0]) * 3, -3, 3);
+          const dy = clampGesture((event.ndc[1] - state.startNDC[1]) * 3, -3, 3);
+          const next = structuredClone(sceneRef.current);
+          const entity = next.entities.find((candidate: any) => candidate.id === state.pinchEntity);
+          if (entity) {
+            entity.transform.translation = [state.startTranslation[0] + dx, state.startTranslation[1] + dy, state.startTranslation[2]];
+            previewRef.current = next;
+            setGesturePreview(next);
+          }
+        }
+        break;
+      }
+      case 'pinch-end':
+        if (state.pinchEntity) {
+          commitGesturePreview();
+          setStatus(`Dropped ${state.pinchEntity}.`);
+        }
+        state.pinchEntity = '';
+        state.startNDC = null;
+        state.startTranslation = null;
+        break;
+      case 'open-hand':
+        cancelGesturePreview();
+        setExploded((current: boolean) => !current);
+        setStatus('Open hand - toggled exploded view.');
+        break;
+      case 'tracking-lost':
+        cancelGesturePreview();
+        setReticle(null);
+        setStatus('Hand tracking lost - preview cancelled.');
+        break;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commitGesturePreview, cancelGesturePreview]);
+
+  async function toggleGestures() {
+    if (gestureStatus === 'active' || gestureStatus === 'starting') {
+      trackerRef.current?.stop();
+      trackerRef.current = null;
+      cancelGesturePreview();
+      setReticle(null);
+      setGestureStatus('off');
+      setStatus('Camera gestures off. Mouse and keyboard controls remain available.');
+      return;
+    }
+    setGestureStatus('starting');
+    setStatus('Starting hand tracking - camera stays on this device...');
+    try {
+      const tracker = createHandTracker();
+      trackerRef.current = tracker;
+      await tracker.start(handleGestureLandmarks);
+      setGestureStatus('active');
+      setStatus('Hand tracking active. Point to aim, dwell or pinch to select, pinch-drag to move, open hand to toggle explode.');
+    } catch {
+      trackerRef.current = null;
+      setGestureStatus('error');
+      setStatus('Could not start the camera. Check browser permission - mouse and keyboard controls still work.');
+    }
+  }
+
+  useEffect(() => () => { trackerRef.current?.stop(); }, []);
+  const scene = gesturePreview ?? history[history.length - 1];
+  sceneRef.current = scene;
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
   const materialsById = useMemo(() => {
@@ -195,6 +335,7 @@ function App() {
             : `FPS: ${frameStats.fps.toFixed(1)} · P95: ${frameStats.p95FrameTimeMs?.toFixed(1) ?? '—'} ms`}
         </div>
         <Canvas camera={{ position: [3, 2, 6], fov: 42 }} onPointerMissed={() => setSelected('')}>
+          <SceneRig gestureRef={gestureSceneRef} />
           <FrameStats onSample={setFrameStats} />
           <ambientLight intensity={1.5} />
           <directionalLight position={[4, 5, 5]} intensity={2} />
@@ -205,6 +346,7 @@ function App() {
             const material = materialsById.get(part.materialRefs?.[0]);
             return <mesh
               key={part.id}
+              name={part.id}
               position={position as [number, number, number]}
               quaternion={part.transform.rotation as [number, number, number, number]}
               scale={part.transform.scale as [number, number, number]}
@@ -219,6 +361,10 @@ function App() {
             </mesh>;
           })}
         </Canvas>
+        {gestureStatus === 'active' && reticle && (
+          <div className="reticle" aria-hidden="true" style={{ left: `${(reticle[0] + 1) * 50}%`, top: `${(1 - reticle[1]) * 50}%` }} />
+        )}
+        {gesturePreview && <div className="preview-badge">Preview — release pinch to commit, tracking loss cancels</div>}
       </section>
       <aside className="workspace-panel inspector-panel">
         <h2>Inspector</h2>
@@ -244,9 +390,12 @@ function App() {
       <button disabled={!selected} onClick={moveSelected}>Move selected</button>
       <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
+      <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
+        {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
+      </button>
     </nav>
     <p className="scene-status">Canonical scene v{scene.schemaVersion} · {scene.entities.length} entities · schema checks passed</p>
-    <p>Use the controls to inspect the assembly. Camera gestures and AI generation are planned integrations.</p>
+    <p>Point with your index finger to aim, dwell or pinch to select, hold a pinch and move to drag a part. Open hand toggles exploded view. Mouse and keyboard controls always work — no camera required.</p>
     <p role="status">{status}</p>
     </>}
   </main>;
