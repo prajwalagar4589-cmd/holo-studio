@@ -8,6 +8,7 @@ import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing
 import { checkPrototypeConstraints } from './prototypeChecks.mjs';
 import { isClickMovement } from './pointerIntent.mjs';
 import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
+import { loadLocalAsset, type ImportedAsset } from './assetLoader';
 import './style.css';
 
 type V3 = [number, number, number];
@@ -41,6 +42,8 @@ function App() {
   const [prototypeCheck, setPrototypeCheck] = useState<any>(null);
   const pointerStart = useRef<PointerStart | null>(null);
   const projectFileInput = useRef<HTMLInputElement | null>(null);
+  const assetFileInput = useRef<HTMLInputElement | null>(null);
+  const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
   const metrics = part ? partMetrics(part, factor, scale, material) : null;
   const original = part ? partMetrics(part, factor, [1,1,1], part.material ?? 'ABS') : null;
@@ -91,6 +94,22 @@ function App() {
     try { const r=await fetch('/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:'Create a pen'})}); const d=await r.json();
       if(!r.ok||d.schemaVersion!==1) throw new Error('Draft unavailable'); validateParts(d.parts); setHistory([...history,d.parts]); setExtent(sceneExtent(d.parts)); setSelected(''); setVariants([]); clearMeasures(); setStatus('Loaded local template. Calibrate its longest side before measuring.');
     } catch { setStatus('Could not load draft. Start the local scene service first.'); }
+  }
+  async function importAssetFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setStatus(`Validating and loading ${file.name}…`);
+    try {
+      const asset = await loadLocalAsset(file);
+      setImportedAsset(asset);
+      setSelected('');
+      setMeasureMode(false);
+      clearMeasures();
+      setStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? `Import failed: ${error.message}` : 'Import failed.');
+    }
   }
   function saveProject() {
     try {
@@ -146,13 +165,13 @@ function App() {
     <div className="workspace"><section className="work-area">
       <section className="viewport" aria-label="Interactive 3D assembly"><Canvas camera={{position:[3,2,6],fov:42}} onPointerMissed={()=>{if(!measureMode)setSelected('');}}>
         <CameraRig/><ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/><gridHelper args={[12,12,'#234c66','#183346']} position={[0,-3,0]}/>
-        {parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
+        {importedAsset&&<primitive object={importedAsset.root} onPointerDown={(e:any)=>{e.stopPropagation();setStatus(`Selected imported asset ${importedAsset.name}. Use its source-coordinate dimensions in the import inspector.`);}}/>}{parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
           <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/><meshStandardMaterial color={selected===p.id?'#ffce61':p.color} transparent opacity={p.id==='body'?.45:1}/>
         </mesh>)}
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
         {measures.map(m=><group key={m.id}><MeasureLine a={m.a} b={m.b}/><mesh position={m.a}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh><mesh position={m.b}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh></group>)}
       </Canvas><div className="viewport-label">{measureMode?'MEASURE · CLICK TWO POINTS':exploded?'EXPLODED ASSEMBLY':'ASSEMBLED VIEW'} · DRAG TO ORBIT</div></section>
-      <nav className="toolbar"><button onClick={saveProject}>Save project</button><button onClick={()=>projectFileInput.current?.click()}>Open project</button><input ref={projectFileInput} type="file" accept=".json,.holo.json,application/json" onChange={openProjectFile} hidden/><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
+      <nav className="toolbar"><button onClick={()=>assetFileInput.current?.click()}>Import 3D model</button><input ref={assetFileInput} type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl" onChange={importAssetFile} hidden/><button onClick={saveProject}>Save project</button><button onClick={()=>projectFileInput.current?.click()}>Open project</button><input ref={projectFileInput} type="file" accept=".json,.holo.json,application/json" onChange={openProjectFile} hidden/><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
       <div className="status-line" role="status">{status}</div>
     </section>
     <aside className="side-panel">
