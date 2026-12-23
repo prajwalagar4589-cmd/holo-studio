@@ -1,16 +1,67 @@
+import json
 import unittest
-from scene_service import draft
+from unittest.mock import patch
+
+from scene_service import draft, validate_parts
+
+
+VALID_MODEL_JSON = json.dumps({
+    "parts": [
+        {"id": "housing", "size": [2.0, 20.0, 2.0], "position": [0, 0, 0], "color": "#246b9c", "material": "ABS"},
+        {"id": "shaft", "size": [0.8, 15.0, 0.8], "position": [0, -17.5, 0], "color": "#b8c1c8", "material": "Stainless steel"}
+    ],
+    "warnings": ["Illustrative clearances only."]
+})
+
 
 class DraftTests(unittest.TestCase):
-    def test_pen(self):
-        result = draft("Create a pen")
+    @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
+    def test_generic_mechanical_draft_uses_local_ollama(self, ollama):
+        result = draft("Design a small two-part shaft coupling", "gemma3:4b")
         self.assertEqual(result["schemaVersion"], 1)
-        self.assertEqual(len(result["parts"]), 4)
+        self.assertEqual(result["source"], "ollama-local")
+        self.assertEqual(result["model"], "gemma3:4b")
+        self.assertEqual([part["id"] for part in result["parts"]], ["housing", "shaft"])
+        self.assertTrue(any("independently verify" in warning for warning in result["warnings"]))
+        ollama.assert_called_once_with("Design a small two-part shaft coupling", "gemma3:4b")
 
-    def test_reject_unsupported(self):
-        for prompt in [None, "", "house", "x" * 1001]:
+    @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
+    def test_default_model_is_used_when_unspecified(self, ollama):
+        result = draft("Create a bearing spacer")
+        self.assertEqual(result["model"], "llama3.1:latest")
+        ollama.assert_called_once()
+
+    def test_rejects_invalid_prompts_and_model_names(self):
+        for prompt in [None, "", "  ", "x" * 1001]:
             with self.assertRaises(ValueError):
                 draft(prompt)
+        with self.assertRaises(ValueError):
+            draft("Create a bracket", "../remote")
+
+    def test_rejects_invalid_model_geometry(self):
+        invalid = [
+            [{"id": "bad id", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff"}],
+            [{"id": "duplicate", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff"},
+             {"id": "duplicate", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff"}],
+            [{"id": "bad-size", "size": [1, 0, 3], "position": [0, 0, 0], "color": "#ffffff"}],
+            [{"id": "bad-color", "size": [1, 2, 3], "position": [0, 0, 0], "color": "blue"}],
+            [{"id": "bad-material", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff", "material": "Unobtainium"}],
+            [{"id": "bad-field", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff", "script": "run me"}],
+        ]
+        for parts in invalid:
+            with self.assertRaises(ValueError):
+                validate_parts(parts)
+
+    @patch("scene_service.call_ollama", return_value="not json")
+    def test_rejects_non_json_model_output(self, _ollama):
+        with self.assertRaises(RuntimeError):
+            draft("Create a mounting bracket")
+
+    @patch("scene_service.call_ollama", side_effect=RuntimeError("Ollama unavailable"))
+    def test_surfaces_local_model_unavailable(self, _ollama):
+        with self.assertRaisesRegex(RuntimeError, "Ollama unavailable"):
+            draft("Create a mounting bracket")
+
 
 if __name__ == "__main__":
     unittest.main()
