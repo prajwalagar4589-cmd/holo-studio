@@ -33,7 +33,7 @@ export function importedBomTotals(rows) {
 
 function csvCell(value) {
   const raw = String(value ?? '');
-  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? `'${raw}` : raw;
+  const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
