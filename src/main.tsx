@@ -21,7 +21,17 @@ function MeasureLine({ a, b }: { a: V3; b: V3 }) {
   useEffect(() => () => { line.geometry.dispose(); if (Array.isArray(line.material)) line.material.forEach(m => m.dispose()); else line.material.dispose(); }, [line]);
   return <primitive object={line} />;
 }
-function fileFromDataUrl(name: string, dataUrl: string): File {\n  const comma = dataUrl.indexOf(',');\n  if (comma < 0) throw new Error('Saved asset data is malformed');\n  const mime = dataUrl.slice(5, dataUrl.indexOf(';')) || 'application/octet-stream';\n  const binary = atob(dataUrl.slice(comma + 1));\n  const bytes = new Uint8Array(binary.length);\n  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);\n  return new File([bytes], name, { type: mime });\n}\n\nfunction CameraRig() {
+function fileFromDataUrl(name: string, dataUrl: string): File {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) throw new Error('Saved asset data is malformed');
+  const mime = dataUrl.slice(5, dataUrl.indexOf(';')) || 'application/octet-stream';
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], name, { type: mime });
+}
+
+function CameraRig() {
   const { camera, gl } = useThree();
   const controls = useMemo(() => new OrbitControls(camera, gl.domElement), [camera, gl]);
   useEffect(() => { controls.enableDamping = true; controls.dampingFactor = .08; return () => controls.dispose(); }, [controls]);
@@ -126,7 +136,9 @@ function App() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(importedAsset && !importedAsset.projectDataUrl\n        ? 'Project exported, but this imported asset exceeds the 6 MB embedding limit and was not included. Export a smaller model to preserve it.'\n        : 'Project file exported with the imported asset embedded. Keep the .holo.json file to reopen this workspace later.');
+      setStatus(importedAsset && !importedAsset.projectDataUrl
+        ? 'Project exported, but this imported asset exceeds the 6 MB embedding limit and was not included. Export a smaller model to preserve it.'
+        : 'Project file exported with the imported asset embedded. Keep the .holo.json file to reopen this workspace later.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save project.');
     }
