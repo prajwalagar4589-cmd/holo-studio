@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { preflightAsset } from './assetImport.mjs';
+import { analyzeTriangleMesh } from './meshAnalysis.mjs';
 
 export type ImportedAsset = {
   name: string;
@@ -19,12 +20,37 @@ export type ImportedAsset = {
   fitScale: number;
   warnings: string[];
   projectDataUrl?: string;
+  geometryAnalysis: ReturnType<typeof analyzeTriangleMesh>;
 };
 
 function parseGltf(data: ArrayBuffer): Promise<Object3D> {
   return new Promise((resolve, reject) => {
     new GLTFLoader().parse(data, '', result => resolve(result.scene), error => reject(error));
   });
+}
+
+function collectTriangleBuffers(root: Object3D) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse(object => {
+    if (!(object instanceof Mesh)) return;
+    const geometry = object.geometry;
+    const attribute = geometry.getAttribute('position');
+    if (!attribute) return;
+    const offset = positions.length / 3;
+    const point = new Vector3();
+    for (let i = 0; i < attribute.count; i++) {
+      point.fromBufferAttribute(attribute, i).applyMatrix4(object.matrixWorld);
+      positions.push(point.x, point.y, point.z);
+    }
+    if (geometry.index) {
+      for (let i = 0; i < geometry.index.count; i++) indices.push(offset + geometry.index.getX(i));
+    } else {
+      for (let i = 0; i < attribute.count; i++) indices.push(offset + i);
+    }
+  });
+  return { positions, indices };
 }
 
 function collectStats(root: Object3D) {
@@ -83,6 +109,9 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   if (!stats.meshCount || !stats.triangleCount) throw new Error('No triangle mesh geometry was found');
   if (stats.nodeCount > 20000 || stats.vertexCount > 5000000 || stats.triangleCount > 2000000) throw new Error('Asset exceeds safe scene complexity limits (20,000 nodes, 5 million vertices, 2 million triangles)');
 
+  const buffers = collectTriangleBuffers(root);
+  const geometryAnalysis = analyzeTriangleMesh(buffers, { mmPerUnit: 1 });
+
   // Fit to the viewport without pretending that source units are millimetres.
   const fitScale = 3.2 / Math.max(...dimensions);
   root.position.sub(center);
@@ -112,6 +141,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     sourceUnits: 'unspecified',
     fitScale,
     warnings,
-    projectDataUrl
+    projectDataUrl,
+    geometryAnalysis
   };
 }
