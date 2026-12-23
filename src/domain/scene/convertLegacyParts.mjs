@@ -38,7 +38,8 @@ export function convertLegacyPartsToScene(parts, sceneId = 'legacy-pen-scene') {
       },
       materialRefs: [materialId],
       attributes: {
-        primitive: 'cylinder',
+        primitive: part.shape ?? 'frustum',
+        shape: part.shape ?? 'frustum',
         legacySize: [...part.size],
         sourcePartId: part.id,
         material: part.material ?? 'ABS'
