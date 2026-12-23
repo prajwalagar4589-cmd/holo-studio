@@ -3,6 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+import scene_service
 from scene_service import OLLAMA_GENERATE_URL, call_ollama, draft, validate_parts
 
 
@@ -158,7 +159,7 @@ class RevisionDraftTests(unittest.TestCase):
         self.assertIn("Add a spring", body["prompt"])
 
 class LocalVisionPropertyTests(unittest.TestCase):
-    PNG_BYTES = b"\\x89PNG\\r\\n\\x1a\\n" + b"mock-image-payload"
+    PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"mock-image-payload"
     VALID_ROOMS = {
         "rooms": [
             {"id": "living_room", "name": "Living room", "polygon": [[0.1, 0.1], [0.8, 0.1], [0.8, 0.7], [0.1, 0.7]]}
