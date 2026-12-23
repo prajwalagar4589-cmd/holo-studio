@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pen, applyEdit } from '../src/scene.mjs';
+import { createProjectDocument, parseProjectDocument, serializeProjectDocument } from '../src/projectStore.mjs';
+
+const workspace = {
+  selected: 'body',
+  exploded: true,
+  refMm: 140,
+  variants: [{ id: 1, name: 'Lightweight', part: 'body', scale: [1, 0.9, 1], material: 'ABS', dims: [39.2, 252, 39.2], mass: 4.2 }],
+  measures: [{ id: 1, a: [0, 0, 0], b: [0, 1, 0], mm: 50 }],
+  buildEnvelope: { x: '220', y: '220', z: '250' }
+};
+
+test('project round-trip preserves scene and workspace state', () => {
+  const source = createProjectDocument({ parts: pen, workspace });
+  const loaded = parseProjectDocument(serializeProjectDocument({ parts: pen, workspace }));
+  assert.deepEqual(loaded.scene, source.scene);
+  assert.deepEqual(loaded.workspace, source.workspace);
+  assert.equal(loaded.format, 'holo-studio-project');
+  assert.equal(loaded.schemaVersion, 1);
+});
+
+test('project preserves edited scene revisions', () => {
+  const changed = applyEdit(pen, { type: 'move', id: 'body', position: [1, 2, 3] });
+  const loaded = parseProjectDocument(createProjectDocument({ parts: changed, workspace: { ...workspace, selected: 'body' } }));
+  assert.deepEqual(loaded.scene.parts, changed);
+});
+
+test('rejects unknown format and schema versions', () => {
+  const doc = createProjectDocument({ parts: pen, workspace });
+  assert.throws(() => parseProjectDocument({ ...doc, format: 'other' }), /Unsupported/);
+  assert.throws(() => parseProjectDocument({ ...doc, schemaVersion: 99 }), /Unsupported/);
+});
+
+test('rejects malformed JSON and oversized input', () => {
+  assert.throws(() => parseProjectDocument('{'), /valid JSON/);
+  assert.throws(() => parseProjectDocument('x'.repeat(10_000_001)), /10 MB/);
+});
+
+test('rejects duplicate part IDs, invalid calibration and dangling selection', () => {
+  const doc = createProjectDocument({ parts: pen, workspace });
+  assert.throws(() => parseProjectDocument({ ...doc, scene: { parts: [pen[0], pen[0]] } }), /duplicate ID/);
+  assert.throws(() => parseProjectDocument({ ...doc, workspace: { ...workspace, refMm: 0 } }), /Calibration/);
+  assert.throws(() => parseProjectDocument({ ...doc, workspace: { ...workspace, selected: 'missing' } }), /does not exist/);
+});
+
+test('rejects unsafe variant and measurement references', () => {
+  const doc = createProjectDocument({ parts: pen, workspace });
+  assert.throws(() => parseProjectDocument({ ...doc, workspace: { ...workspace, variants: [{ ...workspace.variants[0], part: 'missing' }] } }), /unknown part/);
+  assert.throws(() => parseProjectDocument({ ...doc, workspace: { ...workspace, measures: [{ ...workspace.measures[0], mm: -1 }] } }), /measurement length/);
+});
+
+test('rejects invalid build envelope values', () => {
+  assert.throws(() => createProjectDocument({ parts: pen, workspace: { ...workspace, buildEnvelope: { x: '-1', y: '', z: '' } } }), /build envelope X/);
+});
