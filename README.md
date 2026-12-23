@@ -134,3 +134,11 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **Project persistence PR publication (23 December 2026):** [PR #11](https://github.com/prajwalagar4589-cmd/holo-studio/pull/11) is open on `codex/project-save-load`, stacked after PR #6. CI is pending; no merge has occurred.
+
+
+### 2026-12-23 — ChatGPT — Local asset import safety boundary
+
+- Added a conservative preflight module for local GLB, glTF, OBJ and STL file candidates. It applies a 50 MB limit, checks local filenames and MIME declarations, validates GLB v2 header/version/declared length, requires glTF 2.0 JSON and blocks external glTF resource URLs, and checks basic OBJ/STL signatures.
+- This is deliberately **not** advertised as working model import. Geometry parsing, viewport integration, hierarchy and transform preservation, unit handling, source hashing and topology validation remain to be implemented and tested.
+- Added focused Node tests and [the preflight contract](docs/ASSET_IMPORT_PREFLIGHT.md). GitHub Actions run #584 is currently in progress; no passing result is claimed yet.
+- [PR #12](https://github.com/prajwalagar4589-cmd/holo-studio/pull/12) is stacked on PR #11. No branch has been merged.

@@ -192,3 +192,17 @@ Append a new entry using this template:
 - **Status:** CI failure diagnosed and fix pushed; verification pending.
 - **Limitations or risks:** npm audit reported 2 existing dependency vulnerabilities (one moderate, one critical); no dependency upgrades were attempted in this feature patch.
 - **Next action requested:** Confirm the new CI run passes npm test, npm run build and Python tests. If it does, add browser-level save/open tests before product readiness claims.
+
+
+## 2026-12-23 — ChatGPT — Local asset import preflight boundary
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Establish a conservative local-file validation boundary before connecting GLB/glTF, OBJ and STL geometry loaders.
+- **Branch:** `codex/asset-import-preflight`, based on `codex/project-save-load` (PR #11 stack).
+- **Commit / PR:** Implementation and PR publication pending in this entry's creation sequence.
+- **Files changed:** `src/assetImport.mjs`, `tests/assetImport.test.mjs`, `docs/ASSET_IMPORT_PREFLIGHT.md`; append-only handoff update.
+- **Behaviour:** Enforces a 50 MB cap, simple local filenames, allowlisted extensions and MIME consistency; checks GLB v2 magic/version/declared length; requires glTF 2.0 JSON and blocks external buffer/image URLs; checks basic OBJ/STL signatures. Returns provenance plus explicit unknown-units/not-yet-parsed markers.
+- **Tests run and results:** Nine Node tests authored for acceptance/rejection paths. They have not been executed in this remote GitHub editing environment; CI is required before claiming a pass.
+- **Status:** Partial foundation. This is preflight only, not a geometry importer and not yet connected to the UI.
+- **Limitations or risks:** No geometry parsing, hash calculation, hierarchy/transform preservation, units inference, topology validation or browser file-picker testing. Binary STL content validation remains the responsibility of the eventual parser. External glTF resources are intentionally blocked.
+- **Next action requested:** Review the preflight boundary, run full CI, then implement local GLB first with bounded node/triangle counts, source hash, explicit units/axis conversion, hierarchy preservation and mesh-analysis integration. Add real licensed fixture round-trip tests before claiming import support.
