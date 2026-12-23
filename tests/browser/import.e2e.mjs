@@ -131,7 +131,7 @@ try {
   assert.equal(sceneDocument.format, 'holo-studio-scene');
   assert.equal(sceneDocument.version, 1);
   assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
-  await page.locator('.project-panel input[type="file"]').setInputFiles(scenePath);
+  await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
   await page.getByText(/Opened AI concept:/).waitFor();
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
