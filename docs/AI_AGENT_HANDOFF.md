@@ -404,3 +404,11 @@ Append a new entry using this template:
 - Run #863 passed all checks: 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium browser E2E.
 - Browser generated an OBJ larger than 6 MB, imported it, exported `.holo.zip`, read the archive with the project parser, verified `project.holo.json`, `assets/source.obj`, exact binary byte length and SHA-256 manifest, then reopened the package in Holo Studio and verified the asset was restored.
 - Tightened the ZIP reader further to require the exact Holo Studio STORE profile: UTF-8 flag, version 20, no extra/comment fields, no archive comment, no compression, one disk, CRC match and contiguous local records. Run #? will verify this stricter reader; do not claim the new stricter revision passes until its CI is green.
+
+
+### Portable package corruption/atomicity E2E — verified
+
+- Run #872 passed 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E on the strict STORE-only ZIP parser revision.
+- Browser workflow exported a >6 MB OBJ package, inspected the manifest and sidecar, reopened it, then flipped a byte in the sidecar without updating CRC. The app rejected the package with a checksum error and kept the active large OBJ loaded.
+- This validates ZIP CRC failure handling and project-open atomicity at the browser boundary. It does not replace broader fuzzing of the custom ZIP parser.
+- Follow-up memory optimization: `createStoredZip` now writes the final archive into one pre-sized buffer rather than concatenating intermediate local records, and `readStoredZip` returns sidecar subarray views instead of copying each payload. Run #874 is validating this optimization.
