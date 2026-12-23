@@ -67,14 +67,14 @@ function validateWorkspace(workspace, parts) {
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
   validateParts(parts);
-  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl))) throw new Error('Invalid or oversized embedded asset');
+  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl) || (asset.referenceMm !== undefined && (typeof asset.referenceMm !== 'string' || asset.referenceMm.length > 24 || (asset.referenceMm.trim() && (!Number.isFinite(Number(asset.referenceMm)) || Number(asset.referenceMm) <= 0 || Number(asset.referenceMm) > 5000)))) || (asset.material !== undefined && (typeof asset.material !== 'string' || (asset.material && !Object.hasOwn(MATERIALS, asset.material))))) throw new Error('Invalid or oversized embedded asset');
   return {
     format: FORMAT,
     schemaVersion: VERSION,
     savedAt: new Date().toISOString(),
     scene: { parts: structuredClone(parts) },
     workspace: validateWorkspace(workspace, parts),
-    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl } : null
+    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl, referenceMm: asset.referenceMm ?? '', material: asset.material ?? '' } : null
   };
 }
 
@@ -91,7 +91,7 @@ export function parseProjectDocument(input) {
   validateParts(document.scene.parts);
   const workspace = validateWorkspace(document.workspace, document.scene.parts);
   const asset = document.asset ?? null;
-  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl))) throw new Error('Invalid or oversized embedded asset');
+  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl) || (asset.referenceMm !== undefined && (typeof asset.referenceMm !== 'string' || asset.referenceMm.length > 24 || (asset.referenceMm.trim() && (!Number.isFinite(Number(asset.referenceMm)) || Number(asset.referenceMm) <= 0 || Number(asset.referenceMm) > 5000)))) || (asset.material !== undefined && (typeof asset.material !== 'string' || (asset.material && !Object.hasOwn(MATERIALS, asset.material))))) throw new Error('Invalid or oversized embedded asset');
   return {
     format: FORMAT,
     schemaVersion: VERSION,
