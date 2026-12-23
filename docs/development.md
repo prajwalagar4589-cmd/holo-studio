@@ -64,3 +64,8 @@ Audio controls let the user select and locally meter a microphone input; the met
 The Real-estate Studio supports local evidence preflight, manual floor-plan scale calibration and room/opening tracing, and a full-colour geometric first-person walkthrough. It is not an automatic AI reconstruction pipeline. Photo/scan reconstruction, automatic OCR/segmentation, property gestures, and photorealistic inference remain future work.
 
 The local AI drafting service requires Ollama at `127.0.0.1:11434` and the Python service at `127.0.0.1:8000`. It is local-only and produces limited frustum/cylinder/box/sphere concept geometry with preview/accept/discard and revision context; it does not certify dimensions, fit, strength or manufacturability. Imported assets can be saved in portable .holo.zip packages with SHA-256 verification; scene-only JSON does not embed them.
+
+ 
+### Experimental local floor-plan vision
+
+In the floor-plan trace editor, the user may explicitly request room-outline suggestions from the local `gemma3:4b` vision model. The image is sent only to the loopback Ollama service, with a 6 MB image limit and PNG/JPEG/WebP signature checks. The service returns normalized room polygons; the editor displays them as amber overlays and requires the user to add or discard them. Calibration, wall verification and door/window spans remain manual. This is a room-outline proposal only, not automatic full 3D/photo/scan reconstruction.
