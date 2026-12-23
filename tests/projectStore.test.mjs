@@ -77,3 +77,15 @@ test('rejects invalid imported asset calibration and material', () => {
   assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, referenceMm: '-1' } }), /embedded asset/);
   assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, material: 'Unobtainium' } }), /embedded asset/);
 });
+
+test('refuses to save a project larger than the parser reopen limit', () => {
+  const measures = Array.from({ length: 10000 }, (_, index) => ({
+    ...workspace.measures[0],
+    id: index + 1,
+    note: 'x'.repeat(1100)
+  }));
+  assert.throws(
+    () => serializeProjectDocument({ parts: pen, workspace: { ...workspace, measures } }),
+    /exceeds the 10 MB reopen limit/
+  );
+});
