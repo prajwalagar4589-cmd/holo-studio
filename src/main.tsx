@@ -330,7 +330,7 @@ function App() {
       const prefix = `ai${Date.now()}`;
       const additions = draftedParts.map((draft, index) => ({
         ...draft,
-        id: `${prefix}-${index + 1}`,
+        id: `${prefix}-${draft.id}`,
         position: [draft.position[0] + offset, draft.position[1], draft.position[2]]
       }));
       const nextParts = validateParts([...parts, ...additions]);
