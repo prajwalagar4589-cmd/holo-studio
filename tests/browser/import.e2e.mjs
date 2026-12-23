@@ -1,0 +1,276 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+import { readStoredZip } from '../../src/projectPackage.mjs';
+
+const root = process.cwd();
+const temp = await mkdtemp(join(tmpdir(), 'holo-studio-workspace-e2e-'));
+const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], {
+  cwd: root,
+  stdio: 'ignore',
+  env: { ...process.env, CI: '1' }
+});
+let browser;
+
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBytes = Buffer.from(type, 'ascii');
+  const payload = Buffer.concat([typeBytes, data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(payload), 0);
+  return Buffer.concat([length, payload, checksum]);
+}
+
+function makePng(width = 64, height = 64) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const scanlines = Buffer.alloc(height * (1 + width * 3), 255);
+  for (let row = 0; row < height; row++) scanlines[row * (1 + width * 3)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(scanlines)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+function makeGlb() {
+  const json = {
+    asset: { version: '2.0', generator: 'Holo Studio integrated workspace E2E' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'FixturePart', mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: 42 }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+      { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' }
+    ]
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const jsonPadding = (4 - jsonBytes.length % 4) % 4;
+  const jsonChunk = Buffer.concat([jsonBytes, Buffer.alloc(jsonPadding, 0x20)]);
+  const binary = Buffer.alloc(44);
+  [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, index) => binary.writeFloatLE(value, index * 4));
+  [0, 1, 2].forEach((value, index) => binary.writeUInt16LE(value, 36 + index * 2));
+  const total = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(total, 8);
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonChunk.length, 0);
+  jsonHeader.writeUInt32LE(0x4e4f534a, 4);
+  const binHeader = Buffer.alloc(8);
+  binHeader.writeUInt32LE(binary.length, 0);
+  binHeader.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binary]);
+}
+
+async function waitForServer(url) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+    } catch {}
+    await delay(250);
+  }
+  throw new Error('Vite development server did not become ready');
+}
+
+try {
+  const fixturePath = join(temp, 'fixture.glb');
+  const scenePath = join(temp, 'roundtrip.holo-scene.json');
+  const bomPath = join(temp, 'fixture-bom.csv');
+  const floorPlanPath = join(temp, 'floor-plan.png');
+  await writeFile(fixturePath, makeGlb());
+  await writeFile(floorPlanPath, makePng());
+
+  await waitForServer('http://127.0.0.1:5173');
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
+  });
+  const page = await browser.newPage({ acceptDownloads: true });
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  let lastDraftPayload = null;
+  await page.route('**/api/draft', async route => {
+    lastDraftPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schemaVersion: 1,
+        source: 'ollama-local',
+        model: 'gemma3:4b',
+        parts: [
+          { id: 'housing', size: [2, 12, 2], position: [0, 0, 0], color: '#246b9c', material: 'ABS' },
+          { id: 'shaft', size: [0.8, 10, 0.8], position: [0, -11, 0], color: '#b8c1c8', material: 'Stainless steel' }
+        ],
+        warnings: [lastDraftPayload?.base_parts ? 'Mocked local revision response.' : 'Mocked local adapter response for UI contract testing.']
+      })
+    });
+  });
+
+  let propertyVisionPayload = null;
+  await page.route('**/api/property/draft', async route => {
+    propertyVisionPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schemaVersion: 1,
+        source: 'ollama-local-vision',
+        model: 'gemma3:4b',
+        rooms: [{ id: 'living_room', name: 'Living room', polygon: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]] }],
+        warnings: ['Mocked local vision result for UI contract testing.']
+      })
+    });
+  });
+
+  await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
+  assert.match(await page.locator('.activation-panel').innerText(), /SYSTEM STANDBY/);
+  assert.match(await page.locator('.activation-panel').innerText(), /Ctrl \+ Alt \+ Shift \+ H twice/);
+
+  // Local AI must produce a reviewable draft; accepting it creates a committed scene.
+  await page.locator('textarea[aria-label="Design prompt"]').fill('Design a two-part shaft coupling');
+  await page.locator('select[aria-label="Local AI model"]').selectOption('gemma3:4b');
+  await page.getByRole('button', { name: 'Generate concept' }).click();
+  await page.locator('.ai-preview').waitFor({ state: 'visible' });
+  assert.match(await page.locator('.ai-preview').innerText(), /2 parts/);
+  assert.match(await page.locator('.ai-preview').innerText(), /Concept geometry only/);
+  await page.getByRole('button', { name: 'Accept draft' }).click();
+  await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
+
+  // Refinement sends the current validated parts as context and remains discardable.
+  await page.locator('input[aria-label="Refine current assembly"]').check();
+  await page.locator('textarea[aria-label="Design prompt"]').fill('Add a spring between the housing and shaft');
+  await page.getByRole('button', { name: 'Generate revision' }).click();
+  await page.locator('.ai-preview').waitFor({ state: 'visible' });
+  assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
+  assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
+  await page.getByRole('button', { name: 'Discard draft' }).click();
+  await page.getByText(/AI concept discarded/).waitFor();
+
+  // Canonical scene save/open is a validated round trip.
+  const sceneDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export scene' }).click();
+  const sceneDownload = await sceneDownloadPromise;
+  await sceneDownload.saveAs(scenePath);
+  const sceneDocument = JSON.parse(await readFile(scenePath, 'utf8'));
+  assert.equal(sceneDocument.format, 'holo-studio-scene');
+  assert.equal(sceneDocument.version, 1);
+  assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
+  await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
+  await page.getByText(/Opened AI concept:/).waitFor();
+
+  // Import a self-contained GLB locally and export its draft mesh BOM.
+  await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
+  await page.getByText(/Loaded fixture\.glb: 1 meshes, 1 triangles/).waitFor();
+  const assetPanel = page.locator('.asset-panel');
+  assert.match(await assetPanel.innerText(), /fixture\.glb/);
+  assert.match(await assetPanel.innerText(), /Source units remain unspecified/);
+  const bomDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export draft BOM (CSV)' }).click();
+  const bomDownload = await bomDownloadPromise;
+  await bomDownload.saveAs(bomPath);
+  const bomCsv = await readFile(bomPath, 'utf8');
+  assert.match(bomCsv, /FixturePart/);
+  assert.match(bomCsv, /Triangles/);
+
+  // Portable package includes the canonical scene and original imported mesh bytes.
+  const portableDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save portable project' }).click();
+  const portableDownload = await portableDownloadPromise;
+  const portablePath = join(temp, 'roundtrip.holo.zip');
+  await portableDownload.saveAs(portablePath);
+  const portableEntries = readStoredZip(new Uint8Array(await readFile(portablePath)));
+  assert.equal(portableEntries.has('manifest.json'), true);
+  assert.equal(portableEntries.has('scene.holo-scene.json'), true);
+  assert.equal(portableEntries.has('assets/source.glb'), true);
+  const portableManifest = JSON.parse(new TextDecoder().decode(portableEntries.get('manifest.json')));
+  assert.equal(portableManifest.asset.name, 'fixture.glb');
+  assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
+
+  await page.getByRole('button', { name: 'Remove model' }).click();
+  assert.match(await assetPanel.innerText(), /No external asset loaded/);
+  await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
+  await page.getByText(/Opened roundtrip\.holo\.zip; scene and fixture\.glb asset verified/).waitFor();
+  assert.match(await assetPanel.innerText(), /fixture\.glb/);
+  await page.getByRole('button', { name: 'Remove model' }).click();
+
+  // The property workspace remains available as a separate, honest prototype.
+  await page.getByRole('tab', { name: 'Real-estate studio' }).click();
+  await page.locator('.property-hud').waitFor();
+  assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/);
+
+  // Explicitly selected floor-plan image is sent to the local vision adapter for room suggestions.
+  await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles(floorPlanPath);
+  await page.getByRole('button', { name: /Suggest rooms with local AI/ }).click();
+  await page.getByText(/Local Gemma 3 suggested 1 room outline/).waitFor();
+  assert.equal(propertyVisionPayload.image_type, 'image/png');
+  assert.equal(propertyVisionPayload.image_name, 'floor-plan.png');
+  assert.ok(propertyVisionPayload.image_base64.length > 0);
+  await page.getByRole('button', { name: 'Add room suggestions' }).click();
+  await page.locator('.plan-trace-room-list').getByText(/Living room/).waitFor();
+  const vertexHandles = page.locator('.room-vertex-handle');
+  assert.equal(await vertexHandles.count(), 4, 'Accepted room outline should expose four editable vertices');
+  const vertexBox = await vertexHandles.first().boundingBox();
+  await page.mouse.move(vertexBox.x + vertexBox.width / 2, vertexBox.y + vertexBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(vertexBox.x + vertexBox.width / 2 + 12, vertexBox.y + vertexBox.height / 2 + 8);
+  await page.mouse.up();
+  assert.equal(await vertexHandles.count(), 4, 'Dragging a vertex should preserve the editable polygon');
+
+  // Calibrate from a user-known dimension, then build the geometric property draft.
+  await page.getByRole('button', { name: /1 · Calibrate/ }).click();
+  const planSvg = page.locator('.plan-trace-stage');
+  const planBox = await planSvg.boundingBox();
+  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
+  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
+  await page.getByRole('button', { name: 'Add scale measurement' }).click();
+  await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
+  await page.getByRole('button', { name: 'Build 3D property draft' }).click();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+
+  // A supplied 3D scan can be previewed with orbit controls, then closed to return to the property draft.
+  await page.locator('.evidence-panel input[type="file"]').nth(4).setInputFiles(fixturePath);
+  await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/).waitFor();
+  await page.getByRole('button', { name: 'Close scan preview' }).click();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+
+  await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
+  await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
+  await page.getByRole('button', { name: 'Exit walkthrough' }).click();
+
+  assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
+  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import/BOM export and property walkthrough toggle.\n');
+} finally {
+  if (browser) await browser.close();
+  server.kill('SIGTERM');
+  await rm(temp, { recursive: true, force: true });
+}

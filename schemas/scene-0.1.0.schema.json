@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://holostudio.local/schemas/scene-0.1.0.schema.json",
+  "title": "Holo Studio Scene",
+  "description": "Draft renderer-independent scene document. Geometry-specific constraints require additional domain validators.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sceneId", "name", "units", "coordinateSystem", "entities", "relationships", "assets", "materials"],
+  "properties": {
+    "schemaVersion": { "const": "0.1.0" },
+    "sceneId": { "$ref": "#/$defs/id" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length", "angle"],
+      "properties": {
+        "length": { "enum": ["m", "mm", "cm", "in", "ft"] },
+        "angle": { "enum": ["rad", "deg"] }
+      }
+    },
+    "coordinateSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handedness", "up", "forward"],
+      "properties": {
+        "handedness": { "enum": ["right", "left"] },
+        "up": { "enum": ["X", "Y", "Z"] },
+        "forward": { "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"] }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": { "$ref": "#/$defs/entity" }
+    },
+    "relationships": {
+      "type": "array",
+      "maxItems": 200000,
+      "items": { "$ref": "#/$defs/relationship" }
+    },
+    "assets": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": { "$ref": "#/$defs/asset" }
+    },
+    "materials": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": { "$ref": "#/$defs/material" }
+    },
+    "revisions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/revision" }
+    },
+    "metadata": { "type": "object" }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "vec3": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["translation", "rotation", "scale"],
+      "properties": {
+        "translation": { "$ref": "#/$defs/vec3" },
+        "rotation": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Quaternion [x,y,z,w]; runtime validator must reject near-zero norm and normalize within tolerance."
+        },
+        "scale": { "$ref": "#/$defs/vec3" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["measured", "observed", "inferred", "ai_suggested", "unknown"] },
+        "sourceRefs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "method": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name", "transform", "attributes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": ["assembly", "part", "fastener", "joint", "annotation", "reference", "property", "level", "room", "wall", "opening", "door", "window", "floor_surface", "ceiling_surface", "stair", "ramp", "fixture", "furniture", "light", "camera_waypoint"]
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "parentId": { "$ref": "#/$defs/id" },
+        "transform": { "$ref": "#/$defs/transform" },
+        "geometryRef": { "$ref": "#/$defs/id" },
+        "collisionGeometryRef": { "$ref": "#/$defs/id" },
+        "materialRefs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "attributes": { "type": "object" },
+        "attributeEvidence": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/evidence" }
+        },
+        "visible": { "type": "boolean", "default": true },
+        "metadata": { "type": "object" }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["contains", "mates_with", "references", "adjacent_to", "connects_to", "hosted_by"] },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "attributes": { "type": "object" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "uri", "mediaType"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["geometry", "texture", "source_image", "source_document", "scan", "video", "other"] },
+        "uri": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "mediaType": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "licence": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 2048 },
+        "metadata": { "type": "object" }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "baseColor", "roughness", "metalness"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "baseColor": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+        "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "metalness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "textureRefs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "createdAt", "operation"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "operation": { "type": "string", "maxLength": 200 },
+        "parentRevisionId": { "$ref": "#/$defs/id" },
+        "author": { "type": "string", "maxLength": 200 },
+        "proposalId": { "$ref": "#/$defs/id" },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}

@@ -1,35 +1,36 @@
 export const pen = [
   { id: 'body', size: [0.28, 2.8, 0.28], position: [0, 0, 0], color: '#246b9c' },
   { id: 'refill', size: [0.09, 2.5, 0.09], position: [0, 0, 0], color: '#dce8ee' },
-  { id: 'spring', size: [0.16, 0.35, 0.16], position: [0, -1.2, 0], color: '#e4b85a' },
-  { id: 'tip', size: [0.18, 0.4, 0.18], position: [0, -1.6, 0], color: '#aab9c4' }
+  { id: 'spring', size: [0.16, 0.35, 0.16], position: [0, -1.2, 0], color: '#e4b85a', material: 'Stainless steel' },
+  { id: 'tip', size: [0.18, 0.4, 0.18], position: [0, -1.6, 0], color: '#aab9c4', material: 'Brass' }
 ];
 
 export function validateParts(parts) {
-  if (!Array.isArray(parts) || parts.length === 0 || parts.length > 1000) throw new Error('Invalid parts');
+  if (!Array.isArray(parts) || !parts.length || parts.length > 1000) throw new Error('Invalid parts');
   const ids = new Set();
   for (const p of parts) {
     if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id)) throw new Error('Invalid or duplicate ID');
     ids.add(p.id);
-    for (const key of ['size', 'position']) {
-      if (!Array.isArray(p[key]) || p[key].length !== 3 || !p[key].every(Number.isFinite)) throw new Error('Invalid vector');
-    }
-    if (p.size.some(n => n <= 0)) throw new Error('Size must be positive');
-    if (typeof p.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error('Invalid color');
+    for (const k of ['size', 'position']) if (!Array.isArray(p[k]) || p[k].length !== 3 || !p[k].every(Number.isFinite)) throw new Error('Invalid vector');
+    if (p.size.some(n => n <= 0) || !/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error('Invalid part geometry or color');
+    const shape = p.shape ?? 'frustum';
+    if (!['frustum', 'cylinder', 'box', 'sphere'].includes(shape)) throw new Error('Unknown primitive shape');
+    if (shape === 'cylinder' && Math.abs(p.size[0] - p.size[2]) > 1e-9) throw new Error('Cylinder diameter must match on both ends');
+    if (shape === 'sphere' && (Math.abs(p.size[0] - p.size[1]) > 1e-9 || Math.abs(p.size[1] - p.size[2]) > 1e-9)) throw new Error('Sphere dimensions must use one diameter on all axes');
+    if (p.scale !== undefined && (!Array.isArray(p.scale) || p.scale.length !== 3 || !p.scale.every(n => Number.isFinite(n) && n > 0 && n <= 10))) throw new Error('Invalid scale');
+    if (p.material !== undefined && !['ABS','Nylon','Polycarbonate','Aluminium','Stainless steel','Brass'].includes(p.material)) throw new Error('Unknown material');
   }
   return parts;
 }
 
-// Return a new scene so callers can retain previous revisions for undo.
 export function applyEdit(parts, edit) {
   validateParts(parts);
-  const next = structuredClone(parts);
+  const next = structuredClone(parts), p = next.find(x => x.id === edit?.id);
   if (edit?.type === 'add') next.push(structuredClone(edit.part));
-  else if (edit?.type === 'move') {
-    const part = next.find(p => p.id === edit.id);
-    if (!part) throw new Error('Unknown part');
-    part.position = structuredClone(edit.position);
-  } else throw new Error('Unsupported edit');
+  else if (!p) throw new Error('Unknown part');
+  else if (edit.type === 'move') p.position = structuredClone(edit.position);
+  else if (edit.type === 'configure') { p.scale = structuredClone(edit.scale); p.material = edit.material; }
+  else throw new Error('Unsupported edit');
   return validateParts(next);
 }
 
