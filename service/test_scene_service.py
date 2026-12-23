@@ -92,3 +92,22 @@ class DraftTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RevisionDraftTests(unittest.TestCase):
+    @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
+    def test_revision_passes_validated_existing_parts_to_local_model(self, ollama):
+        base_parts = [
+            {"id": "old_housing", "size": [2, 20, 2], "position": [0, 0, 0], "color": "#246b9c", "material": "ABS"}
+        ]
+        result = draft("Add a spring and a clicker", "gemma3:4b", base_parts)
+        self.assertEqual(result["schemaVersion"], 1)
+        self.assertEqual(result["model"], "gemma3:4b")
+        self.assertTrue(any("existing concept" in warning for warning in result["warnings"]))
+        ollama.assert_called_once_with("Add a spring and a clicker", "gemma3:4b", base_parts)
+
+    @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
+    def test_revision_rejects_unsafe_base_parts_before_model_call(self, ollama):
+        invalid = [{"id": "../unsafe", "size": [1, 2, 3], "position": [0, 0, 0], "color": "#ffffff"}]
+        with self.assertRaises(ValueError):
+            draft("Refine the housing", "gemma3:4b", invalid)
+        ollama.assert_not_called()
