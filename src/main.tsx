@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
-import { createHandTracker, listCameraInputs } from './handTracking';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
 import { createMicrophoneMonitor, listAudioInputs, speakText } from './voice';
@@ -206,7 +205,8 @@ function App() {
   }, [commitGesturePreview, cancelGesturePreview]);
 
   async function refreshCameraDevices() {
-    const devices = await listCameraInputs();
+    if (!navigator.mediaDevices?.enumerateDevices) return [];
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput');
     setCameraDevices(devices);
     return devices;
   }
@@ -257,6 +257,7 @@ function App() {
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
     try {
+      const { createHandTracker } = await import('./handTracking');
       const tracker = createHandTracker(selectedCameraId || undefined);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks);
