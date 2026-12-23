@@ -25,6 +25,7 @@ export async function createMicrophoneMonitor(
   });
   let context: AudioContext | null = null;
   let frame = 0;
+  let lastPublish = 0;
   let stopped = false;
   try {
     const AudioContextConstructor = window.AudioContext;
@@ -43,7 +44,11 @@ export async function createMicrophoneMonitor(
         const normalized = (value - 128) / 128;
         energy += normalized * normalized;
       }
-      onLevel(Math.min(1, Math.sqrt(energy / samples.length) * 3));
+      const now = performance.now();
+      if (now - lastPublish >= 80) {
+        onLevel(Math.min(1, Math.sqrt(energy / samples.length) * 3));
+        lastPublish = now;
+      }
       frame = requestAnimationFrame(sample);
     };
     await context.resume();
