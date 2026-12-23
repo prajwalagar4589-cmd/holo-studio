@@ -131,3 +131,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - This is file-based persistence; it does not silently upload project data or depend on a cloud account. Browser refresh recovery and multi-user/cloud project storage are not included.
 - Verification is delegated to the branch CI workflow; local browser interaction has not been run in this environment.
 - Next: run CI, inspect the PR diff, then add a browser-level save/reopen test and later connect import/exported mesh assets to the project manifest.
+
+
+- **Project persistence PR publication (23 December 2026):** [PR #11](https://github.com/prajwalagar4589-cmd/holo-studio/pull/11) is open on `codex/project-save-load`, stacked after PR #6. CI is pending; no merge has occurred.
