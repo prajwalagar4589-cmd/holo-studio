@@ -161,3 +161,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Calibration CI verification (23 December 2026):** GitHub Actions [run #655](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270383852) completed successfully on the calibrated-import code: Node tests 49/49, TypeScript/Vite production build and Python service tests all passed. Browser E2E with real model fixtures remains outstanding.
 
 - **Imported component selection:** Clicking a mesh node highlights its bounds in the viewport and identifies its node/parent in the inspector. Node-level editing and a navigable full component tree remain future work.
+
+- **Selection-outline verification:** GitHub Actions [run #663](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270616914) passed after adding live bounding-box feedback for clicked imported mesh nodes. Node tests, TypeScript/Vite build and Python service tests all passed.
