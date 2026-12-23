@@ -1,8 +1,8 @@
 import { validateParts } from './scene.mjs';
 
 const LIMITATIONS = Object.freeze([
-  'Bounds use the current cylinder/frustum proxy geometry, not arbitrary imported mesh geometry.',
-  'Minimum feature is an estimated external primitive diameter; wall thickness, holes, internal channels, overhangs, supports and material/process rules are not analysed.',
+  'Bounds use supported box, sphere, cylinder and frustum primitive proxies, not arbitrary imported mesh geometry.',
+  'Minimum feature is an estimated external primitive dimension; wall thickness, holes, internal channels, overhangs, supports and material/process rules are not analysed.',
   'Envelope fit is axis-aligned only; automatic part rotation, nesting and build-plate packing are not analysed.',
   'A passing result is a preliminary screening result, not proof of printability or manufacturing readiness.'
 ]);
@@ -28,8 +28,13 @@ export function assemblyBoundsMm(parts, mmPerUnit) {
 
   for (const part of parts) {
     const [sx, sy, sz] = partScale(part);
-    const radius = Math.max(part.size[0], part.size[2]) / 2;
-    const half = [radius * sx, part.size[1] * sy / 2, radius * sz];
+    const [a, height, c] = part.size;
+    const shape = part.shape ?? 'frustum';
+    const half = shape === 'box'
+      ? [a * sx / 2, height * sy / 2, c * sz / 2]
+      : shape === 'sphere'
+        ? [a * sx / 2, a * sy / 2, a * sz / 2]
+        : [Math.max(a, c) * sx / 2, height * sy / 2, Math.max(a, c) * sz / 2];
     for (let axis = 0; axis < 3; axis++) {
       const centre = part.position[axis];
       min[axis] = Math.min(min[axis], centre - half[axis]);
@@ -73,9 +78,16 @@ export function checkPrototypeConstraints(parts, mmPerUnit, envelopeMm, minFeatu
   let minimumFeature = null;
   if (minFeatureMm !== undefined && minFeatureMm !== null) {
     const features = parts.map(part => {
-      const [sx, , sz] = partScale(part);
-      const proxyMinDiameter = Math.min(part.size[0], part.size[2]) * Math.min(sx, sz) * mmPerUnit;
-      return { partId: part.id, estimatedMinimumMm: proxyMinDiameter, thresholdMm: minFeatureMm, passes: proxyMinDiameter >= minFeatureMm };
+      const [sx, sy, sz] = partScale(part);
+      const [a, height, c] = part.size;
+      const shape = part.shape ?? 'frustum';
+      const proxyMinimum = shape === 'box'
+        ? Math.min(a * sx, height * sy, c * sz)
+        : shape === 'sphere'
+          ? Math.min(a * sx, a * sy, a * sz)
+          : Math.min(a * sx, c * sz);
+      const proxyMinFeature = proxyMinimum * mmPerUnit;
+      return { partId: part.id, estimatedMinimumMm: proxyMinFeature, thresholdMm: minFeatureMm, passes: proxyMinFeature >= minFeatureMm };
     });
     const pass = features.every(feature => feature.passes);
     minimumFeature = { thresholdMm: minFeatureMm, pass, features };
