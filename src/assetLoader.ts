@@ -1,4 +1,5 @@
 import { Box3, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import { collectMeshStats, collectTriangleBuffers } from './meshBuffers.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
@@ -30,45 +31,6 @@ function parseGltf(data: ArrayBuffer): Promise<Object3D> {
   });
 }
 
-function collectTriangleBuffers(root: Object3D) {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  root.updateMatrixWorld(true);
-  root.traverse(object => {
-    if (!(object instanceof Mesh)) return;
-    const geometry = object.geometry;
-    const attribute = geometry.getAttribute('position');
-    if (!attribute) return;
-    const offset = positions.length / 3;
-    const point = new Vector3();
-    for (let i = 0; i < attribute.count; i++) {
-      point.fromBufferAttribute(attribute, i).applyMatrix4(object.matrixWorld);
-      positions.push(point.x, point.y, point.z);
-    }
-    if (geometry.index) {
-      for (let i = 0; i < geometry.index.count; i++) indices.push(offset + geometry.index.getX(i));
-    } else {
-      for (let i = 0; i < attribute.count; i++) indices.push(offset + i);
-    }
-  });
-  return { positions, indices };
-}
-
-function collectStats(root: Object3D) {
-  let meshCount = 0, nodeCount = 0, vertexCount = 0, triangleCount = 0;
-  root.traverse(object => {
-    nodeCount++;
-    if (!(object instanceof Mesh)) return;
-    meshCount++;
-    const geometry = object.geometry;
-    const position = geometry.getAttribute('position');
-    if (position) {
-      vertexCount += position.count;
-      triangleCount += geometry.index ? geometry.index.count / 3 : position.count / 3;
-    }
-  });
-  return { meshCount, nodeCount, vertexCount, triangleCount };
-}
 
 /** Parse only a preflight-approved local file. No network loading is used. */
 export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
@@ -106,7 +68,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   }
   const center = bounds.getCenter(new Vector3());
   const dimensions: [number, number, number] = [size.x, size.y, size.z];
-  const stats = collectStats(root);
+  const stats = collectMeshStats(root);
   if (!stats.meshCount || !stats.triangleCount) throw new Error('No triangle mesh geometry was found');
   if (stats.nodeCount > 20000 || stats.vertexCount > 5000000 || stats.triangleCount > 2000000) throw new Error('Asset exceeds safe scene complexity limits (20,000 nodes, 5 million vertices, 2 million triangles)');
 
