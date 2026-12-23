@@ -114,7 +114,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
 
   // Fit to the viewport without pretending that source units are millimetres.
   const fitScale = 3.2 / Math.max(...dimensions);
-  root.position.sub(center);
+  root.position.copy(center).multiplyScalar(-fitScale);
   root.scale.setScalar(fitScale);
   root.updateMatrixWorld(true);
 
