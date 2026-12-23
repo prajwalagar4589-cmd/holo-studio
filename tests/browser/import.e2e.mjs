@@ -228,6 +228,18 @@ try {
   assert.ok(instancedText.includes(['Meshes / nodes', '2 / 3'].join('\n')), 'Instanced GLB should report two mesh instances across three scene nodes: ' + instancedText);
   assert.ok(instancedText.includes(['Vertices', '6'].join('\n')), 'Instanced GLB should report six effective vertices: ' + instancedText);
   assert.ok(instancedText.includes(['Dimensions · source units', '4.000 × 1.000 × 0.000'].join('\n')), 'Instance translations must contribute to world-space bounds: ' + instancedText);
+  const instancedBomRow = page.locator('.bom-table tbody tr');
+  assert.equal(await instancedBomRow.count(), 1);
+  assert.match(await instancedBomRow.first().innerText(), /RepeatedPart\\s+2\\s+2\\s+Visible/);
+  const bomDownloadPromise = page.waitForEvent('download');
+  await page.locator('#bom-export').click();
+  const bomDownload = await bomDownloadPromise;
+  const bomPath = join(temp, 'instanced-bom.csv');
+  await bomDownload.saveAs(bomPath);
+  const bomCsv = await readFile(bomPath, 'utf8');
+  assert.match(bomCsv, /RepeatedPart/);
+  assert.match(bomCsv, /"2"/);
+
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
@@ -248,6 +260,8 @@ try {
   await page.locator('#node-scale-x').fill('2');
   await page.locator('#node-transform-apply').click();
   await page.waitForFunction(() => document.querySelector('.import-tree button[data-visible="false"]') !== null);
+  const housingBomRow = page.locator('.bom-table tbody tr').filter({ hasText: 'Housing' });
+  assert.match(await housingBomRow.innerText(), /Hidden/, 'Hidden components remain in the BOM with visibility marked');
   await page.locator('#node-edit-undo').click();
   await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '0');
   assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Show selected node', 'Undoing a transform should retain the prior visibility edit');
