@@ -360,3 +360,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Real-estate studio now has a separate local 3D scan/model preview with orbit/zoom controls. It can display supplied GLB/glTF/OBJ/STL geometry; it is not photogrammetry or photo-to-3D reconstruction.
 
 - Added a live local camera preview while gesture tracking is active, so the chest-mounted camera framing can be checked. Preview disappears when the system returns to standby; actual hand coverage still needs physical testing.
+
+- Gesture support now includes optional two-hand pinch scaling of a selected part, with preview, release-to-commit and a release-both-hands guard before one-hand commands resume. One-hand point/select, pinch-drag and open-hand explode remain. Physical gesture accuracy/performance still needs target-camera testing.
