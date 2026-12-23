@@ -607,3 +607,12 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Show the preview only while gesture tracking is active and remove it on standby.
 - [ ] Physically test camera placement, angle, hand coverage and occlusion while standing at the display.
 - [ ] Add a calibration guide overlay and optional interaction-zone bounds after real camera framing has been measured.
+
+### Gesture interaction update — 24 December 2026
+- [x] Request two-hand landmarks when two-hand scaling is enabled.
+- [x] Add two-hand pinch distance scaling with a bounded factor and undoable preview/commit.
+- [x] Suppress single-hand commands until both hands release after a scale gesture.
+- [x] Correct pinch-drag start translation so the selected part moves from its actual scene position.
+- [ ] Add unit/browser tests for scene command integration and scale undo; current tests cover the pure gesture session only.
+- [ ] Test both hands in the chest-camera frame, handedness/order changes, occlusion and low-FPS conditions on the founder's laptop.
+- [ ] Tune pinch threshold and scale sensitivity from real camera footage; keep one-hand mode available for low-power hardware.
