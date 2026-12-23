@@ -238,6 +238,10 @@ function App() {
   }
 
   async function toggleGestures() {
+    if (gestureStatus !== 'active' && gestureStatus !== 'starting' && workspace === 'property') {
+      setStatus('Camera gesture commands are currently mapped to Manufacturing R&D. Use keyboard and mouse controls in the property walkthrough.');
+      return;
+    }
     if (gestureStatus === 'active' || gestureStatus === 'starting') {
       trackerRef.current?.stop();
       trackerRef.current = null;
@@ -554,7 +558,7 @@ function App() {
     </section>
     <div className="workspace-tabs" role="tablist" aria-label="Workspace">
       <button role="tab" aria-selected={workspace === 'rnd'} onClick={() => { setWorkspace('rnd'); setWalkMode(false); }}>Manufacturing R&D</button>
-      <button role="tab" aria-selected={workspace === 'property'} onClick={() => { setWorkspace('property'); setWalkMode(false); }}>Real-estate studio</button>
+      <button role="tab" aria-selected={workspace === 'property'} onClick={() => { setWorkspace('property'); setWalkMode(false); if (gestureStatus === 'active') void toggleGestures(); }}>Real-estate studio</button>
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
