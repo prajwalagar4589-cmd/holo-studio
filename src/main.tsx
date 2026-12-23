@@ -125,7 +125,8 @@ function App() {
     try {
       const json = serializeProjectDocument({
         parts,
-        workspace: { selected, exploded, refMm, variants, measures, buildEnvelope }
+        workspace: { selected, exploded, refMm, variants, measures, buildEnvelope },
+        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl } : null
       });
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -167,7 +168,13 @@ function App() {
       setMeasureMode(false);
       setFirstPoint(null);
       setPrototypeCheck(null);
-      setStatus(`Opened ${file.name}. Scene and workspace settings restored.`);
+      if (project.asset) {
+        const restoredAsset = await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl));
+        setImportedAsset(restoredAsset);
+      } else {
+        setImportedAsset(null);
+      }
+      setStatus(`Opened ${file.name}. Scene, workspace settings${project.asset ? ' and imported geometry' : ''} restored.`);
     } catch (error) {
       setStatus(error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.');
     }
