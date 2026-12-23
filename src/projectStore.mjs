@@ -79,7 +79,11 @@ function validateEmbeddedAsset(asset) {
   const material = asset.material ?? '';
   if (typeof material !== 'string' || (material && !Object.hasOwn(MATERIALS, material))) throw new Error('Invalid embedded asset material');
   const nodeOverrides = validateNodeOverrides(asset.nodeOverrides ?? []);
-  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides };
+  const sourceSha256 = asset.sourceSha256;
+  if (sourceSha256 !== undefined && (typeof sourceSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(sourceSha256))) {
+    throw new Error('Invalid embedded asset SHA-256 hash');
+  }
+  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides, ...(sourceSha256 ? { sourceSha256 } : {}) };
 }
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
