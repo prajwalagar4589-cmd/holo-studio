@@ -103,7 +103,10 @@ class RevisionDraftTests(unittest.TestCase):
         self.assertEqual(result["schemaVersion"], 1)
         self.assertEqual(result["model"], "gemma3:4b")
         self.assertTrue(any("existing concept" in warning for warning in result["warnings"]))
-        ollama.assert_called_once_with("Add a spring and a clicker", "gemma3:4b", base_parts)
+        ollama.assert_called_once()
+        call_args = ollama.call_args.args
+        self.assertEqual(call_args[0:2], ("Add a spring and a clicker", "gemma3:4b"))
+        self.assertEqual(call_args[2][0]["size"], [2.0, 20.0, 2.0])
 
     @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
     def test_revision_rejects_unsafe_base_parts_before_model_call(self, ollama):
