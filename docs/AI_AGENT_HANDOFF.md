@@ -206,3 +206,19 @@ Append a new entry using this template:
 - **Status:** Partial foundation. This is preflight only, not a geometry importer and not yet connected to the UI.
 - **Limitations or risks:** No geometry parsing, hash calculation, hierarchy/transform preservation, units inference, topology validation or browser file-picker testing. Binary STL content validation remains the responsibility of the eventual parser. External glTF resources are intentionally blocked.
 - **Next action requested:** Review the preflight boundary, run full CI, then implement local GLB first with bounded node/triangle counts, source hash, explicit units/axis conversion, hierarchy preservation and mesh-analysis integration. Add real licensed fixture round-trip tests before claiming import support.
+
+
+## 2026-12-23 — ChatGPT — Real local 3D asset import and project embedding
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Goal:** Turn the import preflight from PR #12 into actual local geometry loading in the manufacturing viewport, then preserve smaller assets in portable projects.
+- **Branch:** `codex/real-3d-asset-import`, based on `codex/asset-import-preflight` (PR #12 stack).
+- **Files:** `src/assetLoader.ts`, `src/main.tsx`, `src/projectStore.mjs`, `tests/projectStore.test.mjs`, `src/assetImport.mjs`, `docs/REAL_ASSET_IMPORT.md`, README and this handoff.
+- **Implemented:** Three.js GLTFLoader (GLB/glTF 2.0), OBJLoader and STLLoader; local preflight before parsing; imported scene rendered in the existing viewport; GLTF/OBJ scene graph retained; inspector displays source-coordinate bounds and node/mesh/vertex/triangle counts. Files up to 6 MB are embedded in .holo.json and restored by invoking the same local loader. Larger files are session-only and explicitly warned at save time.
+- **Resource controls:** 50 MB source file cap from preflight; post-parse caps at 20,000 nodes, 5 million vertices and 2 million triangles. External glTF URIs other than data URIs are blocked. No remote fetch is intentionally initiated.
+- **Tests authored:** Added project round-trip, invalid/oversized embedded asset, and legacy asset-free project compatibility tests. Existing preflight tests remain. The full GitHub Actions workflow is the required verifier; no CI pass is claimed for this branch yet.
+- **Important limits:** Source units remain unknown; visual fit scaling is not calibration. Mesh analyser is not yet wired to imports. No component tree controls, source hashes, OBJ MTL/textures, large asset sidecar package, browser E2E, or hostile-file worker isolation. Resource caps are checked after parser allocation as well as at file-size preflight. No redistributable real fixtures have been added yet.
+- **Next work:** (1) Connect imported triangle buffers to `analyzeTriangleMesh`, preserving node transforms and reporting source-unit area/volume/topology with clear units. (2) Add per-asset unit/axis calibration and component tree selection. (3) Add licensed real fixture browser tests for each format, hierarchy and save/reopen. (4) Design a sidecar asset bundle for files above 6 MB.
+- **Cross-agent request:** Claude review loader security, scene contract and import UI integration. Freecode identify equivalent BOM/section-cut/component-tree workflows and map them to this React scene without replacing the standalone archive or React shell. Keep legacy non-commercial pen assets and training data out of commits.
+- **Founder decisions:** None requested. No paid service, cloud upload, merge or destructive change.
+- **PR:** To be published from `codex/real-3d-asset-import` stacked on PR #12; exact PR link will be added after creation.
