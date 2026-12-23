@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { readStoredZip } from '../../src/projectPackage.mjs';
 
 const root = process.cwd();
 const temp = await mkdtemp(join(tmpdir(), 'holo-studio-workspace-e2e-'));
@@ -132,8 +133,27 @@ try {
   const bomCsv = await readFile(bomPath, 'utf8');
   assert.match(bomCsv, /FixturePart/);
   assert.match(bomCsv, /Triangles/);
+
+  // Portable package includes the canonical scene and original imported mesh bytes.
+  const portableDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save portable project' }).click();
+  const portableDownload = await portableDownloadPromise;
+  const portablePath = join(temp, 'roundtrip.holo.zip');
+  await portableDownload.saveAs(portablePath);
+  const portableEntries = readStoredZip(new Uint8Array(await readFile(portablePath)));
+  assert.equal(portableEntries.has('manifest.json'), true);
+  assert.equal(portableEntries.has('scene.holo-scene.json'), true);
+  assert.equal(portableEntries.has('assets/source.glb'), true);
+  const portableManifest = JSON.parse(new TextDecoder().decode(portableEntries.get('manifest.json')));
+  assert.equal(portableManifest.asset.name, 'fixture.glb');
+  assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
+
   await page.getByRole('button', { name: 'Remove model' }).click();
   assert.match(await assetPanel.innerText(), /No external asset loaded/);
+  await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
+  await page.getByText(/Opened roundtrip\.holo\.zip; scene and fixture\.glb asset verified/).waitFor();
+  assert.match(await assetPanel.innerText(), /fixture\.glb/);
+  await page.getByRole('button', { name: 'Remove model' }).click();
 
   // The property workspace remains available as a separate, honest prototype.
   await page.getByRole('tab', { name: 'Real-estate studio' }).click();
