@@ -52,3 +52,14 @@ test('single-hand gestures remain suppressed until both hands release after scal
   assert.equal(session([makeHand(0.2, false), makeHand(0.8, false)]).type, 'scale-ready');
   assert.equal(session([makeHand(0.2), null]), null);
 });
+
+test('invalid landmark coordinates cannot start or corrupt a scale gesture', () => {
+  const session = createTwoHandScaleSession();
+  const invalid = makeHand(0.3);
+  invalid[4].x = Number.NaN;
+  assert.equal(session([invalid, makeHand(0.7)]), null);
+  session([makeHand(0.3), makeHand(0.7)]);
+  const badMove = makeHand(0.2);
+  badMove[0].x = Number.NaN;
+  assert.equal(session([badMove, makeHand(0.8)]), null);
+});
