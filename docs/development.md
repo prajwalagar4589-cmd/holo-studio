@@ -38,3 +38,12 @@ The stacked follow-up branch recalculates saved variant dimensions and mass from
 ## Imported triangle-mesh analysis foundation
 
 A new pure module, [`src/meshAnalysis.mjs`](../src/meshAnalysis.mjs), analyses triangulated position/index buffers in calibrated millimetres. It calculates bounds, dimensions and surface area, and only returns volume/mass when the triangle shell is edge-closed and consistently wound. Non-indexed triangle buffers can be welded by coordinate quantization. The module is not yet connected to a file importer or inspector UI; it is the geometry-analysis boundary for a future GLB/glTF, OBJ and STL import workflow. It does not validate self-intersections, vertex-manifoldness, CAD tolerances, shell semantics or source units. See [imported mesh analysis](IMPORTED_MESH_ANALYSIS.md).
+
+
+## Portable project save and restore
+
+The manufacturing workspace now exports and opens a versioned `.holo.json` project file. The project document stores the current part scene and workspace state: selected part, assembled/exploded view, calibration reference, named variant snapshots, completed point-to-point measurements and entered build-envelope values.
+
+The format is validated before import. It rejects unknown format/schema versions, duplicate or dangling IDs, invalid geometry vectors, unsupported materials, non-positive calibration, malformed measurements and invalid build-envelope values. Files larger than 10 MB are rejected. A failed import leaves the active scene untouched; a successful import starts a fresh undo history at the restored revision.
+
+Use **Save project** to download a portable local file and **Open project** to restore it. This is explicit local file handling: there is no cloud upload, account sync or automatic browser-storage persistence. Imported mesh binary assets are not yet embedded; the current file stores the scene's supported part representation and metadata. See [project file format](PROJECT_FILE_FORMAT.md).
