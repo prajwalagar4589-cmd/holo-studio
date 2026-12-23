@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { readStoredZip } from '../../src/projectPackage.mjs';
@@ -15,6 +16,41 @@ const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], {
   env: { ...process.env, CI: '1' }
 });
 let browser;
+
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBytes = Buffer.from(type, 'ascii');
+  const payload = Buffer.concat([typeBytes, data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(payload), 0);
+  return Buffer.concat([length, payload, checksum]);
+}
+
+function makePng(width = 64, height = 64) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const scanlines = Buffer.alloc(height * (1 + width * 3), 255);
+  for (let row = 0; row < height; row++) scanlines[row * (1 + width * 3)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(scanlines)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
 
 function makeGlb() {
   const json = {
@@ -68,7 +104,9 @@ try {
   const fixturePath = join(temp, 'fixture.glb');
   const scenePath = join(temp, 'roundtrip.holo-scene.json');
   const bomPath = join(temp, 'fixture-bom.csv');
+  const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
+  await writeFile(floorPlanPath, makePng());
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -191,8 +229,7 @@ try {
   assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/);
 
   // Explicitly selected floor-plan image is sent to the local vision adapter for room suggestions.
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
-  await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles({ name: 'floor-plan.png', mimeType: 'image/png', buffer: png });
+  await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles(floorPlanPath);
   await page.getByRole('button', { name: /Suggest rooms with local AI/ }).click();
   await page.getByText(/Local Gemma 3 suggested 1 room outline/).waitFor();
   assert.equal(propertyVisionPayload.image_type, 'image/png');
@@ -200,6 +237,17 @@ try {
   assert.ok(propertyVisionPayload.image_base64.length > 0);
   await page.getByRole('button', { name: 'Add room suggestions' }).click();
   await page.locator('.plan-trace-room-list').getByText(/Living room/).waitFor();
+
+  // Calibrate from a user-known dimension, then build the geometric property draft.
+  await page.getByRole('button', { name: /1 · Calibrate/ }).click();
+  const planSvg = page.locator('.plan-trace-stage');
+  const planBox = await planSvg.boundingBox();
+  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
+  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
+  await page.getByRole('button', { name: 'Add scale measurement' }).click();
+  await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
+  await page.getByRole('button', { name: 'Build 3D property draft' }).click();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
