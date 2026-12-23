@@ -47,7 +47,7 @@ Prajwal has authorized initial infrastructure now. The scaffold is a starting po
 
 ## Current implementation
 
-See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
+See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking is integrated behind an explicit opt-in button (MediaPipe HandLandmarker, local processing only; point to aim, dwell/pinch to select, pinch-drag to move, open hand to toggle exploded view) but has not yet been verified against a real webcam — thresholds are uncalibrated. External AI, blueprint processing, export and production hosting remain to be integrated.
 
 The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
 
