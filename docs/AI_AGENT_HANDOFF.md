@@ -474,3 +474,9 @@ Append a new entry using this template:
 - Added `POST /property/draft` to the loopback Python service. It accepts only PNG/JPEG/WebP images up to 6 MB, verifies MIME signatures, requires `gemma3:4b`, and requests normalized room polygons from Ollama's local vision endpoint.
 - Room proposals are schema-checked (1–20 rooms, unique safe IDs, 3–16 normalized points, non-trivial area). The UI only sends an image after an explicit user click; it overlays proposals in amber and requires an explicit Add/Discard decision. Existing manual traces are retained when proposals are added.
 - Scale calibration and door/window annotation remain manual. This is not full floor-plan understanding, not a photorealistic environment generator, and no real Gemma image inference has been validated. Python and browser E2E mocks cover the contract.
+
+ 
+### Property scan preview update — 24 December 2026
+- Added a separate local 3D scan/model preview path in the real-estate evidence panel. GLB/glTF/OBJ/STL files are loaded with the existing bounded local asset loader and displayed through Three.js with orbit/zoom controls.
+- Closing the scan preview returns to the current property draft or synthetic reference apartment. Walkthrough is disabled while scan preview is active.
+- This is visualization of an already-created mesh, not photogrammetry, image-to-3D reconstruction or scan-to-floor-plan alignment. Imported scan units remain unknown and the preview is session-only.
