@@ -12,6 +12,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
+import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
@@ -363,6 +364,57 @@ function App() {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setAssetStatus(`Draft BOM exported: ${importedBomSummary.quantity} mesh instances. No cost or material is inferred.`);
+  }
+
+  async function savePortableProject() {
+    try {
+      const archive = await createPortableScenePackage(history[history.length - 1], importedAsset?.sourceFile ?? null);
+      const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `holo-studio-portable-${new Date().toISOString().replace(/[:.]/g, '-')}.holo.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(importedAsset
+        ? 'Portable project exported with the committed scene and original imported asset.'
+        : 'Portable project exported with the committed scene. No imported asset was attached.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create the portable project.');
+    }
+  }
+
+  async function openPortableProject(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    let candidateAsset: ImportedAsset | null = null;
+    try {
+      if (file.size > 60 * 1024 * 1024) throw new Error('Portable project exceeds the 60 MB limit.');
+      const result = await openPortableScenePackage(new Uint8Array(await file.arrayBuffer()));
+      if (result.asset) {
+        const sourceFile = new File([result.asset.bytes], result.asset.name);
+        candidateAsset = await loadLocalAsset(sourceFile);
+        if (candidateAsset.sourceSha256 !== result.asset.sha256) {
+          disposeImportedAsset(candidateAsset.root);
+          candidateAsset = null;
+          throw new Error('Restored source asset SHA-256 did not match the portable manifest.');
+        }
+        candidateAsset.root.position.x += 4;
+      }
+      setHistory(current => [...current, result.scene]);
+      setImportedAsset(candidateAsset);
+      setAiPreview(null);
+      setSelected('');
+      setExploded(false);
+      setStatus(result.asset
+        ? `Opened ${file.name}; scene and ${result.asset.name} asset verified.`
+        : `Opened ${file.name}; canonical scene verified.`);
+    } catch (error) {
+      if (candidateAsset) disposeImportedAsset(candidateAsset.root);
+      setStatus(error instanceof Error ? error.message : 'Could not open the portable project.');
+    }
   }
 
   function saveSceneFile() {
@@ -725,8 +777,13 @@ function App() {
       <p role="status">{assetStatus}</p>
     </section>
     <section className="project-panel">
-      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save and reopen the validated canonical scene. Imported 3D source files are separate and are not embedded.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
-      <div className="panel-actions"><button onClick={saveSceneFile}>Export scene</button><label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label></div>
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene plus the original imported mesh and its SHA-256 verification.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-actions">
+        <button onClick={saveSceneFile}>Export scene</button>
+        <label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label>
+        <button onClick={savePortableProject}>Save portable project</button>
+        <label className="file-picker">Open portable project<input type="file" accept=".holo.zip,application/zip" onChange={openPortableProject} /></label>
+      </div>
     </section>
     <p className="scene-status">Canonical scene v{scene.schemaVersion} · {scene.entities.length} entities · schema checks passed</p>
     <p>Point with your index finger to aim, dwell or pinch to select, hold a pinch and move to drag a part. Open hand toggles exploded view. Mouse and keyboard controls always work — no camera required.</p>
