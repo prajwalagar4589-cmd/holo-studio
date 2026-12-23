@@ -297,6 +297,9 @@ try {
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await importFixture(page, fixtures.manyObj, 'OBJ', 101);
+  assert.equal(await page.locator('.import-tree button').count(), 100, 'Hierarchy should render a bounded first page');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.locator('.import-tree').getByRole('button', { name: /Part100/ }).waitFor();
   await page.locator('#node-tree-search').fill('Part100');
   await page.locator('.import-tree').getByRole('button', { name: /Part100/ }).waitFor();
   assert.equal(await page.locator('.import-tree button').count(), 1, 'Hierarchy search must find components beyond the first 100 rows');
