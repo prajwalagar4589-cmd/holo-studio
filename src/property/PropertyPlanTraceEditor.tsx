@@ -8,6 +8,14 @@ type RoomTrace = { id: string; name: string; pixelBoundary: Point[] };
 type Measurement = { pixelStart: Point; pixelEnd: Point; pixelDistance: number; knownLengthMeters: number };
 type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void };
 
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
 export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
@@ -17,6 +25,9 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [roomName, setRoomName] = useState('Living room');
   const [rooms, setRooms] = useState<RoomTrace[]>([]);
+  const [aiRoomProposals, setAiRoomProposals] = useState<RoomTrace[]>([]);
+  const [aiRoomWarnings, setAiRoomWarnings] = useState<string[]>([]);
+  const [aiRoomBusy, setAiRoomBusy] = useState(false);
   const [roomPoints, setRoomPoints] = useState<Point[]>([]);
   const [entryRoomId, setEntryRoomId] = useState('');
   const [property, setProperty] = useState<any | null>(null);
@@ -33,6 +44,9 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setCalibrationPoints([]);
     setMeasurements([]);
     setRooms([]);
+    setAiRoomProposals([]);
+    setAiRoomWarnings([]);
+    setAiRoomBusy(false);
     setRoomPoints([]);
     setProperty(null);
     setTransform(null);
@@ -41,6 +55,61 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     onPropertyChange(null);
     setStatus('Floor plan loaded locally. Calibrate it using a known real-world dimension.');
   }, [imageUrl, onPropertyChange]);
+
+  async function suggestRoomsWithLocalAI() {
+    if (!imageSize || aiRoomBusy) return;
+    setAiRoomBusy(true);
+    setAiRoomWarnings([]);
+    setStatus('Preparing the floor-plan image for local Gemma 3 analysis…');
+    try {
+      const imageResponse = await fetch(imageUrl);
+      if (!imageResponse.ok) throw new Error('Could not read the selected floor-plan image locally.');
+      const blob = await imageResponse.blob();
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) throw new Error('Local AI analysis supports PNG, JPEG and WebP floor plans only.');
+      if (blob.size > 6 * 1024 * 1024) throw new Error('Floor-plan image exceeds the 6 MB local vision limit.');
+      const encoded = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+      const response = await fetch('/api/property/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_base64: encoded, image_type: blob.type, image_name: imageName, model: 'gemma3:4b' })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Local vision analysis failed.');
+      if (data.schemaVersion !== 1 || !Array.isArray(data.rooms) || !data.rooms.length) throw new Error('Local vision model returned no usable room proposals.');
+      const proposals: RoomTrace[] = data.rooms.map((room: any, index: number) => ({
+        id: `room-${index + 1}`,
+        name: String(room.name || `Room ${index + 1}`).slice(0, 64),
+        pixelBoundary: room.polygon.map((point: number[]) => [point[0] * imageSize.width, point[1] * imageSize.height] as Point)
+      }));
+      setAiRoomProposals(proposals);
+      setAiRoomWarnings(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []);
+      setMode('rooms');
+      setStatus(`Local Gemma 3 suggested ${proposals.length} room outline(s). Review the amber overlays before accepting them.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not analyse this floor plan with local AI.');
+    } finally {
+      setAiRoomBusy(false);
+    }
+  }
+
+  function acceptAIRoomProposals() {
+    if (!aiRoomProposals.length) return;
+    setRooms(aiRoomProposals.map((room, index) => ({ ...room, id: `room-${index + 1}` })));
+    setEntryRoomId(aiRoomProposals[0].id);
+    setRoomPoints([]);
+    setProperty(null);
+    setTransform(null);
+    onPropertyChange(null);
+    setAiRoomProposals([]);
+    setMode('rooms');
+    setStatus('Accepted AI room outlines as editable starting geometry. Verify every boundary, then calibrate with a known real-world dimension and trace doors/windows manually.');
+  }
+
+  function discardAIRoomProposals() {
+    setAiRoomProposals([]);
+    setAiRoomWarnings([]);
+    setStatus('AI room suggestions discarded. Existing manual room traces were not changed.');
+  }
 
   function imagePoint(event: React.MouseEvent<SVGSVGElement>): Point | null {
     const svg = svgRef.current;
@@ -200,7 +269,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   return (
     <section className="plan-trace-editor">
       <div className="plan-trace-heading">
-        <div><h2>Floor-plan reconstruction workspace</h2><p>Trace room boundaries and openings locally. Scale must come from a dimension you know.</p></div>
+        <div><h2>Floor-plan reconstruction workspace</h2><p>Trace room boundaries locally or request experimental room suggestions from Gemma 3 running on this computer. Scale must come from a dimension you know.</p></div>
         <button className="secondary small" onClick={resetTrace}>Reset trace</button>
       </div>
       <div className="plan-trace-modes">
@@ -208,9 +277,22 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
         <button className={mode === 'rooms' ? 'active' : ''} onClick={() => setMode('rooms')}>2 · Trace rooms</button>
         <button className={mode === 'openings' ? 'active' : ''} disabled={!property} onClick={() => setMode('openings')}>3 · Doors / windows</button>
       </div>
+      <div className="ai-plan-controls">
+        <button className="secondary" onClick={suggestRoomsWithLocalAI} disabled={!imageSize || aiRoomBusy}>{aiRoomBusy ? 'Analysing locally…' : 'Suggest rooms with local AI · Gemma 3'}</button>
+        {aiRoomProposals.length > 0 && <>
+          <span>{aiRoomProposals.length} amber room suggestion(s) · review before use</span>
+          <button onClick={acceptAIRoomProposals}>Accept room suggestions</button>
+          <button className="secondary" onClick={discardAIRoomProposals}>Discard suggestions</button>
+        </>}
+      </div>
+      {aiRoomWarnings.length > 0 && <ul className="ai-plan-warnings">{aiRoomWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
       {!imageSize ? <div className="plan-trace-loading"><img src={imageUrl} alt={imageName} onLoad={event => setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />Loading floor-plan dimensions…</div> : (
         <svg ref={svgRef} className="plan-trace-stage" viewBox={`0 0 ${imageSize.width} ${imageSize.height}`} onClick={handleImageClick} role="img" aria-label="Floor plan with room and opening tracing overlay">
           <image href={imageUrl} x="0" y="0" width={imageSize.width} height={imageSize.height} />
+          {aiRoomProposals.map((room) => <g key={room.id} pointerEvents="none">
+            <polygon points={room.pixelBoundary.map(point => point.join(',')).join(' ')} fill="#ffce61" fillOpacity="0.12" stroke="#ffce61" strokeWidth={Math.max(2, imageSize.width / 420)} strokeDasharray="10 6" />
+            <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#6b4210" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle">AI: {room.name}</text>
+          </g>)}
           {rooms.map((room, index) => <g key={room.id} pointerEvents="none">
             <polygon points={room.pixelBoundary.map(point => point.join(',')).join(' ')} fill="#55c9d8" fillOpacity="0.16" stroke="#58d6e6" strokeWidth={Math.max(2, imageSize.width / 500)} />
             <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#0a202b" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle">{room.name}</text>
@@ -249,7 +331,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       </div>
       {rooms.length > 0 && <div className="plan-trace-room-list"><b>Rooms:</b> {rooms.map(room => room.name).join(' · ')}</div>}
       <p className="plan-trace-status" role="status">{status}</p>
-      <p className="muted">All tracing stays in this browser session. Room outlines are user-traced; wall height/thickness are defaults. Door/window spans are user-observed. A floor plan does not reveal unseen surfaces, materials or vertical dimensions.</p>
+      <p className="muted">Manual tracing stays in this browser session. If requested, the selected image is sent only to the local Ollama service on this computer for room-outline suggestions; no cloud model is called. AI outlines require review and acceptance. Wall height/thickness are defaults, door/window spans remain manual, and a floor plan does not reveal unseen surfaces or materials.</p>
     </section>
   );
 }
