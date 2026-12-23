@@ -75,6 +75,13 @@ async function waitForServer(url) {
 
 async function importFixture(page, filePath, expectedFormat, expectedTriangles = 1) {
   await page.locator('input[type="file"]').nth(0).setInputFiles(filePath);
+  await page.waitForFunction(() => {
+    const headingVisible = [...document.querySelectorAll('h2')].some(node => node.textContent === 'Imported asset');
+    const status = document.querySelector('.status-line')?.textContent ?? '';
+    return headingVisible || status.startsWith('Import failed:');
+  });
+  const status = await page.locator('.status-line').innerText();
+  if (status.startsWith('Import failed:')) throw new Error('Browser import failed for ' + basename(filePath) + ': ' + status);
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'visible' });
   await page.waitForFunction(name => document.querySelector('.status-line')?.textContent?.startsWith('Loaded ' + name + ':'), basename(filePath));
   const panel = page.locator('.panel-section').filter({
