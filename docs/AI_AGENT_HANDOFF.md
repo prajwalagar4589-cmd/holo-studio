@@ -468,3 +468,9 @@ Append a new entry using this template:
 - Extended the local AI schema and renderer to support frustum, cylinder, box and sphere primitives. Shape-specific dimensions feed the existing volume/mass estimates. Holes, slots, threads, patterns and arbitrary mesh generation remain unimplemented.
 - MediaPipe is now dynamically imported only after activation, keeping the heavyweight tracking runtime out of the initial standby load.
 - Latest CI verification is pending for these final code changes.
+
+ 
+### Local vision floor-plan proposal update — 24 December 2026
+- Added `POST /property/draft` to the loopback Python service. It accepts only PNG/JPEG/WebP images up to 6 MB, verifies MIME signatures, requires `gemma3:4b`, and requests normalized room polygons from Ollama's local vision endpoint.
+- Room proposals are schema-checked (1–20 rooms, unique safe IDs, 3–16 normalized points, non-trivial area). The UI only sends an image after an explicit user click; it overlays proposals in amber and requires an explicit Add/Discard decision. Existing manual traces are retained when proposals are added.
+- Scale calibration and door/window annotation remain manual. This is not full floor-plan understanding, not a photorealistic environment generator, and no real Gemma image inference has been validated. Python and browser E2E mocks cover the contract.
