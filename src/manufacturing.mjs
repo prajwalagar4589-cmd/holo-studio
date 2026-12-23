@@ -7,23 +7,49 @@ export function sceneExtent(parts) {
   if (!Array.isArray(parts) || !parts.length) throw new Error('Cannot calibrate an empty scene');
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const p of parts) {
-    const d = Math.max(p.size[0], p.size[2]), h = [d / 2, p.size[1] / 2, d / 2];
-    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.position[i] - h[i]); hi[i] = Math.max(hi[i], p.position[i] + h[i]); }
+    const shape = p.shape ?? 'frustum';
+    const [a, height, c] = p.size;
+    const half = shape === 'box'
+      ? [a / 2, height / 2, c / 2]
+      : shape === 'sphere'
+        ? [a / 2, a / 2, a / 2]
+        : [Math.max(a, c) / 2, height / 2, Math.max(a, c) / 2];
+    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.position[i] - half[i]); hi[i] = Math.max(hi[i], p.position[i] + half[i]); }
   }
   const extent = Math.max(...hi.map((v, i) => v - lo[i]));
   if (!Number.isFinite(extent) || extent <= 0) throw new Error('Scene has no measurable extent');
   return extent;
 }
 
-// Current prototype parts render as cylinders/frustums; these are estimates of that primitive.
+// Primitive estimates. Imported meshes use the separate topology-aware inspector.
 export function partMetrics(part, mmPerUnit, scale = part.scale ?? [1, 1, 1], material = part.material ?? 'ABS') {
   if (!Number.isFinite(mmPerUnit) || mmPerUnit <= 0) throw new RangeError('Calibration must be positive');
   if (!Array.isArray(scale) || scale.length !== 3 || !scale.every(v => Number.isFinite(v) && v > 0 && v <= 10)) throw new RangeError('Invalid scale');
-  const [top, height, bottom] = part.size, diameter = Math.max(top, bottom), [sx, sy, sz] = scale;
-  const volume = Math.PI * height / 12 * (top ** 2 + top * bottom + bottom ** 2) * sx * sy * sz * mmPerUnit ** 3;
+  const [a, height, c] = part.size, [sx, sy, sz] = scale;
+  const shape = part.shape ?? 'frustum';
+  let dimensions;
+  let volume;
+  if (shape === 'box') {
+    dimensions = [a * sx, height * sy, c * sz].map(value => value * mmPerUnit);
+    volume = a * height * c * sx * sy * sz * mmPerUnit ** 3;
+  } else if (shape === 'sphere') {
+    const radii = [a * sx / 2, a * sy / 2, a * sz / 2];
+    dimensions = radii.map(radius => 2 * radius * mmPerUnit);
+    volume = (4 / 3) * Math.PI * radii[0] * radii[1] * radii[2] * mmPerUnit ** 3;
+  } else if (shape === 'cylinder') {
+    const radiusX = a * sx / 2, radiusZ = c * sz / 2, scaledHeight = height * sy;
+    dimensions = [radiusX * 2 * mmPerUnit, scaledHeight * mmPerUnit, radiusZ * 2 * mmPerUnit];
+    volume = Math.PI * radiusX * radiusZ * scaledHeight * mmPerUnit ** 3;
+  } else if (shape === 'frustum') {
+    const diameter = Math.max(a, c);
+    dimensions = [diameter * sx * mmPerUnit, height * sy * mmPerUnit, diameter * sz * mmPerUnit];
+    volume = Math.PI * height / 12 * (a ** 2 + a * c + c ** 2) * sx * sy * sz * mmPerUnit ** 3;
+  } else {
+    throw new Error('Unknown primitive shape');
+  }
   const density = MATERIALS[material]?.density;
   if (!density) throw new Error('Unknown material');
-  return { dimensions: [diameter * sx * mmPerUnit, height * sy * mmPerUnit, diameter * sz * mmPerUnit], volume, mass: volume / 1000 * density, density, material };
+  return { shape, dimensions, volume, mass: volume / 1000 * density, density, material };
 }
 
 export function distanceMm(a, b, mmPerUnit) {
