@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { DoubleSide, Shape, ShapeGeometry } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildPropertyRenderData } from '../domain/property/buildPropertyRenderData.mjs';
 import { createReferenceApartment } from '../domain/property/referenceApartment.mjs';
 import { stepFirstPersonController } from '../domain/property/firstPersonController.mjs';
@@ -11,6 +12,7 @@ type PropertyViewportProps = {
   onDoorToggle?: (openingId: string) => void;
   onRoomChange?: (roomId: string) => void;
   property?: any;
+  scanAsset?: any | null;
 };
 
 type PropertySceneProps = PropertyViewportProps & { property: any };
@@ -82,6 +84,23 @@ function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange,
       <PropertyCamera walkMode={walkMode} onRoomChange={onRoomChange} property={property} />
     </>
   );
+}
+
+function ScanOrbitControls() {
+  const { camera, gl } = useThree();
+  const controls = useMemo(() => new OrbitControls(camera, gl.domElement), [camera, gl]);
+  useEffect(() => {
+    camera.position.set(4, 3, 5);
+    controls.target.set(0, 0, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 0.8;
+    controls.maxDistance = 30;
+    controls.update();
+    return () => controls.dispose();
+  }, [camera, controls]);
+  useFrame(() => controls.update());
+  return null;
 }
 
 function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps) {
@@ -181,7 +200,7 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   return null;
 }
 
-export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty }: PropertyViewportProps) {
+export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty, scanAsset }: PropertyViewportProps) {
   const property = useMemo(() => {
     const copy: any = structuredClone(sourceProperty ?? referenceProperty);
     for (const wall of copy.walls) {
@@ -194,7 +213,13 @@ export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onR
   return (
     <Canvas camera={{ position: [4.5, 8.5, 11], fov: 58, near: 0.1, far: 100 }} shadows>
       <color attach="background" args={['#101d27']} />
-      <PropertyScene property={property} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} />
+      {scanAsset ? <>
+        <ambientLight intensity={1.4} />
+        <directionalLight position={[4, 7, 6]} intensity={2.2} castShadow />
+        <gridHelper args={[12, 12, '#31546b', '#20394b']} position={[0, -1.65, 0]} />
+        <primitive object={scanAsset} />
+        <ScanOrbitControls />
+      </> : <PropertyScene property={property} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} />}
     </Canvas>
   );
 }
