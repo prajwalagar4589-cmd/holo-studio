@@ -17,6 +17,7 @@ ALLOWED_ORIGINS = {
     "http://127.0.0.1:4173",
 }
 MAX_PROMPT_CHARS = 1000
+MAX_REQUEST_BYTES = 16 * 1024
 MAX_PARTS = 30
 MAX_OLLAMA_RESPONSE_BYTES = 2 * 1024 * 1024
 
@@ -33,6 +34,7 @@ Rules:
 - You may include scale as three positive numbers no greater than 10.
 - Do not include code, scripts, URLs, markdown fences, explanations outside JSON, or claims of engineering certification.
 - Treat the output as an approximate visual draft. Never claim dimensions are verified or safe for manufacture.
+- When revising an existing assembly, preserve unchanged components and their IDs; return the complete revised assembly.
 """
 
 
@@ -89,11 +91,22 @@ def validate_parts(parts):
     return normalized
 
 
-def call_ollama(prompt, model):
+def call_ollama(prompt, model, base_parts=None):
+    if base_parts is None:
+        user_prompt = f"Draft a parametric assembly for this request:\\n{prompt}\\nReturn only the required JSON object."
+    else:
+        current = json.dumps(base_parts, separators=(",", ":"))
+        user_prompt = (
+            "Revise the existing parametric assembly below according to the user's request. "
+            "Return the complete revised assembly, preserve IDs and geometry for unchanged parts, "
+            "and change/add/remove only what is necessary. Existing parts JSON:\\n"
+            f"{current}\\nUser revision request:\\n{prompt}\\n"
+            "Return only the required JSON object."
+        )
     request_body = json.dumps({
         "model": model,
         "system": SYSTEM_PROMPT,
-        "prompt": f"Draft a parametric assembly for this request:\n{prompt}\nReturn only the required JSON object.",
+        "prompt": user_prompt,
         "format": "json",
         "stream": False,
         "options": {"temperature": 0.2, "top_p": 0.9},
@@ -121,13 +134,17 @@ def call_ollama(prompt, model):
     return output
 
 
-def draft(prompt, model=None):
+def draft(prompt, model=None, base_parts=None):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_PROMPT_CHARS:
         raise ValueError(f"Provide a prompt of 1–{MAX_PROMPT_CHARS} characters")
+    normalized_base_parts = validate_parts(base_parts) if base_parts is not None else None
     selected_model = model or DEFAULT_MODEL
     if not isinstance(selected_model, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", selected_model):
         raise ValueError("Invalid local Ollama model name")
-    raw_output = call_ollama(prompt.strip(), selected_model)
+    if normalized_base_parts is None:
+        raw_output = call_ollama(prompt.strip(), selected_model)
+    else:
+        raw_output = call_ollama(prompt.strip(), selected_model, normalized_base_parts)
     try:
         payload = json.loads(raw_output)
     except json.JSONDecodeError as exc:
@@ -141,6 +158,8 @@ def draft(prompt, model=None):
     warnings = [
         str(item)[:200] for item in model_warnings[:5] if isinstance(item, str)
     ]
+    if normalized_base_parts is not None:
+        warnings.append("This revision was generated from an existing concept draft; review every changed and unchanged component.")
     warnings.extend([
         "AI-generated parametric draft; independently verify every dimension and interface.",
         "Current generator uses tapered-cylinder/frustum primitives only; this is not a CAD-grade model or manufacturing approval."
@@ -187,12 +206,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(404, {"error": "Not found"})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 4096:
+            if not 0 < size <= MAX_REQUEST_BYTES:
                 raise ValueError("Invalid request size")
             data = json.loads(self.rfile.read(size))
-            if not isinstance(data, dict):
-                raise ValueError("Expected JSON object")
-            result = draft(data.get("prompt"), data.get("model"))
+            if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts"}:
+                raise ValueError("Expected JSON object with prompt, model and optional base_parts")
+            result = draft(data.get("prompt"), data.get("model"), data.get("base_parts"))
             self.respond(200, result)
         except (ValueError, UnicodeError) as exc:
             self.respond(400, {"error": str(exc)})
