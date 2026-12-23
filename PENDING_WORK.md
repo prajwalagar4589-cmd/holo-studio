@@ -622,3 +622,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Preserve existing manual rooms when adding AI proposals; clear stale AI requests on reset/image change.
 - [ ] Add room deletion/rename and polygon validation feedback during editing.
 - [ ] Add E2E coverage for multi-room edits, overlapping boundaries and invalid/self-intersecting polygons.
+
+### Verification snapshot — 24 December 2026
+- [x] CI run #1055: 196 Node tests, 16 Python tests, TypeScript/Vite build and browser E2E all passed.
+- [ ] Run real local Ollama/Gemma inference on the founder's Windows laptop and record latency, memory use and output quality.
+- [ ] Perform physical camera framing, gesture accuracy, double-click button and earpiece tests.
+- [ ] Complete remaining product gaps listed above; CI success does not mean production readiness.
