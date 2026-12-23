@@ -97,6 +97,22 @@ try {
     });
   });
 
+  let propertyVisionPayload = null;
+  await page.route('**/api/property/draft', async route => {
+    propertyVisionPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schemaVersion: 1,
+        source: 'ollama-local-vision',
+        model: 'gemma3:4b',
+        rooms: [{ id: 'living_room', name: 'Living room', polygon: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]] }],
+        warnings: ['Mocked local vision result for UI contract testing.']
+      })
+    });
+  });
+
   await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
   assert.match(await page.locator('.activation-panel').innerText(), /SYSTEM STANDBY/);
@@ -173,6 +189,18 @@ try {
   await page.getByRole('tab', { name: 'Real-estate studio' }).click();
   await page.locator('.property-hud').waitFor();
   assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/);
+
+  // Explicitly selected floor-plan image is sent to the local vision adapter for room suggestions.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+  await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles({ name: 'floor-plan.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: /Suggest rooms with local AI/ }).click();
+  await page.getByText(/Local Gemma 3 suggested 1 room outline/).waitFor();
+  assert.equal(propertyVisionPayload.image_type, 'image/png');
+  assert.equal(propertyVisionPayload.image_name, 'floor-plan.png');
+  assert.ok(propertyVisionPayload.image_base64.length > 0);
+  await page.getByRole('button', { name: 'Add room suggestions' }).click();
+  await page.locator('.plan-trace-room-list').getByText(/Living room/).waitFor();
+
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
