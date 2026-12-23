@@ -217,3 +217,11 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - This current direction supersedes the earlier exploratory README wording that described real estate as the initial business focus. Historical entries above are retained for traceability.
 - **Repository visibility warning:** as of this update, GitHub API metadata reports `private: false` (public). The 22 December historical log saying the repository was private reflects the state at that time, not the current state. Founder should change visibility in GitHub settings if public access is unintended. No visibility change was made by this agent.
 - **CI efficiency:** workflow triggers now run on pull-request lifecycle/synchronization and pushes to `main`, with manual `workflow_dispatch`; this avoids duplicate push + pull-request runs for each feature-branch commit.
+
+
+### 2026-12-23 — BOM export and source-asset provenance
+
+- Added an imported mesh-level BOM with per-node quantity, effective vertices/triangles, visibility and user-selected material label. `InstancedMesh` contributes one quantity per instance. CSV export quotes fields and neutralizes formula-leading names, including whitespace-prefixed formulas.
+- Added SHA-256 over original imported file bytes when Web Crypto is available. The inspector shows a short fingerprint; `.holo.json` stores the full optional hash; project restore recomputes and verifies it before replacing active state. Older projects without hashes remain supported. A hash mismatch rejects the open atomically.
+- **Verification:** Run #842 passed 63/63 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E including instanced BOM quantity, hidden-component BOM state and CSV export. Run #851 passed 64/64 Node tests, production build and Python service tests; its browser job is checking SHA-256 manifest verification and mismatch rejection.
+- **Limits:** BOM is a draft quantity schedule, not a cost/procurement engine; duplicate component names are not grouped and material is not inferred per part. SHA-256 is a content fingerprint, not a digital signature or trusted publisher identity.
