@@ -155,3 +155,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - See [real asset import contract](docs/REAL_ASSET_IMPORT.md). GitHub Actions must pass before calling this milestone verified.
 
 - **CI verification (23 December 2026):** GitHub Actions [run #620](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51269648318) completed successfully for the import implementation commit: dependency installation, Node tests (47/47), TypeScript/Vite production build and Python service tests all passed. This verifies automated checks, not browser interaction with real uploaded fixtures or Windows/webcam performance.
+
+- **Per-asset calibration follow-up:** The import inspector now accepts a known longest-side dimension in mm and an optional material density. It recalculates mesh dimensions, surface area, enclosed volume and rough mass. Without a length calibration, results stay in source units and mass is deliberately unavailable. Calibration/material choices are included in saved projects.
