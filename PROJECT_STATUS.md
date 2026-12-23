@@ -364,3 +364,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Gesture support now includes optional two-hand pinch scaling of a selected part, with preview, release-to-commit and a release-both-hands guard before one-hand commands resume. One-hand point/select, pinch-drag and open-hand explode remain. Physical gesture accuracy/performance still needs target-camera testing.
 
 - AI-suggested and manually traced room polygons now support direct vertex dragging in the floor-plan editor, so users can correct boundaries before generating the property geometry.
+
+### Latest CI verification — 24 December 2026
+- Run #1055 passed: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite build and browser E2E.
+- CI uses mocked Ollama and local vision responses; real model inference and physical hardware remain unverified.
+- Draft review PRs: #15 (Freecode integration target) and #16 (main candidate). Neither is merged.
