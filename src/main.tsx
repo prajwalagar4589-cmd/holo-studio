@@ -679,7 +679,11 @@ function App() {
               scale={part.transform.scale as [number, number, number]}
               onClick={(event) => { event.stopPropagation(); setSelected(part.id); }}
             >
-              <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />
+              {(part.attributes.shape ?? 'frustum') === 'box'
+                ? <boxGeometry args={[size[0], size[1], size[2]]} />
+                : (part.attributes.shape ?? 'frustum') === 'sphere'
+                  ? <sphereGeometry args={[size[0] / 2, 24, 16]} />
+                  : <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />}
               <meshStandardMaterial
                 color={selected === part.id ? '#ffce61' : material?.baseColor ?? '#aab9c4'}
                 transparent
