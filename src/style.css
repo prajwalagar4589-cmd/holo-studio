@@ -19,6 +19,16 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .inspector-panel dl{display:grid;grid-template-columns:1fr;gap:4px;font-size:12px}
 .inspector-panel dt{color:#7398ad;margin-top:8px}
 .inspector-panel dd{margin:0;color:#d8e7ef;overflow-wrap:anywhere}
+.field-label{display:block;margin:12px 0 4px;color:#a9c3d5;font-size:12px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.metric-grid div{background:#0d2233;border:1px solid #29475e;border-radius:8px;padding:8px}
+.metric-grid small{display:block;color:#7398ad;font-size:11px}
+.metric-grid b{color:#eaf7ff;font-size:13px}
+.scale-row{display:grid;grid-template-columns:18px 1fr 44px;align-items:center;gap:8px;margin:6px 0;color:#a9c3d5;font-size:12px}
+.button-row,.variant-save{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.variant-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;font-size:12px}
+.variant-row small{display:block;color:#7398ad}
+.muted{color:#7398ad;font-size:12px}
 @media(max-width:900px){.rnd-layout{grid-template-columns:1fr}.workspace-panel{max-height:180px}.rnd-layout .viewport{height:55vh}}
 
 .evidence-panel{margin-top:18px;padding:16px;border:1px solid #29495e;border-radius:10px;background:#101f2c}

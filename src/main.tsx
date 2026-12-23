@@ -6,6 +6,7 @@ import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
 import { createHandTracker } from './handTracking';
 import type { HandTracker, Landmark } from './handTracking';
 import { pen } from './scene.mjs';
+import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
@@ -23,6 +24,10 @@ type FrameSnapshot = {
 };
 
 type GestureStatus = 'off' | 'starting' | 'active' | 'error';
+
+function safePartMetrics(part: any, mmPerUnit: number, scale: [number, number, number], material: string) {
+  try { return partMetrics(part, mmPerUnit, scale, material); } catch { return null; }
+}
 const clampGesture = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 
 function pickPartAt(ndc: [number, number], camera: THREE.Camera, scene: THREE.Scene): string | null {
@@ -76,6 +81,11 @@ function App() {
   const [selected, setSelected] = useState('');
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
+  const [refMm, setRefMm] = useState(140);
+  const [partScale, setPartScale] = useState<[number, number, number]>([1, 1, 1]);
+  const [partMaterial, setPartMaterial] = useState('ABS');
+  const [variants, setVariants] = useState<any[]>([]);
+  const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
   const [reticle, setReticle] = useState<[number, number] | null>(null);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
@@ -205,6 +215,15 @@ function App() {
     () => exploded ? computeExplodedTransforms(scene.entities, 'legacy-assembly-root', 0.9) : new Map(),
     [scene, exploded]
   );
+  const legacyParts = useMemo(
+    () => parts.map((part: any) => ({ id: part.id, size: part.attributes.legacySize, position: part.transform.translation, shape: part.attributes.shape ?? 'frustum', scale: part.id === selected ? partScale : (part.transform.scale ?? [1, 1, 1]), material: part.id === selected ? partMaterial : (part.attributes.material ?? 'ABS'), color: materialsById.get(part.materialRefs?.[0])?.baseColor ?? '#aab9c4' })),
+    [parts, selected, partScale, partMaterial, materialsById]
+  );
+  const sceneExtentValue = useMemo(() => { try { return sceneExtent(legacyParts); } catch { return 0; } }, [legacyParts]);
+  const mmPerUnit = sceneExtentValue > 0 ? refMm / sceneExtentValue : 0;
+  const selectedLegacy = legacyParts.find((part: any) => part.id === selected) ?? null;
+  const selectedMetrics = selectedLegacy && mmPerUnit > 0 ? safePartMetrics(selectedLegacy, mmPerUnit, partScale, partMaterial) : null;
+  const originalMetrics = selectedLegacy && mmPerUnit > 0 ? safePartMetrics(selectedLegacy, mmPerUnit, [1, 1, 1], selectedLegacy.material) : null;
 
   async function inspectEvidence(files: FileList | null, role: 'floor_plan' | 'photo' | 'scan') {
     if (!files || files.length === 0) return;
@@ -253,6 +272,25 @@ function App() {
     } catch (error) {
       setEvidenceStatus(error instanceof Error ? error.message : 'Could not open this floor plan for tracing.');
     }
+  }
+
+  function applyPartScale() {
+    if (!selected) return;
+    try {
+      const next = applySceneCommand(scene, { type: 'entity.scale', entityId: selected, factors: partScale });
+      setHistory([...history, next]);
+      setStatus('Scale applied as an undoable scene revision.');
+    } catch {
+      setStatus('Could not apply scale. The scale command may not be supported for this entity.');
+    }
+  }
+
+  function saveVariant() {
+    if (!selectedMetrics || !selected) return;
+    const name = variantName.trim() || `Variant ${variants.length + 1}`;
+    setVariants([...variants, { id: Date.now(), name, part: selected, scale: [...partScale], material: partMaterial, dims: [...selectedMetrics.dimensions], mass: selectedMetrics.mass }]);
+    setVariantName('');
+    setStatus(`Saved ${name} for comparison; it is not applied yet.`);
   }
 
   function moveSelected() {
@@ -368,6 +406,9 @@ function App() {
       </section>
       <aside className="workspace-panel inspector-panel">
         <h2>Inspector</h2>
+        <label className="field-label" htmlFor="ref-mm">Known longest side (mm)</label>
+        <input id="ref-mm" type="number" min="1" max="5000" value={refMm} onChange={(event) => setRefMm(Math.min(5000, Math.max(1, Number(event.target.value) || 1)))} />
+        <p className="muted">Calibration: {mmPerUnit > 0 ? `${mmPerUnit.toFixed(2)} mm per scene unit` : 'unavailable'} — enter a real dimension.</p>
         {selectedPart ? <>
           <p className="panel-kicker">Selected component</p>
           <h3>{selectedPart.name}</h3>
@@ -378,6 +419,30 @@ function App() {
             <dt>Material</dt><dd>{materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
             <dt>Evidence</dt><dd>Legacy prototype data</dd>
           </dl>
+          {selectedMetrics && originalMetrics ? <div className="metric-grid">
+            <div><small>Geometry</small><b>{String(selectedMetrics.shape).toUpperCase()}</b></div>
+            <div><small>Dimensions X × Y × Z (mm)</small><b>{selectedMetrics.dimensions.map((value: number) => value.toFixed(1)).join(' × ')}</b></div>
+            <div><small>Volume</small><b>{(selectedMetrics.volume / 1000).toFixed(2)} cm³</b></div>
+            <div><small>Estimated mass</small><b>{selectedMetrics.mass.toFixed(2)} g</b></div>
+            <div><small>Density</small><b>{selectedMetrics.density.toFixed(2)} g/cm³</b></div>
+            <div><small>Original mass</small><b>{originalMetrics.mass.toFixed(2)} g</b></div>
+          </div> : <p className="muted">Primitive metrics unavailable — check calibration/material.</p>}
+          <label className="field-label" htmlFor="part-material">Material</label>
+          <select id="part-material" value={partMaterial} onChange={(event) => setPartMaterial(event.target.value)}>{Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}</select>
+          <p className="muted">What-if scale — visual preview only, applied via Move/Undo revisions after you commit with Apply scale</p>
+          {(['X', 'Y', 'Z'] as const).map((axis, index) => (
+            <label className="scale-row" key={axis}><span>{axis}</span><input aria-label={`Scale ${axis}`} type="range" min="50" max="200" step="5" value={partScale[index] * 100} onChange={(event) => setPartScale(partScale.map((value, axisIndex) => axisIndex === index ? Number(event.target.value) / 100 : value) as [number, number, number])} /><b>{partScale[index] * 100}%</b></label>
+          ))}
+          <div className="button-row">
+            <button onClick={applyPartScale}>Apply scale</button>
+            <button className="secondary" onClick={() => { setPartScale([1, 1, 1]); setPartMaterial(selectedLegacy?.material ?? 'ABS'); }}>Reset</button>
+          </div>
+          <h3>Variant comparison</h3>
+          <div className="variant-save"><input aria-label="Variant name" placeholder="Name this variant" value={variantName} onChange={(event) => setVariantName(event.target.value)} /><button onClick={saveVariant}>Save</button></div>
+          {variants.filter((variant: any) => variant.part === selected).map((variant: any) => (
+            <div className="variant-row" key={variant.id}><b>{variant.name}</b><small>{variant.dims.map((value: number) => value.toFixed(1)).join(' × ')} mm · {variant.mass.toFixed(2)} g</small><button className="secondary small" onClick={() => { setPartScale(variant.scale); setPartMaterial(variant.material); }}>Preview</button></div>
+          ))}
+          <p className="muted">Variants are session-only snapshots. Primitive estimates only — not CAD validation.</p>
         </> : <p>Select a component in the model tree or viewport to inspect its properties.</p>}
       </aside>
     </div>

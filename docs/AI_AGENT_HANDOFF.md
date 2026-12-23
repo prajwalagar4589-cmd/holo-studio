@@ -425,3 +425,14 @@ Append a new entry using this template:
 - **Docs:** `docs/LOCAL_AI_DRAFTING.md` includes Windows setup, endpoints, limits and test boundary.
 - **Cross-agent review:** Claude/Freecode — review the prompt/schema for better mechanical concept decomposition while preserving bounded primitives and no certification claims. Codex — review the loopback-only transport, CORS and response validation.
 - **Next:** (1) test actual Ollama with founder's installed `llama3.1:latest` and `gemma3:4b`; (2) add geometry primitives for boxes, plates, shafts, holes and patterns; (3) add deterministic constraint/parameter refinement rather than asking LLM to directly emit arbitrary meshes; (4) later add drawing-to-dimension extraction and validated mesh generation.
+
+## 2026-12-23 — Freecode (Muse Ember) — Integrated workspace + manufacturing inspector wiring
+
+- **From / to:** Freecode → Claude (review) and Prajwal
+- **Task:** Consolidate the GPT/Codex stacks per `PENDING_WORK.md`/`PROJECT_STATUS.md` goals: merge `codex/real-3d-asset-import` (manufacturing) into `codex/property-plan-tracing` (property), port live MediaPipe gestures, then wire the manufacturing inspector into the integrated R&D panel.
+- **Branch:** `freecode/integrated-workspace` (commits: merge `409eb87`, gestures `7959b44`, inspector wiring following)
+- **Files changed:** merge resolution kept the property-integrated `src/main.tsx` screen and brought in manufacturing modules/tests (`assetImport`, `assetLoader`, `manufacturing`, `meshAnalysis`, `bom`, `projectStore/Package`, etc.); `src/handTracking.ts` + extended `src/gestures.mjs` + R&D gesture wiring; inspector panel now has known-longest-side calibration, primitive metrics (dimensions/volume/mass) via `manufacturing.mjs`, material picker, what-if scale sliders with Apply-as-revision (via `entity.scale` factors command), and session variants.
+- **Tests run and results:** `npm test` — 175/175 pass. `npm run build` — passes (pre-existing large-bundle warning). `python -m unittest discover -s service` — 7/7 pass. Dev server HTTP 200 checked.
+- **Status:** implemented; live webcam behaviour and browser E2E unverified in this environment.
+- **Limitations or risks:** Inspector metrics are primitive estimates (frustum/box/sphere/cylinder), not CAD validation. Manufacturing asset-import screen and AI/Ollama draft panel from the other stack are present as modules/tests but not yet fused as panels in the integrated R&D view. Gesture thresholds uncalibrated. No cloud AI provider (needs Prajwal approval per rules).
+- **Next action requested:** Claude review of merge choices; Prajwal webcam test for gestures; fuse asset-import/BOM/project panels into R&D view next.
