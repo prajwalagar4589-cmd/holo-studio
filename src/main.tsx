@@ -148,6 +148,7 @@ function App() {
     sessionRef.current = createGestureSession();
     twoHandScaleSessionRef.current.reset();
     scaleGestureRef.current = null;
+    smootherRef.current(null);
     secondarySmootherRef.current(null);
     previewRef.current = null;
     setGesturePreview(null);
@@ -163,6 +164,8 @@ function App() {
       if (scaleEvent.type === 'scale-start') {
         sessionRef.current = createGestureSession();
         gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+        smootherRef.current(null);
+        secondarySmootherRef.current(null);
         previewRef.current = null;
         setGesturePreview(null);
         const entityId = selectedRef.current;
