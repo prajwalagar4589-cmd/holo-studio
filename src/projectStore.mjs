@@ -65,16 +65,31 @@ function validateWorkspace(workspace, parts) {
   };
 }
 
+
+function validateEmbeddedAsset(asset) {
+  if (asset === null || asset === undefined) return null;
+  if (typeof asset !== 'object' || Array.isArray(asset)) throw new Error('Invalid embedded asset');
+  if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255) throw new Error('Invalid embedded asset name');
+  if (typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl)) throw new Error('Invalid or oversized embedded asset data');
+  const referenceMm = asset.referenceMm ?? '';
+  if (typeof referenceMm !== 'string' || referenceMm.length > 24 || (referenceMm.trim() && (!Number.isFinite(Number(referenceMm)) || Number(referenceMm) <= 0 || Number(referenceMm) > 5000))) {
+    throw new Error('Invalid embedded asset calibration');
+  }
+  const material = asset.material ?? '';
+  if (typeof material !== 'string' || (material && !Object.hasOwn(MATERIALS, material))) throw new Error('Invalid embedded asset material');
+  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material };
+}
+
 export function createProjectDocument({ parts, workspace, asset = null }) {
   validateParts(parts);
-  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl) || (asset.referenceMm !== undefined && (typeof asset.referenceMm !== 'string' || asset.referenceMm.length > 24 || (asset.referenceMm.trim() && (!Number.isFinite(Number(asset.referenceMm)) || Number(asset.referenceMm) <= 0 || Number(asset.referenceMm) > 5000)))) || (asset.material !== undefined && (typeof asset.material !== 'string' || (asset.material && !Object.hasOwn(MATERIALS, asset.material))))) throw new Error('Invalid or oversized embedded asset');
+  const embeddedAsset = validateEmbeddedAsset(asset);
   return {
     format: FORMAT,
     schemaVersion: VERSION,
     savedAt: new Date().toISOString(),
     scene: { parts: structuredClone(parts) },
     workspace: validateWorkspace(workspace, parts),
-    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl, referenceMm: asset.referenceMm ?? '', material: asset.material ?? '' } : null
+    asset: embeddedAsset
   };
 }
 
@@ -91,7 +106,7 @@ export function parseProjectDocument(input) {
   validateParts(document.scene.parts);
   const workspace = validateWorkspace(document.workspace, document.scene.parts);
   const asset = document.asset ?? null;
-  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl) || (asset.referenceMm !== undefined && (typeof asset.referenceMm !== 'string' || asset.referenceMm.length > 24 || (asset.referenceMm.trim() && (!Number.isFinite(Number(asset.referenceMm)) || Number(asset.referenceMm) <= 0 || Number(asset.referenceMm) > 5000)))) || (asset.material !== undefined && (typeof asset.material !== 'string' || (asset.material && !Object.hasOwn(MATERIALS, asset.material))))) throw new Error('Invalid or oversized embedded asset');
+  const embeddedAsset = validateEmbeddedAsset(asset);
   return {
     format: FORMAT,
     schemaVersion: VERSION,
