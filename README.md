@@ -483,3 +483,5 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - **Wearable camera framing:** The active tracker now exposes its existing local stream to a small live preview in the activation panel. This lets the user verify shirt-camera framing and hand visibility without opening a second camera stream. It appears only while tracking is active and disappears in standby.
 
 - **Two-hand scaling:** The MediaPipe tracker can request two hands. After selecting a part, pinching with both hands and moving them apart/together previews a proportional scale change; releasing both hands commits an undoable revision. A setting allows disabling the second-hand pass for lower-power devices. Also corrected the one-hand pinch-drag origin so movement starts from the selected part's actual translation.
+
+- **Editable property outlines:** Accepted room polygons now expose draggable vertex handles. Users can correct local AI-suggested boundaries before scale calibration and 3D draft generation; manual traces are preserved when AI suggestions are added.
