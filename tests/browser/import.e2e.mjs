@@ -206,8 +206,8 @@ try {
 
   const instancedPanel = await importFixture(page, fixtures.instancedGlb, 'GLB', 2);
   const instancedText = await instancedPanel.innerText();
-  assert.match(instancedText, /Meshes \/ nodes\\s+2 \/ 3/);
-  assert.match(instancedText, /Vertices\\s+6/);
+  assert.ok(instancedText.includes(['Meshes / nodes', '2 / 3'].join('\\n')), 'Instanced GLB should report two mesh instances across three scene nodes: ' + instancedText);
+  assert.ok(instancedText.includes(['Vertices', '6'].join('\\n')), 'Instanced GLB should report six effective vertices: ' + instancedText);
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
