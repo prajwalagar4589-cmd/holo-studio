@@ -125,7 +125,7 @@ def draft(prompt, model=None):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_PROMPT_CHARS:
         raise ValueError(f"Provide a prompt of 1–{MAX_PROMPT_CHARS} characters")
     selected_model = model or DEFAULT_MODEL
-    if not isinstance(selected_model, str) or not re.fullmatch(r"[a-zA-Z0-9._:/-]{1,128}", selected_model):
+    if not isinstance(selected_model, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", selected_model):
         raise ValueError("Invalid local Ollama model name")
     raw_output = call_ollama(prompt.strip(), selected_model)
     try:
