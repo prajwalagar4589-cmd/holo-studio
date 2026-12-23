@@ -184,7 +184,7 @@ function App() {
     <div className="workspace"><section className="work-area">
       <section className="viewport" aria-label="Interactive 3D assembly"><Canvas camera={{position:[3,2,6],fov:42}} onPointerMissed={()=>{if(!measureMode)setSelected('');}}>
         <CameraRig/><ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/><gridHelper args={[12,12,'#234c66','#183346']} position={[0,-3,0]}/>
-        {importedAsset&&<primitive object={importedAsset.root} onPointerDown={(e:any)=>{e.stopPropagation();setSelectedImportedNode(e.object.uuid);setStatus(`Selected ${e.object.name || e.object.type} in ${importedAsset.name}.`);}}/>}{parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
+        {importedAsset&&<primitive object={importedAsset.root} onPointerDown={(e:any)=>{e.stopPropagation();setSelectedImportedNode(e.object.uuid);setStatus(`Selected ${e.object.name || e.object.type} in ${importedAsset.name}.`);}}/>}{!importedAsset && parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
           <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/><meshStandardMaterial color={selected===p.id?'#ffce61':p.color} transparent opacity={p.id==='body'?.45:1}/>
         </mesh>)}
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
