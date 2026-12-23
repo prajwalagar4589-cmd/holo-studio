@@ -147,7 +147,7 @@ The UI must always show the current state. A camera or tracking failure must nev
 
 - The app must be launched manually and starts in Standby. The activation panel accepts a screen double-click test or a USB-HID keyboard chord: **Ctrl + Alt + Shift + H twice**, with a 80–450 ms inter-press window. A single press is ignored.
 - A wired USB button controller should emit the same key chord twice. Exact controller wiring and enclosure dimensions remain pending selection of a physical USB-HID board/button.
-- The camera source can be selected in the app after browser camera permission is granted. The camera is no longer forced to selfie-facing mode, which is important for an external shirt-mounted camera. The first pass still tracks one hand for performance.
+- The camera source can be selected in the app after browser camera permission is granted. The camera is no longer forced to selfie-facing mode, which is important for an external shirt-mounted camera. The tracker supports one-hand commands and optional two-hand scaling; disable two-hand mode if the laptop cannot sustain the extra load.
 - The app can test microphone input level locally and speak a short status through the operating system's default output device. The meter does not record or transcribe audio. Local speech-to-text is not yet implemented.
 - The app's current local AI prompt panel calls the loopback Ollama service and previews a concept before user acceptance. It is limited to the current frustum-based parametric part schema.
 - The R&D viewport can import a local GLB/glTF/OBJ/STL file and export a draft mesh BOM CSV. Imported source files remain session-only in this integration and are not included in canonical scene JSON export.
