@@ -67,6 +67,39 @@ export function validateNodeOverrides(value = []) {
   });
 }
 
+/** Capture source-local node state once per asset load for reset/undo. */
+export function captureNodeBaseState(root) {
+  const base = new Map();
+  root.traverse(object => {
+    if (object === root) return;
+    base.set(getObjectPath(root, object), {
+      visible: object.visible,
+      position: object.position.toArray(),
+      rotationDeg: [object.rotation.x, object.rotation.y, object.rotation.z].map(value => value * 180 / Math.PI),
+      scale: object.scale.toArray()
+    });
+  });
+  return base;
+}
+
+export function restoreNodeBaseState(root, path, baseState) {
+  const object = getObjectAtPath(root, path);
+  const base = baseState?.get(path);
+  if (!base) throw new Error('Original imported-node transform is unavailable');
+  object.visible = base.visible;
+  object.position.set(...base.position);
+  object.rotation.set(base.rotationDeg[0] * Math.PI / 180, base.rotationDeg[1] * Math.PI / 180, base.rotationDeg[2] * Math.PI / 180);
+  object.scale.set(...base.scale);
+  object.updateMatrix();
+  root.updateMatrixWorld(true);
+}
+
+export function restoreAllNodeBaseState(root, baseState) {
+  if (!(baseState instanceof Map)) throw new Error('Original imported-node state is unavailable');
+  for (const path of baseState.keys()) restoreNodeBaseState(root, path, baseState);
+  root.updateMatrixWorld(true);
+}
+
 /** Apply only validated local node overrides after the asset has loaded successfully. */
 export function applyNodeOverrides(root, overrides = []) {
   const validated = validateNodeOverrides(overrides);
