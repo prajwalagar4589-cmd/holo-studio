@@ -485,3 +485,10 @@ Append a new entry using this template:
 ### Wearable camera framing preview update — 24 December 2026
 - Extended the hand tracker start contract with an optional active-stream callback. The R&D activation panel displays the same stream in a compact preview while tracking is active; it does not request a second camera stream.
 - The preview is removed when entering standby or when tracking startup fails. The live stream remains local. The user must still test the real shirt-mounted camera and verify both hands remain visible.
+
+ 
+### Two-hand gesture integration update — 24 December 2026
+- Extended the optional MediaPipe tracker to return up to two hand landmark arrays; the UI setting selects one- or two-hand tracking at startup and is disabled while the tracker is active.
+- Added `createTwoHandScaleSession`: pinch with both hands, then move apart/together to scale the selected part. Scale is bounded to 0.25–4× relative to gesture start, shown as a preview and committed on release. The session waits for both hands to release before resuming single-hand commands.
+- Added pure gesture tests for start/change/end, scaling direction, clamp, one-hand rejection and release guard. Fixed the existing pinch-drag path to capture the selected entity's initial translation.
+- Real camera ordering, occlusion, threshold, false-positive rate and frame-time still require physical target-laptop validation.
