@@ -168,8 +168,10 @@ export function createTwoHandScaleSession({
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const isPinching = (hand) => {
     if (!Array.isArray(hand) || hand.length < 10) return false;
+    const points = [hand[0], hand[4], hand[8], hand[9]];
+    if (!points.every(point => point && Number.isFinite(point.x) && Number.isFinite(point.y))) return false;
     const size = distance(hand[0], hand[9]);
-    return size > 0 && distance(hand[4], hand[8]) / size <= pinchRatioThreshold;
+    return size > 0 && Number.isFinite(size) && distance(hand[4], hand[8]) / size <= pinchRatioThreshold;
   };
   const palmCenter = (hand) => ({
     x: (hand[0].x + hand[9].x) / 2,
@@ -194,7 +196,7 @@ export function createTwoHandScaleSession({
 
     if (!active && bothPinching) {
       const currentDistance = distance(palmCenter(left), palmCenter(right));
-      if (currentDistance < minHandDistance) return null;
+      if (!Number.isFinite(currentDistance) || currentDistance < minHandDistance) return null;
       active = true;
       startDistance = currentDistance;
       lastFactor = 1;
@@ -203,6 +205,7 @@ export function createTwoHandScaleSession({
 
     if (active && bothPinching) {
       const currentDistance = distance(palmCenter(left), palmCenter(right));
+      if (!Number.isFinite(currentDistance) || !(startDistance > 0)) return null;
       const factor = Math.max(minScaleFactor, Math.min(maxScaleFactor, currentDistance / startDistance));
       lastFactor = factor;
       return { type: 'scale-change', factor, distance: currentDistance };
