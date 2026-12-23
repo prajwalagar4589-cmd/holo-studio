@@ -57,7 +57,7 @@ This is a manual, session-only geometric workflow. It does not perform AI room s
 
 The integrated branch retains the Manufacturing R&D and Real-estate Studio tabs. Manufacturing R&D includes the canonical scene inspector, local MediaPipe hand tracking, local Ollama concept drafting with accept/discard preview, local GLB/glTF/OBJ/STL import, a mesh BOM CSV export, and canonical scene JSON save/open.
 
-The wearable activation panel accepts a screen double-click test or a USB-HID controller that sends **Ctrl + Alt + Shift + H twice**. The app must already be open. Camera capture remains opt-in and is stopped when entering standby. A camera dropdown supports choosing an external shirt-mounted USB camera. The first implementation tracks one hand and maps gestures only in Manufacturing R&D.
+The wearable activation panel accepts a screen double-click test or a USB-HID controller that sends **Ctrl + Alt + Shift + H twice**. The app must already be open. Camera capture remains opt-in and is stopped when entering standby. A camera dropdown supports choosing an external shirt-mounted USB camera. The tracker supports one-hand commands and optional two-hand scaling, but gestures currently map only in Manufacturing R&D.
 
 Audio controls let the user select and locally meter a microphone input; the meter does not record, store, transcribe or transmit audio. A short speech-output test and optional activation/standby speech use the OS default output device. Local speech-to-text is not yet integrated; browser/cloud transcription is intentionally avoided pending a local-engine decision.
 
