@@ -20,3 +20,12 @@ test('rejects invalid scene payloads and oversized documents', () => {
   assert.throws(() => parseSceneDocument(JSON.stringify({ format: 'holo-studio-scene', version: 1, scene: { ...scene, entities: [] } })));
   assert.throws(() => parseSceneDocument(' '.repeat(10 * 1024 * 1024 + 1)));
 });
+
+test('canonical conversion preserves AI material and scale metadata', () => {
+  const converted = convertLegacyPartsToScene([
+    { id: 'spring', size: [1, 4, 1], position: [0, 0, 0], color: '#aabbcc', material: 'Brass', scale: [1, 2, 1] }
+  ], 'conversion-metadata-test');
+  const part = converted.entities.find(entity => entity.kind === 'part');
+  assert.equal(part.attributes.material, 'Brass');
+  assert.deepEqual(part.transform.scale, [1, 2, 1]);
+});
