@@ -485,3 +485,8 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - **Two-hand scaling:** The MediaPipe tracker can request two hands. After selecting a part, pinching with both hands and moving them apart/together previews a proportional scale change; releasing both hands commits an undoable revision. A setting allows disabling the second-hand pass for lower-power devices. Also corrected the one-hand pinch-drag origin so movement starts from the selected part's actual translation.
 
 - **Editable property outlines:** Accepted room polygons now expose draggable vertex handles. Users can correct local AI-suggested boundaries before scale calibration and 3D draft generation; manual traces are preserved when AI suggestions are added.
+
+### Latest verification — 24 December 2026
+- GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
+- The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
+- See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.
