@@ -142,3 +142,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - This is deliberately **not** advertised as working model import. Geometry parsing, viewport integration, hierarchy and transform preservation, unit handling, source hashing and topology validation remain to be implemented and tested.
 - Added focused Node tests and [the preflight contract](docs/ASSET_IMPORT_PREFLIGHT.md). GitHub Actions run #584 is currently in progress; no passing result is claimed yet.
 - [PR #12](https://github.com/prajwalagar4589-cmd/holo-studio/pull/12) is stacked on PR #11. No branch has been merged.
+
+
+### 2026-12-23 — ChatGPT — Real local 3D asset loading and project embedding
+
+- Added a browser-side loader path for GLB/glTF 2.0, OBJ and STL using Three.js loaders after local preflight. Imported geometry is displayed in the existing manufacturing viewport; GLTF/OBJ scene hierarchy is retained in the loaded object graph.
+- The import inspector reports source-coordinate bounds and node/mesh/vertex/triangle counts. Source units remain explicitly unspecified; fit-to-viewport scaling is visual only and is not a physical calibration.
+- Embedded local source files up to 6 MB in portable `.holo.json` projects and restore them through the same loader. Larger files remain session-only and trigger a save warning. Project-store tests cover embedded-asset round trips and invalid/oversized assets.
+- Added post-parse limits of 20,000 nodes, 5 million vertices and 2 million triangles. These checks do not replace worker isolation or parser sandboxing.
+- Not yet done: mesh-analysis integration, component-tree selection/editing, units/axis calibration, asset hashes, OBJ MTL/texture support, large-asset sidecar packaging and browser E2E with redistributable real fixtures.
+- See [real asset import contract](docs/REAL_ASSET_IMPORT.md). GitHub Actions must pass before calling this milestone verified.
