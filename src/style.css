@@ -20,3 +20,6 @@ main{max-width:1600px;margin:auto;padding:22px 24px 18px}
 .bom-table th,.bom-table td{padding:7px 6px;text-align:left;border-bottom:1px solid #1e4055;white-space:nowrap}
 .bom-table th{position:sticky;top:0;background:#102536;color:#9fe8ff}
 .bom-table td{color:#c0d7e2}
+
+.panel-section textarea{width:100%;box-sizing:border-box;border:1px solid #315a70;border-radius:6px;padding:9px;background:#071722;color:#e1eff8;font:inherit;font-size:12px;resize:vertical;min-height:70px}
+.panel-section button:disabled{opacity:.45;cursor:not-allowed}
