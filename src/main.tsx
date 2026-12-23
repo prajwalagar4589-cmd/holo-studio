@@ -7,6 +7,7 @@ import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
 import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing.mjs';
 import { checkPrototypeConstraints } from './prototypeChecks.mjs';
 import { isClickMovement } from './pointerIntent.mjs';
+import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
 import './style.css';
 
 type V3 = [number, number, number];
@@ -39,6 +40,7 @@ function App() {
   const [minFeatureMm, setMinFeatureMm] = useState('');
   const [prototypeCheck, setPrototypeCheck] = useState<any>(null);
   const pointerStart = useRef<PointerStart | null>(null);
+  const projectFileInput = useRef<HTMLInputElement | null>(null);
   const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
   const metrics = part ? partMetrics(part, factor, scale, material) : null;
   const original = part ? partMetrics(part, factor, [1,1,1], part.material ?? 'ABS') : null;
@@ -90,6 +92,55 @@ function App() {
       if(!r.ok||d.schemaVersion!==1) throw new Error('Draft unavailable'); validateParts(d.parts); setHistory([...history,d.parts]); setExtent(sceneExtent(d.parts)); setSelected(''); setVariants([]); clearMeasures(); setStatus('Loaded local template. Calibrate its longest side before measuring.');
     } catch { setStatus('Could not load draft. Start the local scene service first.'); }
   }
+  function saveProject() {
+    try {
+      const json = serializeProjectDocument({
+        parts,
+        workspace: { selected, exploded, refMm, variants, measures, buildEnvelope }
+      });
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `holo-studio-project-${new Date().toISOString().replace(/[:.]/g, '-')}.holo.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Project file exported. Keep the .holo.json file to reopen this workspace later.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save project.');
+    }
+  }
+  async function openProjectFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 10_000_000) throw new Error('Project file exceeds the 10 MB limit.');
+      const project = parseProjectDocument(await file.text());
+      const nextParts = project.scene.parts;
+      setHistory([nextParts]);
+      setExtent(sceneExtent(nextParts));
+      setSelected(project.workspace.selected);
+      const selectedPart = nextParts.find((p: any) => p.id === project.workspace.selected);
+      setScale(selectedPart?.scale ?? [1, 1, 1]);
+      setMaterial(selectedPart?.material ?? 'ABS');
+      setExploded(project.workspace.exploded);
+      setRefMm(project.workspace.refMm);
+      setVariants(project.workspace.variants);
+      setVariantId(Math.max(0, ...project.workspace.variants.map(v => v.id)) + 1);
+      setMeasures(project.workspace.measures);
+      setMeasureId(Math.max(0, ...project.workspace.measures.map(m => m.id)) + 1);
+      setBuildEnvelope(project.workspace.buildEnvelope);
+      setMeasureMode(false);
+      setFirstPoint(null);
+      setPrototypeCheck(null);
+      setStatus(`Opened ${file.name}. Scene and workspace settings restored.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.');
+    }
+  }
   return <main>
     <header className="topbar"><div><h1>Holo Studio</h1><p>Manufacturing R&amp;D workspace</p></div><span className="status-chip">LOCAL PROTOTYPE</span></header>
     <div className="workspace"><section className="work-area">
@@ -101,7 +152,7 @@ function App() {
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
         {measures.map(m=><group key={m.id}><MeasureLine a={m.a} b={m.b}/><mesh position={m.a}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh><mesh position={m.b}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh></group>)}
       </Canvas><div className="viewport-label">{measureMode?'MEASURE · CLICK TWO POINTS':exploded?'EXPLODED ASSEMBLY':'ASSEMBLED VIEW'} · DRAG TO ORBIT</div></section>
-      <nav className="toolbar"><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
+      <nav className="toolbar"><button onClick={saveProject}>Save project</button><button onClick={()=>projectFileInput.current?.click()}>Open project</button><input ref={projectFileInput} type="file" accept=".json,.holo.json,application/json" onChange={openProjectFile} hidden/><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
       <div className="status-line" role="status">{status}</div>
     </section>
     <aside className="side-panel">

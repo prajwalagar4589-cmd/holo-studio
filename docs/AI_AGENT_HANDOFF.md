@@ -152,3 +152,43 @@ Append a new entry using this template:
 - **Status:** Automated CI passed; importer and UI integration remain pending.
 - **Limitations or risks:** Edge-closed and consistently wound topology is not full CAD validity. Self-intersections, vertex-manifoldness and CAD tolerances are not checked.
 - **Next action requested:** Review PR #6 after PR #5. Continue with a local GLB/OBJ/STL import adapter and explicit unit/transform/provenance handling.
+
+
+## 2026-12-23 — ChatGPT — Portable project save and restore
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Close the immediate persistence gap in the manufacturing workspace with a portable, validated project file.
+- **Branch:** `codex/project-save-load`, based on the PR #6 imported-mesh analysis head.
+- **Commit / PR:** Implementation commits: `3969243a210e6277255a28746e20345ef2861f9c` (project document module), `99e2b9cade5876007b18dab43a63a4eaf88cc6e7` (tests), `c18f39b310b7b090ee0d9c4820203f241f39954f` (UI integration). PR creation and CI are pending.
+- **Files changed:** `src/projectStore.mjs`, `tests/projectStore.test.mjs`, `src/main.tsx`; this handoff, README and development guide; new `docs/PROJECT_FILE_FORMAT.md`.
+- **Behaviour:** Save downloads a `.holo.json` file. Open validates the entire document before replacing the active scene, then restores scene parts, selected component, view mode, calibration, variants, measurements and build-envelope inputs. The document is versioned and has a 10 MB input limit.
+- **Tests run and results:** Added unit coverage for round-trip state, edited scene revisions, unsupported versions, malformed/oversized JSON, duplicate IDs, invalid calibration, dangling selections, unsafe variant/measurement references and invalid build envelopes. These tests have been committed but have not yet been executed locally; CI is required before claiming a pass.
+- **Status:** Implemented on branch; automated verification pending.
+- **Limitations or risks:** No browser E2E has been run. No cloud sync or browser autosave is included. Imported binary mesh assets are not embedded in the project file yet. Successful open starts a new undo history at the restored revision.
+- **Next action requested:** Review the PR and CI; add browser save/reopen coverage; then extend the project manifest to include imported mesh assets, source hashes, units, transforms and provenance. Keep import local-first and do not add paid/cloud storage.
+
+
+## 2026-12-23 — ChatGPT — Project persistence PR publication correction
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Correct the publication status in the preceding handoff entry.
+- **Branch:** `codex/project-save-load`.
+- **Commit / PR:** PR #11 is now open: https://github.com/prajwalagar4589-cmd/holo-studio/pull/11. It targets `codex/imported-mesh-metrics` and is stacked after PR #6. The PR reports mergeable at the latest check; no merge has occurred.
+- **Files changed:** `src/main.tsx` download URL cleanup now waits one second after triggering the download to avoid revoking the object URL before the browser has consumed it.
+- **Tests run and results:** GitHub Actions push run #571 was queued; no passing result is claimed yet.
+- **Status:** PR published; automated checks pending.
+- **Limitations or risks:** Browser download and file-picker behaviour still needs E2E validation.
+- **Next action requested:** Review CI and the full PR stack before considering integration.
+
+
+## 2026-12-23 — ChatGPT — Project save TypeScript CI correction
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Fix the first GitHub Actions build failure found after publishing PR #11.
+- **Branch:** `codex/project-save-load`.
+- **Commit / PR:** Fix commit 7fb30725b87ce5b28c6fb78986aa2d71c93d7d88; PR #11.
+- **Files changed:** `src/main.tsx` — annotate the restored scene-part lookup callback because the imported JavaScript scene module does not provide a TypeScript inference type.
+- **Tests run and results:** The first CI attempt ran all 35 Node tests successfully (including all 7 new project-file tests) but failed TypeScript build with TS7006 at the untyped lookup callback. This commit addresses that exact diagnostic; rerun is pending.
+- **Status:** CI failure diagnosed and fix pushed; verification pending.
+- **Limitations or risks:** npm audit reported 2 existing dependency vulnerabilities (one moderate, one critical); no dependency upgrades were attempted in this feature patch.
+- **Next action requested:** Confirm the new CI run passes npm test, npm run build and Python tests. If it does, add browser-level save/open tests before product readiness claims.

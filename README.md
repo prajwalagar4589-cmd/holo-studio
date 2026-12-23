@@ -122,3 +122,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **CI verification (23 December 2026):** GitHub Actions [run #492](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51151274679) completed successfully for the imported-mesh analysis branch. `npm install`, `npm test`, `npm run build` and `python -m unittest discover -s service` all passed. The mesh analyser remains a pure module and is not yet wired to a file importer.
+
+
+### 2026-12-23 — ChatGPT — Portable project save and restore
+
+- Added explicit **Save project** and **Open project** actions to the manufacturing workspace. A portable `.holo.json` file preserves the current scene, selected component, assembled/exploded view, calibration, saved variants, measurements and build-envelope inputs.
+- Added a versioned project document contract and validation for scene parts, IDs, variants, measurement vectors, material names, calibration and build-envelope values. Imports are limited to 10 MB and reject unsupported schema versions or invalid references before replacing the active scene.
+- This is file-based persistence; it does not silently upload project data or depend on a cloud account. Browser refresh recovery and multi-user/cloud project storage are not included.
+- Verification is delegated to the branch CI workflow; local browser interaction has not been run in this environment.
+- Next: run CI, inspect the PR diff, then add a browser-level save/reopen test and later connect import/exported mesh assets to the project manifest.
+
+
+- **Project persistence PR publication (23 December 2026):** [PR #11](https://github.com/prajwalagar4589-cmd/holo-studio/pull/11) is open on `codex/project-save-load`, stacked after PR #6. CI is pending; no merge has occurred.
