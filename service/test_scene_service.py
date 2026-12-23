@@ -1,3 +1,4 @@
+import base64
 import json
 import unittest
 from unittest.mock import patch
@@ -155,3 +156,54 @@ class RevisionDraftTests(unittest.TestCase):
         self.assertIn("Existing parts JSON", body["prompt"])
         self.assertIn('"id":"housing"', body["prompt"])
         self.assertIn("Add a spring", body["prompt"])
+
+class LocalVisionPropertyTests(unittest.TestCase):
+    PNG_BYTES = b"\\x89PNG\\r\\n\\x1a\\n" + b"mock-image-payload"
+    VALID_ROOMS = {
+        "rooms": [
+            {"id": "living_room", "name": "Living room", "polygon": [[0.1, 0.1], [0.8, 0.1], [0.8, 0.7], [0.1, 0.7]]}
+        ],
+        "warnings": ["Some wall edges are unclear."]
+    }
+
+    @patch("scene_service.call_ollama_vision", return_value=json.dumps(VALID_ROOMS))
+    def test_local_vision_returns_normalized_room_proposals(self, vision):
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        result = scene_service.draft_property(encoded, "image/png", "flat-plan.png")
+        self.assertEqual(result["source"], "ollama-local-vision")
+        self.assertEqual(result["model"], "gemma3:4b")
+        self.assertEqual(result["rooms"][0]["id"], "living_room")
+        self.assertTrue(any("Review every boundary" in warning for warning in result["warnings"]))
+        vision.assert_called_once()
+
+    @patch("scene_service.call_ollama_vision")
+    def test_local_vision_rejects_wrong_signature_before_model_call(self, vision):
+        encoded = base64.b64encode(b"not-a-png").decode("ascii")
+        with self.assertRaises(ValueError):
+            scene_service.draft_property(encoded, "image/png", "plan.png")
+        vision.assert_not_called()
+
+    @patch("scene_service.call_ollama_vision")
+    def test_local_vision_rejects_invalid_polygon_coordinates(self, vision):
+        invalid = {"rooms": [{"id": "room", "name": "Room", "polygon": [[0, 0], [1.2, 0], [0, 1]]}]}
+        vision.return_value = json.dumps(invalid)
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        with self.assertRaises(ValueError):
+            scene_service.draft_property(encoded, "image/png", "plan.png")
+
+    @patch("scene_service.urlopen")
+    def test_vision_request_sends_image_to_loopback_ollama(self, urlopen):
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, _limit):
+                return json.dumps({"response": json.dumps(LocalVisionPropertyTests.VALID_ROOMS)}).encode("utf-8")
+
+        urlopen.return_value = Response()
+        scene_service.call_ollama_vision("Read this plan", "gemma3:4b", self.PNG_BYTES)
+        body = json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual(body["model"], "gemma3:4b")
+        self.assertEqual(base64.b64decode(body["images"][0]), self.PNG_BYTES)
+        self.assertIn("normalized image coordinates", body["system"].lower())
