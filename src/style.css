@@ -103,3 +103,8 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 
 .property-scan-picker{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #416780;border-radius:7px;background:#102638;color:#c5dbe8;font-size:12px}
 .property-scan-picker input{max-width:250px;font-size:11px}
+
+
+.camera-preview{display:flex;flex-direction:column;gap:5px;grid-column:1/-1;width:min(260px,100%);padding:8px;border:1px solid #31546b;border-radius:8px;background:#081621}
+.camera-preview video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:5px;background:#03080c}
+.camera-preview small{color:#82a9c0;font-size:10px;letter-spacing:.06em}
