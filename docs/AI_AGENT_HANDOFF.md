@@ -260,3 +260,5 @@ Append a new entry using this template:
 
 - Added a read-only hierarchy navigator for imported GLB/glTF and OBJ object graphs. It shows nodes/groups and meshes, indents descendants by depth, allows selecting a node, and connects to the existing viewport selection outline and selected-node inspector.
 - To avoid a huge DOM tree, the panel displays at most the first 100 nodes and states the total. Underlying source hierarchy remains intact. Per-node editing, rename, visibility toggles, drag/reparent and assembly constraints are not implemented.
+
+- **Hierarchy navigator CI:** GitHub Actions [run #674](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270763980) passed after the component-tree navigator was added. Node tests, TypeScript/Vite build and Python service tests all passed.
