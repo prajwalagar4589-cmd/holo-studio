@@ -8,7 +8,7 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/w
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 export interface HandTracker {
-  start(onLandmarks: GestureEventHandler): Promise<void>;
+  start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void>;
   stop(): void;
 }
 
@@ -30,7 +30,7 @@ export function createHandTracker(deviceId?: string): HandTracker {
   let lastVideoTime = -1;
   let running = false;
 
-  async function start(onLandmarks: GestureEventHandler): Promise<void> {
+  async function start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void> {
     if (running) return;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser or context');
     running = true;
@@ -63,6 +63,7 @@ export function createHandTracker(deviceId?: string): HandTracker {
       video.autoplay = true;
       video.srcObject = stream;
       await video.play();
+      onStreamReady?.(stream);
 
       const loop = () => {
         if (!running || !video || !landmarker) return;
