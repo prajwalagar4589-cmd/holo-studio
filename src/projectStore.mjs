@@ -1,5 +1,6 @@
 import { validateParts } from './scene.mjs';
 import { MATERIALS } from './manufacturing.mjs';
+import { validateNodeOverrides } from './assetOverrides.mjs';
 
 const FORMAT = 'holo-studio-project';
 const VERSION = 1;
@@ -77,7 +78,7 @@ function validateEmbeddedAsset(asset) {
   }
   const material = asset.material ?? '';
   if (typeof material !== 'string' || (material && !Object.hasOwn(MATERIALS, material))) throw new Error('Invalid embedded asset material');
-  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material };
+  const nodeOverrides = validateNodeOverrides(asset.nodeOverrides ?? []);\n  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides };
 }
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
