@@ -232,3 +232,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Added **Save portable package** (`.holo.zip`) for imported source files larger than the 6 MB `.holo.json` embedding cap. The archive contains a small project manifest and the original asset binary as a sidecar, retaining calibration, material and component overrides.
 - Added a dependency-free ZIP STORE reader/writer with CRC checks, strict path/entry/size validation and atomic restore. Supports source assets up to 50 MB within a 60 MB package; it intentionally rejects compressed/third-party ZIP variants and does not extract files to disk.
 - **Verification:** Run #863 passed 70/70 Node tests, TypeScript/Vite production build and Python service tests. Chromium E2E is checking a generated >6 MB OBJ export/open round-trip; large-package browser validation remains pending until that job passes.
+
+
+- **Portable package verification update:** GitHub Actions run #863 passed 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E. The browser imported a generated OBJ larger than 6 MB, exported `.holo.zip`, verified the manifest and exact sidecar byte length, then reopened the package and restored the asset/hash successfully.
