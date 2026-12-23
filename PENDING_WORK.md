@@ -582,4 +582,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add an R&D "Refine current assembly" workflow with preview, accept and discard.
 - [x] Preserve AI material and scale metadata when converting into canonical scene entities.
 - [ ] Validate refinement quality with several real prompts on the founder's installed llama3.1 and gemma3:4b models; inspect IDs, unchanged-part stability and dimensions.
-- [ ] Expand primitive schema beyond frustums before claiming broad conversational CAD refinement.
+- [x] Expand the primitive schema to frustum, cylinder, box and sphere with shape-aware rendering and mass estimates.
+- [ ] Add allowlisted mechanical features such as holes, slots, shafts, plates and patterns; do not claim arbitrary CAD generation.
