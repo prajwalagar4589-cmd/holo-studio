@@ -65,7 +65,7 @@ function validateWorkspace(workspace, parts) {
   };
 }
 
-export function createProjectDocument({ parts, workspace }) {
+export function createProjectDocument({ parts, workspace, asset = null }) {
   validateParts(parts);
   return {
     format: FORMAT,
