@@ -32,7 +32,9 @@ export function importedBomTotals(rows) {
 }
 
 function csvCell(value) {
-  return `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const raw = String(value ?? '');
+  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export function serializeImportedBomCsv(rows, material = 'Unspecified') {
