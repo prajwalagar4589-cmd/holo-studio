@@ -251,3 +251,6 @@ Append a new entry using this template:
 
 
 - **Visual selection follow-up:** Clicking an imported mesh node now draws a live yellow bounding-box helper around the selected object in the viewport, while the inspector shows its name and parent. This is selection feedback only; per-node editing/transforms and full hierarchy tree controls remain future work.
+
+
+- **Selection-outline CI:** GitHub Actions [run #663](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270616914) completed successfully after adding the live BoxHelper outline around selected imported mesh nodes. Node tests, TypeScript/Vite build and Python service tests passed.
