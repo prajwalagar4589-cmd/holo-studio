@@ -222,6 +222,13 @@ try {
     const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
     return panel?.textContent?.includes('Selected node: Housing');
   });
+  await page.locator('#node-visibility-toggle').click();
+  assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Show selected node');
+  await page.locator('#node-position-x').fill('5');
+  await page.locator('#node-rotation-z').fill('90');
+  await page.locator('#node-scale-x').fill('2');
+  await page.locator('#node-transform-apply').click();
+  await page.waitForFunction(() => document.querySelector('.import-tree button[data-visible="false"]') !== null);
   await page.locator('#asset-reference').fill('25');
   await page.locator('#asset-material').selectOption('ABS');
   await page.waitForFunction(() => {
@@ -244,6 +251,12 @@ try {
   });
   assert.match(await restoredPanel.innerText(), /fixture\.obj/);
   assert.match(await restoredPanel.innerText(), /Dimensions · mm/);
+  const restoredHousing = page.locator('.import-tree').getByRole('button', { name: /Housing/ });
+  await restoredHousing.click();
+  await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '5');
+  assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Show selected node');
+  assert.equal(await page.locator('#node-rotation-z').inputValue(), '90');
+  assert.equal(await page.locator('#node-scale-x').inputValue(), '2');
 
   const invalidDocument = JSON.parse(await readFile(projectPath, 'utf8'));
   invalidDocument.schemaVersion = 999;
