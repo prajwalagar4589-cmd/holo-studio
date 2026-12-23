@@ -17,6 +17,7 @@ export type ImportedAsset = {
   vertexCount: number;
   triangleCount: number;
   fileSize: number;
+  sourceSha256?: string;
   sourceUnits: 'unspecified';
   fitScale: number;
   warnings: string[];
@@ -35,6 +36,13 @@ function parseGltf(data: ArrayBuffer): Promise<Object3D> {
 /** Parse only a preflight-approved local file. No network loading is used. */
 export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   const bytes = new Uint8Array(await file.arrayBuffer());
+  let sourceSha256: string | undefined;
+  try {
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    sourceSha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // Keep importing usable in contexts without Web Crypto; the project will omit the optional provenance hash.
+  }
   const format = file.name.toLowerCase().split('.').pop() ?? '';
   const text = format === 'gltf' || format === 'obj' ? new TextDecoder().decode(bytes) : undefined;
   const preflight = preflightAsset({
@@ -101,6 +109,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     center: [center.x, center.y, center.z],
     ...stats,
     fileSize: file.size,
+    sourceSha256,
     sourceUnits: 'unspecified',
     fitScale,
     warnings,
