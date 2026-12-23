@@ -85,3 +85,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Next steps: Implement the activation state machine and keyboard fallback in the existing workspace; add visible system states; then connect a low-cost USB-HID button and test camera framing. Confirm the exact camera and USB controller before publishing wiring or enclosure dimensions.
 - Branch: codex/prototype-1-wearable-activation. Commit: bbb624ca94ae4b7a1bb7f3b2fe89a9a86a536f6d.
 - Status: Proposed hardware specification; pending Claude review under the repository's collaboration rules.
+
+
+### 2026-12-24 — Codex, activation software scaffold
+
+- Goal: Begin implementing the wearable double-click activation flow without buying hardware.
+- Completed: Added a reusable double-press detector, timing/debounce unit tests, a visible Standby / demo-active panel, a double-click test control and a Ctrl + Alt + Shift + H keyboard fallback. Updated the hardware specification with the implementation status.
+- Safety/accuracy: The UI explicitly says camera and live gesture tracking are not connected. It does not claim the system is fully Online. The physical USB-HID module is not yet connected.
+- Verification: Added automated tests for valid double-press, single press, interval expiry, rapid bounce, reset behavior and mode toggling. Tests/build have not yet been executed in this environment; do not treat them as passing until CI or a local run confirms.
+- Next: Run CI/build, integrate actual MediaPipe camera startup behind the activation state, add calibration and camera error states, then connect a USB-HID controller using the same shortcut.
+- Branch: codex/prototype-1-wearable-activation.
