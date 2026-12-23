@@ -10,7 +10,7 @@ import { isClickMovement } from './pointerIntent.mjs';
 import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
 import { loadLocalAsset, type ImportedAsset } from './assetLoader';
 import { analyzeTriangleMesh } from './meshAnalysis.mjs';
-import { applyNodeOverrides, getObjectPath } from './assetOverrides.mjs';
+import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState, restoreNodeBaseState } from './assetOverrides.mjs';
 import { collectMeshStats, collectTriangleBuffers } from './meshBuffers.mjs';
 import './style.css';
 
@@ -66,6 +66,9 @@ function App() {
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const [selectedImportedNode, setSelectedImportedNode] = useState('');
   const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
+  const [assetNodeHistory, setAssetNodeHistory] = useState<any[][]>([[]]);
+  const [assetNodeHistoryIndex, setAssetNodeHistoryIndex] = useState(0);
+  const importedNodeBaseState = useRef<Map<string, any>>(new Map());
   const [importedRevision, setImportedRevision] = useState(0);
   const [nodeTreeQuery, setNodeTreeQuery] = useState('');
   const [nodeTreePage, setNodeTreePage] = useState(0);
@@ -113,8 +116,55 @@ function App() {
     const nextOverride = { ...existing, path, ...patch };
     const nextOverrides = [...assetNodeOverrides.filter(override => override.path !== path), nextOverride];
     if (nextOverrides.length > 5000) throw new Error('This project has reached the 5,000 edited-component limit');
-    setAssetNodeOverrides(nextOverrides);
+    recordNodeOverrideSnapshot(nextOverrides);
     return nextOverrides;
+  }
+  function recordNodeOverrideSnapshot(nextOverrides: any[]) {
+    const history = assetNodeHistory.slice(0, assetNodeHistoryIndex + 1);
+    history.push(nextOverrides);
+    if (history.length > 51) history.shift();
+    setAssetNodeHistory(history);
+    setAssetNodeHistoryIndex(history.length - 1);
+    setAssetNodeOverrides(nextOverrides);
+  }
+  function refreshImportedAssetGeometry() {
+    if (!importedAsset) return;
+    importedAsset.root.updateMatrixWorld(true);
+    setImportedAsset({
+      ...importedAsset,
+      ...collectMeshStats(importedAsset.root),
+      meshBuffers: collectTriangleBuffers(importedAsset.root)
+    });
+    setImportedRevision(value => value + 1);
+  }
+  function applyNodeHistorySnapshot(targetIndex: number) {
+    if (!importedAsset || targetIndex < 0 || targetIndex >= assetNodeHistory.length) return;
+    try {
+      const snapshot = assetNodeHistory[targetIndex];
+      restoreAllNodeBaseState(importedAsset.root, importedNodeBaseState.current);
+      applyNodeOverrides(importedAsset.root, snapshot);
+      setAssetNodeOverrides(snapshot);
+      setAssetNodeHistoryIndex(targetIndex);
+      refreshImportedAssetGeometry();
+      setStatus(targetIndex < assetNodeHistoryIndex ? 'Undid the last imported-component edit.' : 'Redid the imported-component edit.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not restore imported-component edits.');
+    }
+  }
+  function undoImportedNodeEdit() { applyNodeHistorySnapshot(assetNodeHistoryIndex - 1); }
+  function redoImportedNodeEdit() { applyNodeHistorySnapshot(assetNodeHistoryIndex + 1); }
+  function resetSelectedNode() {
+    if (!importedAsset || !selectedImportedObject) return;
+    try {
+      const path = getObjectPath(importedAsset.root, selectedImportedObject);
+      const nextOverrides = assetNodeOverrides.filter(override => override.path !== path);
+      restoreNodeBaseState(importedAsset.root, path, importedNodeBaseState.current);
+      recordNodeOverrideSnapshot(nextOverrides);
+      refreshImportedAssetGeometry();
+      setStatus(`Reset ${selectedImportedObject.name || selectedImportedObject.type} to its source transform and visibility.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not reset imported component.');
+    }
   }
   function toggleSelectedNodeVisibility() {
     if (!selectedImportedObject) return;
@@ -151,13 +201,7 @@ function App() {
       selectedImportedObject.rotation.set(rotationDeg[0] * Math.PI / 180, rotationDeg[1] * Math.PI / 180, rotationDeg[2] * Math.PI / 180);
       selectedImportedObject.scale.set(...scale);
       selectedImportedObject.updateMatrix();
-      importedAsset.root.updateMatrixWorld(true);
-      setImportedAsset({
-        ...importedAsset,
-        ...collectMeshStats(importedAsset.root),
-        meshBuffers: collectTriangleBuffers(importedAsset.root)
-      });
-      setImportedRevision(value => value + 1);
+      refreshImportedAssetGeometry();
       setStatus(`Applied transform to ${selectedImportedObject.name || selectedImportedObject.type}.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not apply component transform.');
@@ -217,6 +261,9 @@ function App() {
       const asset = await loadLocalAsset(file);
       setImportedAsset(asset);
       setAssetNodeOverrides([]);
+      setAssetNodeHistory([[]]);
+      setAssetNodeHistoryIndex(0);
+      importedNodeBaseState.current = captureNodeBaseState(asset.root);
       setImportedRevision(value => value + 1);
       setNodeTreePage(0);
       setNodeTreeQuery('');
@@ -263,6 +310,7 @@ function App() {
       const project = parseProjectDocument(await file.text());
       // Validate and parse embedded geometry before mutating the active workspace.
       const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
+      const restoredNodeBaseState = restoredAsset ? captureNodeBaseState(restoredAsset.root) : new Map();
       if (restoredAsset && project.asset?.nodeOverrides?.length) {
         applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
         Object.assign(restoredAsset, collectMeshStats(restoredAsset.root), { meshBuffers: collectTriangleBuffers(restoredAsset.root) });
@@ -286,6 +334,9 @@ function App() {
       setPrototypeCheck(null);
       setImportedAsset(restoredAsset);
       setAssetNodeOverrides(project.asset?.nodeOverrides ?? []);
+      setAssetNodeHistory([project.asset?.nodeOverrides ?? []]);
+      setAssetNodeHistoryIndex(0);
+      importedNodeBaseState.current = restoredNodeBaseState;
       setImportedRevision(value => value + 1);
       setNodeTreePage(0);
       setNodeTreeQuery('');
@@ -312,8 +363,8 @@ function App() {
       <div className="status-line" role="status">{status}</div>
     </section>
     <aside className="side-panel">
-      {importedAsset&&<section className="panel-section"><div className="section-heading"><h2>Imported asset</h2><button className="secondary small" onClick={()=>{setImportedAsset(null);setSelectedImportedNode('');setAssetNodeOverrides([]);setImportedRevision(value=>value+1);setNodeTreePage(0);setNodeTreeQuery('');setStatus('Removed imported asset from the viewport.');}}>Remove</button></div><b>{importedAsset.name}</b><p className="muted">{importedAsset.format.toUpperCase()} · {(importedAsset.fileSize/1024/1024).toFixed(2)} MB</p><div className="metric-grid"><div><small>{assetMmPerUnit ? 'Dimensions · mm' : 'Dimensions · source units'}</small><b>{importedMetrics?.dimensionsMm.map(v=>v.toFixed(3)).join(' × ')}</b></div><div><small>Meshes / nodes</small><b>{importedAsset.meshCount} / {importedAsset.nodeCount}</b></div><div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div><div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div><div><small>Surface area · {assetMmPerUnit ? 'mm²' : 'source units²'}</small><b>{importedMetrics?.surfaceAreaMm2.toFixed(3)}</b></div><div><small>Enclosed volume · {assetMmPerUnit ? 'mm³' : 'source units³'}</small><b>{importedMetrics?.volumeMm3 === null ? 'Unavailable' : importedMetrics?.volumeMm3.toFixed(3)}</b></div><div><small>Estimated mass</small><b>{importedMetrics?.massGrams === null ? 'Unavailable' : importedMetrics?.massGrams?.toFixed(2) + ' g'}</b></div></div><label className="field-label" htmlFor="asset-reference">Known longest side of source model (mm) · optional calibration<input id="asset-reference" type="number" min="0.01" max="5000" step="0.01" value={assetReferenceMm} onChange={e=>setAssetReferenceMm(e.target.value)} /></label><p className="muted">Calibration uses the original file dimensions. Component transforms update assembly measurements without redefining source units.</p><label className="field-label" htmlFor="asset-material">Material density · optional<select id="asset-material" value={assetMaterial} onChange={e=>setAssetMaterial(e.target.value)}><option value="">Unknown material</option>{Object.entries(MATERIALS).map(([key,value])=><option key={key} value={key}>{key} · {value.density} g/cm³</option>)}</select></label><p className="muted">Selected node: {selectedImportedObject ? (selectedImportedObject.name || selectedImportedObject.type) : 'Click a mesh in the viewport'}{selectedImportedObject?.parent ? ` · parent: ${selectedImportedObject.parent.name || selectedImportedObject.parent.type}` : ''}</p><p className="muted">Topology: {importedMetrics?.edgeClosed ? 'closed edges' : 'open/non-manifold edges'} · {importedMetrics?.consistentWinding ? 'consistent winding' : 'winding not verified'}</p><p className="muted">Source units: {assetMmPerUnit ? 'user-calibrated to the supplied reference' : 'unspecified'} · visual fit scale: {importedAsset.fitScale.toFixed(5)}×</p>{importedMetrics?.warnings.map((warning,i)=><p className="muted" key={i}>• {warning}</p>)}{importedAsset.warnings.map((warning,i)=><p className="muted" key={`import-${i}`}>• {warning}</p>)}</section>}
-      {importedAsset&&<section className="panel-section"><h2>Component hierarchy</h2><p className="muted">Select a node here or click it in the viewport. The source hierarchy is preserved. Select a node to change its visibility or local transform.</p><input id="node-tree-search" type="search" placeholder="Search component names…" value={nodeTreeQuery} onChange={event=>{setNodeTreeQuery(event.target.value);setNodeTreePage(0);}}/><div className="import-tree">{nodeTreePageRows.map(node=><button key={node.uuid} data-node-path={node.path} data-visible={node.visible} className={selectedImportedNode===node.uuid?'selected':''} style={{paddingLeft:8+node.depth*12}} onClick={()=>setSelectedImportedNode(node.uuid)} title={node.label}>{node.mesh?'◈':'▸'} {node.visible?'':'[hidden] '}{node.label}</button>)}</div>{filteredImportedNodeRows.length===0&&<p className="muted">No components match this search.</p>}{filteredImportedNodeRows.length>100&&<div className="button-row"><button className="secondary" disabled={nodeTreePage===0} onClick={()=>setNodeTreePage(page=>Math.max(0,page-1))}>Previous</button><small>{nodeTreePage+1} / {nodeTreePageCount}</small><button className="secondary" disabled={nodeTreePage+1>=nodeTreePageCount} onClick={()=>setNodeTreePage(page=>Math.min(nodeTreePageCount-1,page+1))}>Next</button></div>}<p className="muted">Showing {nodeTreePageRows.length} of {filteredImportedNodeRows.length} matching nodes · {importedNodeRows.length} total.</p></section>}{selectedImportedObject&&<section className="panel-section"><h2>Selected component controls</h2><p className="muted">{selectedImportedObject.name || selectedImportedObject.type}{selectedImportedObject.type==='InstancedMesh'?' · transforms affect all instances':''}</p><button id="node-visibility-toggle" className="secondary" onClick={toggleSelectedNodeVisibility}>{selectedImportedObject.visible?'Hide selected node':'Show selected node'}</button><div className="node-transform-grid"><div><b>Position</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-position-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.position[index]} onChange={event=>updateNodeTransformDraft('position',index,event.target.value)}/></label>)}</div><div><b>Rotation · degrees</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-rotation-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.rotationDeg[index]} onChange={event=>updateNodeTransformDraft('rotationDeg',index,event.target.value)}/></label>)}</div><div><b>Scale</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-scale-${axis.toLowerCase()}`} type="number" min="0.001" max="1000" step="0.1" value={nodeTransformDraft.scale[index]} onChange={event=>updateNodeTransformDraft('scale',index,event.target.value)}/></label>)}</div></div><button id="node-transform-apply" onClick={applySelectedNodeTransform}>Apply component transform</button></section>}
+      {importedAsset&&<section className="panel-section"><div className="section-heading"><h2>Imported asset</h2><button className="secondary small" onClick={()=>{setImportedAsset(null);setSelectedImportedNode('');setAssetNodeOverrides([]);setAssetNodeHistory([[]]);setAssetNodeHistoryIndex(0);importedNodeBaseState.current=new Map();setImportedRevision(value=>value+1);setNodeTreePage(0);setNodeTreeQuery('');setStatus('Removed imported asset from the viewport.');}}>Remove</button></div><b>{importedAsset.name}</b><p className="muted">{importedAsset.format.toUpperCase()} · {(importedAsset.fileSize/1024/1024).toFixed(2)} MB</p><div className="metric-grid"><div><small>{assetMmPerUnit ? 'Dimensions · mm' : 'Dimensions · source units'}</small><b>{importedMetrics?.dimensionsMm.map(v=>v.toFixed(3)).join(' × ')}</b></div><div><small>Meshes / nodes</small><b>{importedAsset.meshCount} / {importedAsset.nodeCount}</b></div><div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div><div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div><div><small>Surface area · {assetMmPerUnit ? 'mm²' : 'source units²'}</small><b>{importedMetrics?.surfaceAreaMm2.toFixed(3)}</b></div><div><small>Enclosed volume · {assetMmPerUnit ? 'mm³' : 'source units³'}</small><b>{importedMetrics?.volumeMm3 === null ? 'Unavailable' : importedMetrics?.volumeMm3.toFixed(3)}</b></div><div><small>Estimated mass</small><b>{importedMetrics?.massGrams === null ? 'Unavailable' : importedMetrics?.massGrams?.toFixed(2) + ' g'}</b></div></div><label className="field-label" htmlFor="asset-reference">Known longest side of source model (mm) · optional calibration<input id="asset-reference" type="number" min="0.01" max="5000" step="0.01" value={assetReferenceMm} onChange={e=>setAssetReferenceMm(e.target.value)} /></label><p className="muted">Calibration uses the original file dimensions. Component transforms update assembly measurements without redefining source units.</p><label className="field-label" htmlFor="asset-material">Material density · optional<select id="asset-material" value={assetMaterial} onChange={e=>setAssetMaterial(e.target.value)}><option value="">Unknown material</option>{Object.entries(MATERIALS).map(([key,value])=><option key={key} value={key}>{key} · {value.density} g/cm³</option>)}</select></label><p className="muted">Selected node: {selectedImportedObject ? (selectedImportedObject.name || selectedImportedObject.type) : 'Click a mesh in the viewport'}{selectedImportedObject?.parent ? ` · parent: ${selectedImportedObject.parent.name || selectedImportedObject.parent.type}` : ''}</p><p className="muted">Topology: {importedMetrics?.edgeClosed ? 'closed edges' : 'open/non-manifold edges'} · {importedMetrics?.consistentWinding ? 'consistent winding' : 'winding not verified'}</p><p className="muted">Source units: {assetMmPerUnit ? 'user-calibrated to the supplied reference' : 'unspecified'} · visual fit scale: {importedAsset.fitScale.toFixed(5)}×</p>{importedMetrics?.warnings.map((warning,i)=><p className="muted" key={i}>• {warning}</p>)}{importedAsset.warnings.map((warning,i)=><p className="muted" key={`import-${i}`}>• {warning}</p>)}</section>}
+      {importedAsset&&<section className="panel-section"><h2>Component hierarchy</h2><p className="muted">Select a node here or click it in the viewport. The source hierarchy is preserved. Select a node to change its visibility or local transform.</p><input id="node-tree-search" type="search" placeholder="Search component names…" value={nodeTreeQuery} onChange={event=>{setNodeTreeQuery(event.target.value);setNodeTreePage(0);}}/><div className="import-tree">{nodeTreePageRows.map(node=><button key={node.uuid} data-node-path={node.path} data-visible={node.visible} className={selectedImportedNode===node.uuid?'selected':''} style={{paddingLeft:8+node.depth*12}} onClick={()=>setSelectedImportedNode(node.uuid)} title={node.label}>{node.mesh?'◈':'▸'} {node.visible?'':'[hidden] '}{node.label}</button>)}</div>{filteredImportedNodeRows.length===0&&<p className="muted">No components match this search.</p>}{filteredImportedNodeRows.length>100&&<div className="button-row"><button className="secondary" disabled={nodeTreePage===0} onClick={()=>setNodeTreePage(page=>Math.max(0,page-1))}>Previous</button><small>{nodeTreePage+1} / {nodeTreePageCount}</small><button className="secondary" disabled={nodeTreePage+1>=nodeTreePageCount} onClick={()=>setNodeTreePage(page=>Math.min(nodeTreePageCount-1,page+1))}>Next</button></div>}<p className="muted">Showing {nodeTreePageRows.length} of {filteredImportedNodeRows.length} matching nodes · {importedNodeRows.length} total.</p></section>}{selectedImportedObject&&<section className="panel-section"><h2>Selected component controls</h2><p className="muted">{selectedImportedObject.name || selectedImportedObject.type}{selectedImportedObject.type==='InstancedMesh'?' · transforms affect all instances':''}</p><button id="node-visibility-toggle" className="secondary" onClick={toggleSelectedNodeVisibility}>{selectedImportedObject.visible?'Hide selected node':'Show selected node'}</button><div className="node-transform-grid"><div><b>Position</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-position-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.position[index]} onChange={event=>updateNodeTransformDraft('position',index,event.target.value)}/></label>)}</div><div><b>Rotation · degrees</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-rotation-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.rotationDeg[index]} onChange={event=>updateNodeTransformDraft('rotationDeg',index,event.target.value)}/></label>)}</div><div><b>Scale</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-scale-${axis.toLowerCase()}`} type="number" min="0.001" max="1000" step="0.1" value={nodeTransformDraft.scale[index]} onChange={event=>updateNodeTransformDraft('scale',index,event.target.value)}/></label>)}</div></div><button id="node-transform-apply" onClick={applySelectedNodeTransform}>Apply component transform</button><div className="button-row"><button id="node-edit-undo" className="secondary" disabled={assetNodeHistoryIndex===0} onClick={undoImportedNodeEdit}>Undo</button><button id="node-edit-redo" className="secondary" disabled={assetNodeHistoryIndex+1>=assetNodeHistory.length} onClick={redoImportedNodeEdit}>Redo</button><button id="node-edit-reset" className="secondary" disabled={!assetNodeOverrides.some(override=>override.path===getObjectPath(importedAsset.root,selectedImportedObject))} onClick={resetSelectedNode}>Reset</button></div></section>}
       <section className="panel-section"><h2>Assembly</h2><label className="field-label" htmlFor="part-select">Selected component</label><select id="part-select" value={selected} onChange={(e:ChangeEvent<HTMLSelectElement>)=>selectPart(e.target.value)}><option value="">Select a component</option>{parts.map(p=><option key={p.id}>{p.id}</option>)}</select>
         <label className="field-label" htmlFor="ref-mm">Known longest side (mm)</label><input id="ref-mm" type="number" min="1" max="5000" value={refMm} onChange={(e:ChangeEvent<HTMLInputElement>)=>{setRefMm(Math.min(5000,Math.max(1,Number(e.target.value)||1)));clearMeasures();}}/><p className="muted">Calibration: {factor.toFixed(2)} mm per scene unit. Enter a real dimension.</p></section>
       {part&&metrics&&original?<section className="panel-section"><h2>Part inspector · {selected}</h2><div className="metric-grid"><div><small>Dimensions</small><b>{metrics.dimensions.map(v=>v.toFixed(1)).join(' × ')} mm</b></div><div><small>Volume</small><b>{(metrics.volume/1000).toFixed(2)} cm³</b></div><div><small>Estimated mass</small><b>{metrics.mass.toFixed(2)} g</b></div><div><small>Density</small><b>{metrics.density.toFixed(2)} g/cm³</b></div></div>
