@@ -140,7 +140,7 @@ function App() {
     try {
       persistSelectedNodeOverride({ position: [...position], rotationDeg: [...rotationDeg], scale: [...scale] });
       selectedImportedObject.position.set(...position);
-      selectedImportedObject.rotation.set(...rotationDeg.map(value => value * Math.PI / 180));
+      selectedImportedObject.rotation.set(rotationDeg[0] * Math.PI / 180, rotationDeg[1] * Math.PI / 180, rotationDeg[2] * Math.PI / 180);
       selectedImportedObject.scale.set(...scale);
       selectedImportedObject.updateMatrix();
       importedAsset.root.updateMatrixWorld(true);
