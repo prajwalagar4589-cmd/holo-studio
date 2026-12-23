@@ -194,3 +194,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Project serialization now rejects a formatted `.holo.json` document above the same 10,000,000-character limit enforced by project reopening. The app reports a save-time error instead of downloading a project it cannot reopen.
 - Browser CI exposed Chromium's `application/x-tgif` MIME mapping for local OBJ files. Added it to the OBJ allowlist and a regression test.
 - **Verification:** GitHub Actions run #740 passed 54/54 Node tests, TypeScript/Vite production build and Python service tests. The Chromium browser job is still running; no full browser E2E pass is claimed yet.
+
+
+- **Browser E2E result:** GitHub Actions run #740 passed the full Chromium workflow: GLB, OBJ hierarchy, ASCII/binary STL, calibration, material selection and embedded project save/reopen. A second browser fixture now exercises glTF `EXT_mesh_gpu_instancing` through GLTFLoader and the inspector; runs #746/#747 are checking that additional path.
