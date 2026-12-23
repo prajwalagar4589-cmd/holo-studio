@@ -161,6 +161,7 @@ export function createTwoHandScaleSession({
   maxScaleFactor = 4
 } = {}) {
   let active = false;
+  let waitingForRelease = false;
   let startDistance = 0;
   let lastFactor = 1;
 
@@ -175,7 +176,18 @@ export function createTwoHandScaleSession({
   const session = (hands) => {
     const left = hands?.[0];
     const right = hands?.[1];
-    const bothPinching = isPinching(left) && isPinching(right);
+    const leftPinching = isPinching(left);
+    const rightPinching = isPinching(right);
+    const bothPinching = leftPinching && rightPinching;
+    const anyPinching = leftPinching || rightPinching;
+
+    if (waitingForRelease) {
+      if (!anyPinching) {
+        waitingForRelease = false;
+        return { type: 'scale-ready' };
+      }
+      return { type: 'scale-wait-release' };
+    }
 
     if (!active && bothPinching) {
       const currentDistance = distance(palmCenter(left), palmCenter(right));
@@ -195,6 +207,7 @@ export function createTwoHandScaleSession({
 
     if (active) {
       active = false;
+      waitingForRelease = anyPinching;
       const factor = lastFactor;
       startDistance = 0;
       lastFactor = 1;
@@ -205,6 +218,7 @@ export function createTwoHandScaleSession({
 
   session.reset = () => {
     active = false;
+    waitingForRelease = false;
     startDistance = 0;
     lastFactor = 1;
   };
