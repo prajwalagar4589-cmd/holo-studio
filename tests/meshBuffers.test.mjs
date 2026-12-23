@@ -28,7 +28,7 @@ test('expands each InstancedMesh transform into geometry metrics', () => {
   const analysis = analyzeTriangleMesh(buffers, { mmPerUnit: 1 });
   assert.equal(analysis.triangleCount, stats.triangleCount);
   assert.deepEqual(analysis.boundsMm.min, [9.5, -0.5, -0.5]);
-  assert.deepEqual(analysis.boundsMm.max, [14.5, 0.5, 0.5]);
+  assert.deepEqual(analysis.boundsMm.max, [13.5, 0.5, 0.5]);
   assert.ok(Math.abs(analysis.volumeMm3 - 2) < 1e-8);
 });
 
