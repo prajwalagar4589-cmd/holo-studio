@@ -14,7 +14,7 @@ The imported object is rendered in the existing Three.js viewport. GLTF/OBJ obje
 
 ## Units and measurements
 
-The source unit is deliberately recorded as **unspecified**. The displayed fit-to-viewport scale is only a visual convenience and must never be treated as a physical unit conversion. Do not use the current pen calibration to claim measurements of an imported file. A separate per-asset unit/axis calibration workflow is required before physical dimensions, volume, mass or manufacturing checks can be trusted.
+The source unit is deliberately recorded as **unspecified**. The displayed fit-to-viewport scale is only a visual convenience and must never be treated as a physical unit conversion. The inspector now accepts a user-provided known longest-side length in millimetres and computes a per-asset scale. A material density can then be selected to produce a rough mass estimate, but only for a mesh whose topology checks allow an enclosed volume. Calibration and density are user assertions, not inferred facts; incorrect inputs produce incorrect results. Axis conventions are not yet inferred or normalized.
 
 ## Resource and persistence limits
 
@@ -29,7 +29,7 @@ The source unit is deliberately recorded as **unspecified**. The displayed fit-t
 - No source-file hash or cryptographic provenance yet.
 - No automatic units or axis inference.
 - No per-node component tree/selection/editing controls yet; hierarchy is preserved in the underlying GLTF/OBJ object graph.
-- Imported meshes are connected to the triangle-mesh analyser for source-unit surface area, conservative volume and edge/winding diagnostics. The results are not yet connected to BOM/material mass because source units and density are unknown.
+- Imported meshes are connected to the triangle-mesh analyser. Before calibration, area and volume are reported in source units. After entering a known longest-side length, area/volume are converted to mm²/mm³; selecting a material enables a rough mass estimate only for closed, consistently wound meshes. These are screening estimates, not CAD validation.
 - OBJ MTL and texture sidecars are not loaded.
 - External glTF resources are intentionally rejected.
 - No browser E2E with licensed real GLB/OBJ/STL fixtures has yet been run.
