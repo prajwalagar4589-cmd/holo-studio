@@ -175,3 +175,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Fix:** The triangle-mesh analyser now identifies connected triangle components and sums each component's absolute signed volume. A regression test builds two disconnected cubes with opposite winding and expects the combined volume and density-based mass to equal the sum of both solids.
 - **Caveat:** Multiple disconnected shells trigger a warning. Nested cavity relationships are not inferred, so nested shells may be over-counted. This remains a screening estimate, not CAD-grade solid validation.
 - **Verification:** Code and regression test have been committed to the PR branch. CI has not yet reported a run for these commits; no pass is claimed.
+
+- **Multi-solid volume correction CI (23 December 2026):** GitHub Actions [run #684](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51271273258) passed for the mixed-winding disconnected-solid regression test. Dependency installation, Node tests, TypeScript/Vite production build and Python service tests all succeeded. This is automated CI only; browser fixture E2E and CAD validation remain outstanding.
