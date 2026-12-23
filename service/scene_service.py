@@ -240,8 +240,8 @@ def draft_property(image_base64, image_type, image_name="floor-plan", model="gem
     if not image_bytes or len(image_bytes) > MAX_PROPERTY_IMAGE_BYTES:
         raise ValueError("Floor-plan image must be between 1 byte and 6 MB")
     valid_signature = (
-        image_type == "image/png" and image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-        or image_type == "image/jpeg" and image_bytes.startswith(b"\\xff\\xd8\\xff")
+        image_type == "image/png" and image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+        or image_type == "image/jpeg" and image_bytes.startswith(b"\xff\xd8\xff")
         or image_type == "image/webp" and image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP"
     )
     if not valid_signature:
