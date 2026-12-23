@@ -229,3 +229,7 @@ Append a new entry using this template:
 - Connected imported GLB/glTF/OBJ/STL mesh buffers to `analyzeTriangleMesh`. Vertices are transformed by each mesh's world matrix before aggregation, so nested node transforms are reflected in the aggregate bounds/analysis.
 - Import inspector now shows surface area, conservative enclosed volume and edge/winding diagnostics. The analyser is invoked with a unit scale of 1 solely to report **source-coordinate units**: source-units² and source-units³. These values are not mm²/mm³ and must not feed material mass/BOM or manufacturing checks until per-asset units and density are established.
 - The import UI and project persistence edits were inspected after the initial writes; follow-up commits corrected missing asset inspector/persistence wiring and made project restore parse embedded geometry before mutating active scene state.
+
+
+- **Viewport selection follow-up:** Imported meshes can now be clicked in the viewport; the inspector identifies the selected node and its parent. GLTF/OBJ object graph remains intact.
+- **CI debugging evidence:** First full run #608 passed `npm test` (47/47) but failed TypeScript build on two inferred-JavaScript-module type mismatches. Fixed the loader call-site assertions in commit `5352cfea3b8e0bbe5c790212120bdab113a16ca9`. Replacement PR workflow run #613 is currently in progress; do not treat the first failure as resolved until the new run completes.
