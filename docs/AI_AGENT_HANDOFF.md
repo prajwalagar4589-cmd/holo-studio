@@ -166,3 +166,16 @@ Append a new entry using this template:
 - **Status:** Implemented on branch; automated verification pending.
 - **Limitations or risks:** No browser E2E has been run. No cloud sync or browser autosave is included. Imported binary mesh assets are not embedded in the project file yet. Successful open starts a new undo history at the restored revision.
 - **Next action requested:** Review the PR and CI; add browser save/reopen coverage; then extend the project manifest to include imported mesh assets, source hashes, units, transforms and provenance. Keep import local-first and do not add paid/cloud storage.
+
+
+## 2026-12-23 — ChatGPT — Project persistence PR publication correction
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Correct the publication status in the preceding handoff entry.
+- **Branch:** `codex/project-save-load`.
+- **Commit / PR:** PR #11 is now open: https://github.com/prajwalagar4589-cmd/holo-studio/pull/11. It targets `codex/imported-mesh-metrics` and is stacked after PR #6. The PR reports mergeable at the latest check; no merge has occurred.
+- **Files changed:** `src/main.tsx` download URL cleanup now waits one second after triggering the download to avoid revoking the object URL before the browser has consumed it.
+- **Tests run and results:** GitHub Actions push run #571 was queued; no passing result is claimed yet.
+- **Status:** PR published; automated checks pending.
+- **Limitations or risks:** Browser download and file-picker behaviour still needs E2E validation.
+- **Next action requested:** Review CI and the full PR stack before considering integration.
