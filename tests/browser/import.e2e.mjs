@@ -97,6 +97,23 @@ function makeInstancedGlb() {
   return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binary]);
 }
 
+function makeManyObj() {
+  const lines = [];
+  let vertex = 1;
+  for (let index = 0; index < 101; index++) {
+    const x = index * 2;
+    lines.push(
+      `o Part${String(index).padStart(3, '0')}`,
+      `v ${x} 0 0`,
+      `v ${x + 1} 0 0`,
+      `v ${x} 1 0`,
+      `f ${vertex} ${vertex + 1} ${vertex + 2}`
+    );
+    vertex += 3;
+  }
+  return lines.join('\n') + '\n';
+}
+
 function makeBinaryStl() {
   const bytes = Buffer.alloc(134);
   bytes.write('Holo Studio E2E binary STL', 0, 'ascii');
@@ -154,7 +171,8 @@ try {
     asciiStl: join(temp, 'fixture-ascii.stl'),
     binaryStl: join(temp, 'fixture-binary.stl'),
     invalidObj: join(temp, 'invalid.obj'),
-    invalidProject: join(temp, 'invalid.holo.json')
+    invalidProject: join(temp, 'invalid.holo.json'),
+    manyObj: join(temp, 'many-parts.obj')
   };
   await writeFile(fixtures.glb, makeGlb());
   await writeFile(fixtures.instancedGlb, makeInstancedGlb());
@@ -275,9 +293,15 @@ try {
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await importFixture(page, fixtures.binaryStl, 'STL');
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
+  await importFixture(page, fixtures.manyObj, 'OBJ', 101);
+  await page.locator('#node-tree-search').fill('Part100');
+  await page.locator('.import-tree').getByRole('button', { name: /Part100/ }).waitFor();
+  assert.equal(await page.locator('.import-tree button').count(), 1, 'Hierarchy search must find components beyond the first 100 rows');
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
-  process.stdout.write('Browser E2E passed: GLB, OBJ hierarchy, ASCII STL, binary STL, calibration and embedded project save/reopen.\n');
+  process.stdout.write('Browser E2E passed: GLB, instancing, OBJ hierarchy/editing, ASCII/binary STL, invalid-file safety, project round-trip and 100+ node search.\n');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
