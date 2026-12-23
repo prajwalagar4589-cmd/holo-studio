@@ -54,3 +54,20 @@ test('rejects unsafe variant and measurement references', () => {
 test('rejects invalid build envelope values', () => {
   assert.throws(() => createProjectDocument({ parts: pen, workspace: { ...workspace, buildEnvelope: { x: '-1', y: '', z: '' } } }), /build envelope X/);
 });
+
+test('project round-trip preserves a validated embedded local asset', () => {
+  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  const loaded = parseProjectDocument(serializeProjectDocument({ parts: pen, workspace, asset }));
+  assert.deepEqual(loaded.asset, asset);
+});
+
+test('rejects malformed or oversized embedded assets', () => {
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { name: '../bad.glb', dataUrl: 'https://example.com/model.glb' } }), /embedded asset/);
+  assert.throws(() => parseProjectDocument({ ...createProjectDocument({ parts: pen, workspace }), asset: { name: 'bad.glb', dataUrl: 'data:application/octet-stream;base64,' + 'A'.repeat(8_500_001) } }), /embedded asset/);
+});
+
+test('loads legacy project documents without an asset as asset-free projects', () => {
+  const doc = createProjectDocument({ parts: pen, workspace });
+  delete doc.asset;
+  assert.equal(parseProjectDocument(doc).asset, null);
+});
