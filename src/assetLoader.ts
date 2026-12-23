@@ -87,7 +87,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   root.scale.setScalar(fitScale);
   root.updateMatrixWorld(true);
 
-  const warnings = [
+  const projectDataUrl = file.size <= 6 * 1024 * 1024\n    ? await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not prepare project asset data')); reader.onerror = () => reject(new Error('Could not read project asset data')); reader.readAsDataURL(file); })\n    : undefined;\n\n  const warnings = [
     'Source units are unknown. Dimensions are reported in source coordinates, not millimetres.',
     'Viewport fit scaling is visual only and does not alter reported source dimensions.',
     ...(format === 'obj' ? ['OBJ material libraries and referenced texture files are not imported.'] : []),
