@@ -635,7 +635,7 @@ function App() {
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
       <section className="evidence-panel">
-        <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. This prototype does not upload or send them to AI.</p></div>
+        <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. AI analysis is never automatic; if requested in the floor-plan editor, the selected image is sent only to local Ollama on this computer.</p></div>
         <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
         <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; if (file) await openFloorPlanForTracing(file); input.value = ''; }} /></label>
         <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
