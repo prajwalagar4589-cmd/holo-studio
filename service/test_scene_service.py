@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from scene_service import draft, validate_parts
+from scene_service import OLLAMA_GENERATE_URL, call_ollama, draft, validate_parts
 
 
 VALID_MODEL_JSON = json.dumps({
@@ -12,6 +12,33 @@ VALID_MODEL_JSON = json.dumps({
     ],
     "warnings": ["Illustrative clearances only."]
 })
+
+
+class OllamaTransportTests(unittest.TestCase):
+    @patch("scene_service.urlopen")
+    def test_calls_only_local_ollama_json_endpoint(self, urlopen):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return json.dumps({"response": VALID_MODEL_JSON}).encode("utf-8")
+
+        urlopen.return_value = Response()
+        output = call_ollama("Create a spacer", "gemma3:4b")
+        self.assertEqual(output, VALID_MODEL_JSON)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, OLLAMA_GENERATE_URL)
+        self.assertEqual(OLLAMA_GENERATE_URL, "http://127.0.0.1:11434/api/generate")
+        body = json.loads(request.data)
+        self.assertEqual(body["model"], "gemma3:4b")
+        self.assertEqual(body["format"], "json")
+        self.assertFalse(body["stream"])
+        self.assertIn("tapered-cylinder", body["system"])
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], 120)
 
 
 class DraftTests(unittest.TestCase):
