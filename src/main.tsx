@@ -656,7 +656,7 @@ function App() {
         <label className="property-scan-picker">Preview a 3D scan locally <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) await openPropertyScan(file); }} /></label>
         {propertyScanAsset && <div className="evidence-item">
           <span>{propertyScanAsset.name} · {propertyScanAsset.meshCount} meshes · {propertyScanAsset.triangleCount.toLocaleString()} triangles</span>
-          <button onClick={() => { disposeImportedAsset(propertyScanAsset.root); setPropertyScanAsset(null); setEvidenceStatus('3D scan preview closed.'); }}>Close scan preview</button>
+          <button onClick={() => { setPropertyScanAsset(null); setEvidenceStatus('3D scan preview closed.'); }}>Close scan preview</button>
         </div>}
         {evidenceItems.length > 0 ? <div className="evidence-list">
           <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
