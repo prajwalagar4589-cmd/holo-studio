@@ -138,10 +138,9 @@ try {
   const glbNode = glbTree.getByRole('button', { name: /FixturePart/ });
   await glbNode.waitFor();
   await glbNode.click();
-  await page.waitForFunction(() => {
-    const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
-    return panel?.textContent?.includes('Selected node: FixturePart');
-  });
+  await page.waitForFunction(() => document.querySelector('.import-tree button.selected') !== null);
+  const glbSelectionText = await glbPanel.innerText();
+  assert.match(glbSelectionText, /Selected node:\\s*FixturePart/, 'Selected GLB tree node should be identified in the asset inspector: ' + glbSelectionText);
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
