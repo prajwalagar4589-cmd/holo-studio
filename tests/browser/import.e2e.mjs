@@ -249,6 +249,12 @@ try {
   await page.getByRole('button', { name: 'Build 3D property draft' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
+  // A supplied 3D scan can be previewed with orbit controls, then closed to return to the property draft.
+  await page.locator('.evidence-panel input[type="file"]').nth(4).setInputFiles(fixturePath);
+  await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/).waitFor();
+  await page.getByRole('button', { name: 'Close scan preview' }).click();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
