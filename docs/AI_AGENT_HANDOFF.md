@@ -498,3 +498,10 @@ Append a new entry using this template:
 - Accepted AI room suggestions and manually traced rooms now show selectable room boundaries. Selecting a room reveals draggable vertex handles; pointer movement updates the room polygon in image coordinates and invalidates any previously built property draft.
 - AI proposals are appended to existing manual traces rather than replacing them. Local vision requests are aborted when the floor plan changes or the trace is reset.
 - Browser E2E now checks the room vertex handles and drags one before scale calibration/build. Polygon self-intersection and overlap validation, room delete/rename, and multi-room benchmark quality remain open.
+
+ 
+### Verification and review handoff — 24 December 2026
+- GitHub Actions run #1055 passed on head `dc9ca97a21869e1a7ed4c0712ad6ac8a2abc0162`: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite production build and browser E2E.
+- E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
+- All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
+- PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
