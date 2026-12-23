@@ -601,3 +601,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Add alignment/scale calibration between a supplied scan and the traced floor-plan coordinate system.
 - [ ] Add multi-file photo ingestion and select a local photogrammetry/NeRF/3D reconstruction pipeline before claiming photo-to-3D.
 - [ ] Validate imported scan units, orientation and scale; current loader centres/fits the display but does not infer physical units.
+
+### Wearable camera framing update — 24 December 2026
+- [x] Expose the active MediaPipe stream to a small live local preview; do not open a duplicate camera stream.
+- [x] Show the preview only while gesture tracking is active and remove it on standby.
+- [ ] Physically test camera placement, angle, hand coverage and occlusion while standing at the display.
+- [ ] Add a calibration guide overlay and optional interaction-zone bounds after real camera framing has been measured.
