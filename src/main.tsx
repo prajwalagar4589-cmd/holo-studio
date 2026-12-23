@@ -684,7 +684,6 @@ function App() {
       <button className="activation-test" onClick={handleActivationTestClick}>Double-click to {gestureStatus === 'active' ? 'stand by' : 'activate'}</button>
       <label className="voice-feedback"><input type="checkbox" checked={voiceFeedback} onChange={(event) => setVoiceFeedback(event.target.checked)} /> Voice status feedback</label>
       <label className="voice-feedback"><input type="checkbox" checked={twoHandScaleEnabled} disabled={gestureStatus === 'active' || gestureStatus === 'starting'} onChange={(event) => setTwoHandScaleEnabled(event.target.checked)} /> Two-hand pinch scaling</label>
-      <label className="voice-feedback"><input type="checkbox" checked={twoHandScaleEnabled} disabled={gestureStatus === 'active' || gestureStatus === 'starting'} onChange={(event) => setTwoHandScaleEnabled(event.target.checked)} /> Two-hand pinch scaling</label>
       <div className="camera-source">
         <label htmlFor="holo-camera-source">Gesture camera</label>
         <select id="holo-camera-source" value={selectedCameraId} onChange={(event) => setSelectedCameraId(event.target.value)}>
