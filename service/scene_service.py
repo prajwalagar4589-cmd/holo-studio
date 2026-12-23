@@ -22,7 +22,7 @@ MAX_PARTS = 30
 MAX_OLLAMA_RESPONSE_BYTES = 2 * 1024 * 1024
 
 SYSTEM_PROMPT = """You are a mechanical concept-design assistant for Holo Studio.
-Create a preliminary parametric assembly made only from tapered-cylinder/frustum parts.
+Create a preliminary parametric assembly using only simple frustum, cylinder, box and sphere parts.
 Return a single JSON object with this exact top-level shape:
 {"parts":[{"id":"body","shape":"frustum","size":[top_diameter,height,bottom_diameter],"position":[x,y,z],"color":"#336699","material":"ABS"}],"warnings":[]}
 Rules:
