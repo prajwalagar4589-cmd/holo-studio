@@ -56,7 +56,7 @@ test('rejects invalid build envelope values', () => {
 });
 
 test('project round-trip preserves a validated embedded local asset', () => {
-  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==', referenceMm: '120', material: 'Aluminium', nodeOverrides: [{ path: '0/1', visible: false, position: [1, 2, 3], rotationDeg: [0, 0, 90], scale: [2, 2, 2] }] };
+  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==', referenceMm: '120', material: 'Aluminium', sourceSha256: 'a'.repeat(64), nodeOverrides: [{ path: '0/1', visible: false, position: [1, 2, 3], rotationDeg: [0, 0, 90], scale: [2, 2, 2] }] };
   const loaded = parseProjectDocument(serializeProjectDocument({ parts: pen, workspace, asset }));
   assert.deepEqual(loaded.asset, asset);
 });
@@ -103,4 +103,9 @@ test('rejects invalid imported-node overrides in embedded assets', () => {
   const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
   assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, nodeOverrides: [{ path: '../escape', visible: false }] } }), /path/);
   assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, nodeOverrides: [{ path: '0', scale: [1, 0, 1] }] } }), /scale/);
+});
+
+test('rejects malformed source SHA-256 provenance hashes', () => {
+  const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, sourceSha256: 'not-a-hash' } }), /SHA-256/);
 });
