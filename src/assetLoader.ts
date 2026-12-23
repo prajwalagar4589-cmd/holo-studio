@@ -18,6 +18,7 @@ export type ImportedAsset = {
   sourceUnits: 'unspecified';
   fitScale: number;
   warnings: string[];
+  projectDataUrl?: string;
 };
 
 function parseGltf(data: ArrayBuffer): Promise<Object3D> {
@@ -80,6 +81,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   const dimensions: [number, number, number] = [size.x, size.y, size.z];
   const stats = collectStats(root);
   if (!stats.meshCount || !stats.triangleCount) throw new Error('No triangle mesh geometry was found');
+  if (stats.nodeCount > 20000 || stats.vertexCount > 5000000 || stats.triangleCount > 2000000) throw new Error('Asset exceeds safe scene complexity limits (20,000 nodes, 5 million vertices, 2 million triangles)');
 
   // Fit to the viewport without pretending that source units are millimetres.
   const fitScale = 3.2 / Math.max(...dimensions);
@@ -87,7 +89,11 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   root.scale.setScalar(fitScale);
   root.updateMatrixWorld(true);
 
-  const projectDataUrl = file.size <= 6 * 1024 * 1024\n    ? await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not prepare project asset data')); reader.onerror = () => reject(new Error('Could not read project asset data')); reader.readAsDataURL(file); })\n    : undefined;\n\n  const warnings = [
+  const projectDataUrl = file.size <= 6 * 1024 * 1024
+    ? await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not prepare project asset data')); reader.onerror = () => reject(new Error('Could not read project asset data')); reader.readAsDataURL(file); })
+    : undefined;
+
+  const warnings = [
     'Source units are unknown. Dimensions are reported in source coordinates, not millimetres.',
     'Viewport fit scaling is visual only and does not alter reported source dimensions.',
     ...(format === 'obj' ? ['OBJ material libraries and referenced texture files are not imported.'] : []),
@@ -105,6 +111,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     fileSize: file.size,
     sourceUnits: 'unspecified',
     fitScale,
-    warnings
+    warnings,
+    projectDataUrl
   };
 }
