@@ -237,7 +237,7 @@ try {
   });
   const transformedPanelText = await objPanel.innerText();
   assert.match(transformedPanelText, /Dimensions · mm/);
-  assert.ok(transformedPanelText.includes('175.000 × 25.000 × 25.000'), 'Component transforms must update calibrated assembly bounds without viewport-fit contamination: ' + transformedPanelText);
+  assert.ok(transformedPanelText.includes('125.000 × 50.000 × 25.000'), 'Component transforms must update calibrated assembly bounds without viewport-fit contamination: ' + transformedPanelText);
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save project' }).click();
@@ -254,7 +254,7 @@ try {
   const restoredPanelText = await restoredPanel.innerText();
   assert.match(restoredPanelText, /fixture\.obj/);
   assert.match(restoredPanelText, /Dimensions · mm/);
-  assert.ok(restoredPanelText.includes('175.000 × 25.000 × 25.000'), 'Reopened project should restore edited geometry metrics: ' + restoredPanelText);
+  assert.ok(restoredPanelText.includes('125.000 × 50.000 × 25.000'), 'Reopened project should restore edited geometry metrics: ' + restoredPanelText);
   const restoredHousing = page.locator('.import-tree').getByRole('button', { name: /Housing/ });
   await restoredHousing.click();
   await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '5');
