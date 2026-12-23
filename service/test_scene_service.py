@@ -37,7 +37,7 @@ class OllamaTransportTests(unittest.TestCase):
         self.assertEqual(body["model"], "gemma3:4b")
         self.assertEqual(body["format"], "json")
         self.assertFalse(body["stream"])
-        self.assertIn("tapered-cylinder", body["system"])
+        self.assertIn("box", body["system"])
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 120)
 
 
@@ -64,6 +64,27 @@ class DraftTests(unittest.TestCase):
                 draft(prompt)
         with self.assertRaises(ValueError):
             draft("Create a bracket", "../remote")
+
+
+    def test_accepts_supported_basic_primitives(self):
+        parts = [
+            {"id": "frustum", "shape": "frustum", "size": [2, 4, 1], "position": [0, 0, 0], "color": "#ffffff"},
+            {"id": "cylinder", "shape": "cylinder", "size": [2, 4, 2], "position": [0, 0, 0], "color": "#ffffff"},
+            {"id": "box", "shape": "box", "size": [2, 4, 6], "position": [0, 0, 0], "color": "#ffffff"},
+            {"id": "sphere", "shape": "sphere", "size": [3, 3, 3], "position": [0, 0, 0], "color": "#ffffff"}
+        ]
+        normalized = validate_parts(parts)
+        self.assertEqual([part["shape"] for part in normalized], ["frustum", "cylinder", "box", "sphere"])
+
+    def test_rejects_inconsistent_cylinder_and_sphere_dimensions(self):
+        invalid = [
+            {"id": "bad-cylinder", "shape": "cylinder", "size": [2, 4, 3], "position": [0, 0, 0], "color": "#ffffff"},
+            {"id": "bad-sphere", "shape": "sphere", "size": [2, 3, 2], "position": [0, 0, 0], "color": "#ffffff"},
+            {"id": "bad-shape", "shape": "torus", "size": [2, 4, 2], "position": [0, 0, 0], "color": "#ffffff"}
+        ]
+        for part in invalid:
+            with self.assertRaises(ValueError):
+                validate_parts([part])
 
     def test_rejects_invalid_model_geometry(self):
         invalid = [
