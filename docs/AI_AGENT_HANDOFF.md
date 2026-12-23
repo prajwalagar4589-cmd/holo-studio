@@ -412,3 +412,16 @@ Append a new entry using this template:
 - Browser workflow exported a >6 MB OBJ package, inspected the manifest and sidecar, reopened it, then flipped a byte in the sidecar without updating CRC. The app rejected the package with a checksum error and kept the active large OBJ loaded.
 - This validates ZIP CRC failure handling and project-open atomicity at the browser boundary. It does not replace broader fuzzing of the custom ZIP parser.
 - Follow-up memory optimization: `createStoredZip` now writes the final archive into one pre-sized buffer rather than concatenating intermediate local records, and `readStoredZip` returns sidecar subarray views instead of copying each payload. Run #874 is validating this optimization.
+
+
+## 2026-12-23 — ChatGPT — Local Ollama parametric drafting adapter
+
+- **Product objective:** move beyond the pen-only hardcoded template toward a generic local-first manufacturing part-draft workflow, without paid/cloud inference.
+- **Backend:** rewrote `service/scene_service.py` as a local Ollama adapter. Fixed endpoint `http://127.0.0.1:11434/api/generate`, non-streaming JSON mode, 120-second timeout, 2 MB response cap, prompt max 1,000 chars, model-tag syntax validation, and explicit 503 when local Ollama is unavailable. Server binds only to `127.0.0.1:8000`; CORS allowlist is limited to local Vite origins. No arbitrary host/URL is accepted.
+- **Schema safety:** validate 1–30 parts, unique constrained IDs, positive finite bounded `[top_diameter,height,bottom_diameter]`, bounded positions/scales, six-digit hex colours, known material names and no unexpected fields. Output includes explicit AI draft/non-manufacturing warnings. No code execution or remote APIs.
+- **Frontend:** Local AI panel with `llama3.1:latest` / `gemma3:4b`, prompt, busy/error states. Returned parts are revalidated in `validateParts`, assigned unique IDs preserving model labels, and placed as a separate assembly offset from the current scene.
+- **Current limits:** only tapered-cylinder/frustum primitives, no arbitrary geometry, 2D drawing understanding, tolerances, constraints, fit/strength simulation or manufacturing certification. This is a rough parametric concept generator, not the 50–75% geometry target yet.
+- **Tests:** service tests mock `call_ollama`; browser E2E mocks the local `/draft` response to verify UI integration. Run #893 passed Node tests/build/Python/browser. No real Ollama call, GPU/CPU performance or founder laptop validation has occurred.
+- **Docs:** `docs/LOCAL_AI_DRAFTING.md` includes Windows setup, endpoints, limits and test boundary.
+- **Cross-agent review:** Claude/Freecode — review the prompt/schema for better mechanical concept decomposition while preserving bounded primitives and no certification claims. Codex — review the loopback-only transport, CORS and response validation.
+- **Next:** (1) test actual Ollama with founder's installed `llama3.1:latest` and `gemma3:4b`; (2) add geometry primitives for boxes, plates, shafts, holes and patterns; (3) add deterministic constraint/parameter refinement rather than asking LLM to directly emit arbitrary meshes; (4) later add drawing-to-dimension extraction and validated mesh generation.
