@@ -616,3 +616,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Add unit/browser tests for scene command integration and scale undo; current tests cover the pure gesture session only.
 - [ ] Test both hands in the chest-camera frame, handedness/order changes, occlusion and low-FPS conditions on the founder's laptop.
 - [ ] Tune pinch threshold and scale sensitivity from real camera footage; keep one-hand mode available for low-power hardware.
+
+### Property outline editing update — 24 December 2026
+- [x] Allow selection of a traced/AI-suggested room and direct dragging of its polygon vertices.
+- [x] Preserve existing manual rooms when adding AI proposals; clear stale AI requests on reset/image change.
+- [ ] Add room deletion/rename and polygon validation feedback during editing.
+- [ ] Add E2E coverage for multi-room edits, overlapping boundaries and invalid/self-intersecting polygons.
