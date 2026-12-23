@@ -128,9 +128,9 @@ The UI must always show the current state. A camera or tracking failure must nev
 
 ## Next implementation tasks
 
-1. Add an activation controller/state machine to the existing browser workspace, with keyboard shortcut support first.
-2. Add a visible standby/initializing/calibrating/online/error indicator and ensure camera/tracking failures are handled honestly.
-3. Add a configurable input adapter so a USB-HID button can trigger the same activation event as the keyboard shortcut.
+1. **Completed scaffold:** Added a reusable double-press detector with timing/debounce tests and a browser activation demo. The demo supports double-clicking its test control or pressing Ctrl + Alt + Shift + H twice.
+2. Add a visible initializing/calibrating/online/error indicator only when real camera and tracking integration exists; the current demo deliberately does not claim live tracking is online.
+3. Add the USB-HID input adapter and verify the selected controller emits the expected shortcut.
 4. Add a brief, skippable activation animation and optional sound cue; respect mute settings.
 5. Add a camera-framing test screen showing hand visibility and confidence before enabling Online.
 6. Document exact wiring and enclosure dimensions only after a specific USB controller and physical button are selected.
