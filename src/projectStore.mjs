@@ -3,7 +3,7 @@ import { MATERIALS } from './manufacturing.mjs';
 
 const FORMAT = 'holo-studio-project';
 const VERSION = 1;
-const MAX_FILE_CHARS = 10_000_000;
+const MAX_FILE_BYTES = 10_000_000;
 
 function vector(value, label, positive = false) {
   if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) {
@@ -96,7 +96,7 @@ export function createProjectDocument({ parts, workspace, asset = null }) {
 export function parseProjectDocument(input) {
   let document = input;
   if (typeof input === 'string') {
-    if (!input.length || input.length > MAX_FILE_CHARS) throw new Error('Project file is empty or exceeds the 10 MB limit');
+    if (!input.length || input.length > MAX_FILE_BYTES || new TextEncoder().encode(input).byteLength > MAX_FILE_BYTES) throw new Error('Project file is empty or exceeds the 10 MB limit');
     try { document = JSON.parse(input); } catch { throw new Error('Project file is not valid JSON'); }
   }
   if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('Invalid project document');
@@ -119,7 +119,7 @@ export function parseProjectDocument(input) {
 
 export function serializeProjectDocument(state) {
   const serialized = JSON.stringify(createProjectDocument(state), null, 2);
-  if (serialized.length > MAX_FILE_CHARS) {
+  if (serialized.length > MAX_FILE_BYTES || new TextEncoder().encode(serialized).byteLength > MAX_FILE_BYTES) {
     throw new Error('Project exceeds the 10 MB reopen limit. Reduce embedded asset size or remove measurements before saving.');
   }
   return serialized;
