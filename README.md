@@ -238,3 +238,12 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **Portable package integrity test update:** Run #872 passed 70/70 Node tests, production build, Python service tests and Chromium E2E. In addition to the >6 MB package round-trip, the browser test flips a byte in the packaged sidecar, confirms CRC rejection, and verifies the active asset remains open. The ZIP reader's strict STORE-profile checks are covered by this run.
+
+
+### Local Ollama parametric draft workflow — 23 December 2026
+
+- Replaced the pen-only Python draft endpoint with a generic local Ollama adapter at `service/scene_service.py`. The frontend now offers `llama3.1:latest` and `gemma3:4b`, accepts a short design brief, validates the model's returned parts and adds them as a separate assembly.
+- The service calls only `127.0.0.1:11434/api/generate`, requests non-streaming JSON, binds to `127.0.0.1:8000`, restricts CORS to local Vite origins and validates 1–30 parts, unique IDs, finite bounded dimensions/positions, hex colours and known material keys before returning them.
+- **Current capability limit:** drafts use tapered-cylinder/frustum primitives only. No arbitrary mesh generation, drawing interpretation, tolerance inference, CAD-grade geometry, engineering certification or manufacturing approval.
+- **Verification boundary:** Python tests mock Ollama responses; Chromium E2E mocks the local HTTP adapter and verifies UI-to-scene wiring. Run #893 passed tests/build/Python/browser. No real Ollama inference, model quality, response latency or founder-laptop performance has been verified.
+- Setup and limitations: `docs/LOCAL_AI_DRAFTING.md`.
