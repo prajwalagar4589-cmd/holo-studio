@@ -305,7 +305,8 @@ function App() {
             size: [...entity.attributes.legacySize],
             position: [...entity.transform.translation],
             color: scene.materials.find((material: any) => material.id === entity.materialRefs?.[0])?.baseColor ?? '#aab9c4',
-            material: entity.attributes.material ?? 'ABS'
+            material: entity.attributes.material ?? 'ABS',
+            scale: [...(entity.transform.scale ?? [1, 1, 1])]
           }))
         : null;
       if (refineCurrent && !baseParts?.length) throw new Error('The current scene has no supported parametric parts to refine yet.');
