@@ -61,5 +61,7 @@ test('invalid landmark coordinates cannot start or corrupt a scale gesture', () 
   session([makeHand(0.3), makeHand(0.7)]);
   const badMove = makeHand(0.2);
   badMove[0].x = Number.NaN;
-  assert.equal(session([badMove, makeHand(0.8)]), null);
+  const end = session([badMove, makeHand(0.8)]);
+  assert.equal(end.type, 'scale-end');
+  assert.equal(end.factor, 1);
 });
