@@ -235,3 +235,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **Portable package verification update:** GitHub Actions run #863 passed 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E. The browser imported a generated OBJ larger than 6 MB, exported `.holo.zip`, verified the manifest and exact sidecar byte length, then reopened the package and restored the asset/hash successfully.
+
+
+- **Portable package integrity test update:** Run #872 passed 70/70 Node tests, production build, Python service tests and Chromium E2E. In addition to the >6 MB package round-trip, the browser test flips a byte in the packaged sidecar, confirms CRC rejection, and verifies the active asset remains open. The ZIP reader's strict STORE-profile checks are covered by this run.
