@@ -151,3 +151,8 @@ The UI must always show the current state. A camera or tracking failure must nev
 - The app can test microphone input level locally and speak a short status through the operating system's default output device. The meter does not record or transcribe audio. Local speech-to-text is not yet implemented.
 - The app's current local AI prompt panel calls the loopback Ollama service and previews a concept before user acceptance. It is limited to the current frustum-based parametric part schema.
 - The R&D viewport can import a local GLB/glTF/OBJ/STL file and export a draft mesh BOM CSV. Imported source files remain session-only in this integration and are not included in canonical scene JSON export.
+
+ 
+## Live camera framing preview
+
+The integrated R&D activation panel now shows a compact live preview using the same stream opened by MediaPipe. It is visible only while tracking is active and is removed on standby. Use it to check whether the shirt/collar camera sees the full intended hand zone. This does not replace physical framing/comfort tests.
