@@ -113,7 +113,7 @@ export function parseProjectDocument(input) {
     savedAt: document.savedAt,
     scene: { parts: structuredClone(document.scene.parts) },
     workspace,
-    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl } : null
+    asset: embeddedAsset
   };
 }
 
