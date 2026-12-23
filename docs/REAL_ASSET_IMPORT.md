@@ -29,7 +29,7 @@ The source unit is deliberately recorded as **unspecified**. The displayed fit-t
 - No source-file hash or cryptographic provenance yet.
 - No automatic units or axis inference.
 - No per-node component tree/selection/editing controls yet; hierarchy is preserved in the underlying GLTF/OBJ object graph.
-- Imported meshes are not yet connected to the manufacturing mesh-analysis module or BOM.
+- Imported meshes are connected to the triangle-mesh analyser for source-unit surface area, conservative volume and edge/winding diagnostics. The results are not yet connected to BOM/material mass because source units and density are unknown.
 - OBJ MTL and texture sidecars are not loaded.
 - External glTF resources are intentionally rejected.
 - No browser E2E with licensed real GLB/OBJ/STL fixtures has yet been run.
