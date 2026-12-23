@@ -80,7 +80,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     mimeType: file.type,
     bytes,
     text
-  });
+  } as any);
 
   let object: Object3D;
   if (format === 'glb' || format === 'gltf') {
@@ -110,7 +110,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   if (stats.nodeCount > 20000 || stats.vertexCount > 5000000 || stats.triangleCount > 2000000) throw new Error('Asset exceeds safe scene complexity limits (20,000 nodes, 5 million vertices, 2 million triangles)');
 
   const buffers = collectTriangleBuffers(root);
-  const geometryAnalysis = analyzeTriangleMesh(buffers, { mmPerUnit: 1 });
+  const geometryAnalysis = analyzeTriangleMesh(buffers as any, { mmPerUnit: 1 });
 
   // Fit to the viewport without pretending that source units are millimetres.
   const fitScale = 3.2 / Math.max(...dimensions);
