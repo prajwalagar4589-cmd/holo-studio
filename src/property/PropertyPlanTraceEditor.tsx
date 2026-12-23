@@ -77,7 +77,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       if (!response.ok) throw new Error(data.error || 'Local vision analysis failed.');
       if (data.schemaVersion !== 1 || !Array.isArray(data.rooms) || !data.rooms.length) throw new Error('Local vision model returned no usable room proposals.');
       const proposals: RoomTrace[] = data.rooms.map((room: any, index: number) => ({
-        id: `room-${index + 1}`,
+        id: `proposal-${index + 1}`,
         name: String(room.name || `Room ${index + 1}`).slice(0, 64),
         pixelBoundary: room.polygon.map((point: number[]) => [point[0] * imageSize.width, point[1] * imageSize.height] as Point)
       }));
@@ -94,15 +94,16 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
 
   function acceptAIRoomProposals() {
     if (!aiRoomProposals.length) return;
-    setRooms(aiRoomProposals.map((room, index) => ({ ...room, id: `room-${index + 1}` })));
-    setEntryRoomId(aiRoomProposals[0].id);
+    const acceptedRooms = aiRoomProposals.map((room, index) => ({ ...room, id: `room-${rooms.length + index + 1}` }));
+    setRooms(current => [...current, ...acceptedRooms]);
+    setEntryRoomId(current => current || acceptedRooms[0]?.id || rooms[0]?.id || '');
     setRoomPoints([]);
     setProperty(null);
     setTransform(null);
     onPropertyChange(null);
     setAiRoomProposals([]);
     setMode('rooms');
-    setStatus('Accepted AI room outlines as editable starting geometry. Verify every boundary, then calibrate with a known real-world dimension and trace doors/windows manually.');
+    setStatus('Added AI room outlines as editable starting geometry without removing existing manual traces. Verify every boundary, then calibrate with a known real-world dimension and trace doors/windows manually.');
   }
 
   function discardAIRoomProposals() {
@@ -281,7 +282,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
         <button className="secondary" onClick={suggestRoomsWithLocalAI} disabled={!imageSize || aiRoomBusy}>{aiRoomBusy ? 'Analysing locally…' : 'Suggest rooms with local AI · Gemma 3'}</button>
         {aiRoomProposals.length > 0 && <>
           <span>{aiRoomProposals.length} amber room suggestion(s) · review before use</span>
-          <button onClick={acceptAIRoomProposals}>Accept room suggestions</button>
+          <button onClick={acceptAIRoomProposals}>Add room suggestions</button>
           <button className="secondary" onClick={discardAIRoomProposals}>Discard suggestions</button>
         </>}
       </div>
