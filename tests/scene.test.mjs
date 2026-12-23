@@ -8,3 +8,5 @@ test('explosion is a reversible view transform',()=>{assert.deepEqual(explodedPo
 test('BOM produces positive estimated mass and dimensions for each part',()=>{const rows=billOfMaterials(pen);assert.equal(rows.length,9);assert.ok(rows.every(r=>r.massG>0&&r.dimensionsMm.every(n=>n>0)));});
 test('local prompt component library creates a unique spring',()=>{const first=makePartFromPrompt('add a compression spring',pen);assert.equal(first.shape,'helix');const second=makePartFromPrompt('add another spring',[...pen,first]);assert.notEqual(first.id,second.id);});
 test('unsupported prompt does not pretend hosted AI exists',()=>assert.throws(()=>makePartFromPrompt('design a turbine blade',pen),/Hosted AI generation is not connected/));
+
+test('spring BOM uses wire volume rather than its bounding cylinder',()=>{const spring=pen.find(p=>p.id==='spring');const estimate=billOfMaterials([spring])[0];const boundingCylinder=Math.PI*Math.pow(spring.size[0]/2,2)*spring.size[1]*Math.pow(50,3)/1000;assert.ok(estimate.volumeCm3<boundingCylinder*.25);});
