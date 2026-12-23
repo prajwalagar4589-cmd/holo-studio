@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -138,13 +138,23 @@ async function importFixture(page, filePath, expectedFormat, expectedTriangles =
   return panel;
 }
 
+async function rejectImportFixture(page, filePath) {
+  await page.locator('input[type="file"]').nth(0).setInputFiles(filePath);
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Import failed:'));
+  const status = await page.locator('.status-line').innerText();
+  assert.match(status, /Import failed:/);
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'visible' });
+}
+
 try {
   const fixtures = {
     glb: join(temp, 'fixture.glb'),
     instancedGlb: join(temp, 'fixture-instanced.glb'),
     obj: join(temp, 'fixture.obj'),
     asciiStl: join(temp, 'fixture-ascii.stl'),
-    binaryStl: join(temp, 'fixture-binary.stl')
+    binaryStl: join(temp, 'fixture-binary.stl'),
+    invalidObj: join(temp, 'invalid.obj'),
+    invalidProject: join(temp, 'invalid.holo.json')
   };
   await writeFile(fixtures.glb, makeGlb());
   await writeFile(fixtures.instancedGlb, makeInstancedGlb());
@@ -168,6 +178,7 @@ try {
     ''
   ].join('\n'));
   await writeFile(fixtures.binaryStl, makeBinaryStl());
+  await writeFile(fixtures.invalidObj, 'this is not valid OBJ geometry\\n');
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -188,6 +199,8 @@ try {
   await page.waitForFunction(() => document.querySelector('.import-tree button.selected') !== null);
   const glbSelectionText = await glbPanel.innerText();
   assert.match(glbSelectionText, /Selected node:\s*FixturePart/, 'Selected GLB tree node should be identified in the asset inspector: ' + glbSelectionText);
+  await rejectImportFixture(page, fixtures.invalidObj);
+  assert.match(await glbPanel.innerText(), /fixture\.glb/, 'Rejected file must not replace the active imported asset');
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
@@ -230,6 +243,13 @@ try {
   });
   assert.match(await restoredPanel.innerText(), /fixture\.obj/);
   assert.match(await restoredPanel.innerText(), /Dimensions · mm/);
+
+  const invalidDocument = JSON.parse(await readFile(projectPath, 'utf8'));
+  invalidDocument.schemaVersion = 999;
+  await writeFile(fixtures.invalidProject, JSON.stringify(invalidDocument));
+  await page.locator('input[type="file"]').nth(1).setInputFiles(fixtures.invalidProject);
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Could not open project:'));
+  assert.match(await restoredPanel.innerText(), /fixture\.obj/, 'Rejected project must not replace the active imported asset');
 
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
