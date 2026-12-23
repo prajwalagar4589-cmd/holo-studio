@@ -145,6 +145,7 @@ function App() {
 
   const cancelGesturePreview = useCallback(() => {
     gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+    sessionRef.current = createGestureSession();
     twoHandScaleSessionRef.current.reset();
     scaleGestureRef.current = null;
     secondarySmootherRef.current(null);
@@ -163,6 +164,10 @@ function App() {
         const entityId = selectedRef.current;
         const target = sceneRef.current?.entities?.find((entity: any) => entity.id === entityId && entity.kind === 'part');
         if (target) {
+          sessionRef.current = createGestureSession();
+          gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+          previewRef.current = null;
+          setGesturePreview(null);
           scaleGestureRef.current = { entityId, baseScene: sceneRef.current };
           setStatus(`Two-hand scaling ${entityId}. Move both pinched hands apart or together.`);
         } else {
@@ -184,9 +189,15 @@ function App() {
       } else if (scaleEvent.type === 'scale-end') {
         if (previewRef.current) {
           commitGesturePreview();
-          setStatus('Two-hand scale committed as an undoable scene revision.');
+          setStatus('Two-hand scale committed as an undoable scene revision. Release both hands to resume other gestures.');
         }
         scaleGestureRef.current = null;
+      } else if (scaleEvent.type === 'scale-wait-release') {
+        // Keep single-hand commands suppressed until both pinches are released.
+      } else if (scaleEvent.type === 'scale-ready') {
+        sessionRef.current = createGestureSession();
+        smootherRef.current(null);
+        secondarySmootherRef.current(null);
       }
       return;
     }
@@ -672,6 +683,7 @@ function App() {
       </div>
       <button className="activation-test" onClick={handleActivationTestClick}>Double-click to {gestureStatus === 'active' ? 'stand by' : 'activate'}</button>
       <label className="voice-feedback"><input type="checkbox" checked={voiceFeedback} onChange={(event) => setVoiceFeedback(event.target.checked)} /> Voice status feedback</label>
+      <label className="voice-feedback"><input type="checkbox" checked={twoHandScaleEnabled} disabled={gestureStatus === 'active' || gestureStatus === 'starting'} onChange={(event) => setTwoHandScaleEnabled(event.target.checked)} /> Two-hand pinch scaling</label>
       <label className="voice-feedback"><input type="checkbox" checked={twoHandScaleEnabled} disabled={gestureStatus === 'active' || gestureStatus === 'starting'} onChange={(event) => setTwoHandScaleEnabled(event.target.checked)} /> Two-hand pinch scaling</label>
       <div className="camera-source">
         <label htmlFor="holo-camera-source">Gesture camera</label>
