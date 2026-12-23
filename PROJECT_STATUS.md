@@ -315,3 +315,36 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 
 - GitHub Actions [run #523](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51153089894) passed on the latest property-tracing code: 104/104 Node tests, TypeScript/Vite production build, scene-schema JSON validation and Python service tests.
 - Status: AUTOMATED CI VERIFIED. Browser tracing interactions, real plan accuracy and first-person walkthrough on a real property remain untested.
+
+
+## 24 December 2026 — Integrated software build update (Codex, provisional)
+
+### Implemented on `codex/complete-software-build-2026-12-24`
+
+- Started from Freecode's integrated workspace, retaining its canonical scene, manufacturing R&D inspector, MediaPipe gesture pipeline, local Ollama backend and manual property-plan tracing workflow.
+- Added wearable double-press activation input, visible system state and USB-HID keyboard chord support. Physical module remains a wired USB button design; actual hardware is not connected.
+- Added camera selection for external/chest-mounted USB cameras and improved tracker startup cleanup plus GPU/CPU delegate fallback.
+- Connected local Ollama prompt drafting to the R&D UI with model selection and accept/discard preview.
+- Added local microphone level test and default-output speech feedback. The microphone meter is not a speech recognizer and does not record/transmit audio.
+- Added local GLB/glTF/OBJ/STL import, geometry summary and draft BOM CSV export.
+- Added validated canonical scene JSON export/import.
+
+### Verification status
+
+- New activation and scene-project-I/O tests have been added.
+- **Not yet verified in this session:** Node test suite, TypeScript/Vite build, Python service tests, browser E2E, webcam tracking, actual Ollama inference, mic/earpiece routing and target-laptop performance.
+- Historical Freecode handoff reported 175/175 Node tests, build and 7/7 Python tests on the integrated branch. That is prior evidence for the base branch, not a test result for this new branch.
+- Current branch is a review candidate only. Do not merge or claim completion until CI and review are green.
+
+### Known software gaps
+
+- Gesture tracking currently processes one hand and is mapped only to Manufacturing R&D; property walkthrough remains keyboard/mouse controlled.
+- Local AI drafting currently emits limited frustum-style parametric parts; it is not a general CAD modeler.
+- Floor-plan reconstruction is manual tracing/calibration, not automatic AI interpretation. Photo/scan reconstruction and photorealistic inference remain unimplemented.
+- Voice output is available through OS speech synthesis; local speech-to-text has not been selected or implemented.
+- Imported meshes are session-only in the new integrated panel; portable package integration into the canonical scene remains open.
+- No physical camera/button/microphone tests have been performed.
+
+### Next gate
+
+Open a draft PR to `main` for GitHub Actions, resolve failures, then request Claude/Freecode review. Prajwal must perform camera framing and wearable comfort tests when hardware is available.
