@@ -59,9 +59,15 @@ export function partVolume(part) {
   const [w,h,d]=part.size;
   if(part.shape==='box') return w*h*d;
   if(part.shape==='sphere') return (4/3)*Math.PI*Math.pow(w/2,3);
-  if(part.shape==='cone') return Math.PI*(w/2)*(d/2)*h/3;
-  if(part.shape==='torus') return Math.PI*Math.PI*(w/2)*Math.pow(d/2,2);
-  return Math.PI*(w/2)*(d/2)*h;
+  if(part.shape==='cone') return Math.PI*Math.pow(w/2,2)*h/3;
+  if(part.shape==='torus') return 2*Math.PI*Math.PI*(w/2)*Math.pow(d/2,2);
+  if(part.shape==='helix') {
+    const turns=6, coilRadius=(w+d)*.21, wireRadius=.018;
+    const wireLength=turns*Math.sqrt(Math.pow(2*Math.PI*coilRadius,2)+Math.pow(h/turns,2));
+    return Math.PI*wireRadius*wireRadius*wireLength;
+  }
+  const top=w/2,bottom=d/2;
+  return Math.PI*h*(top*top+top*bottom+bottom*bottom)/3;
 }
 
 // 50 mm per scene unit is the current demo calibration (not a measured pen dimension).
