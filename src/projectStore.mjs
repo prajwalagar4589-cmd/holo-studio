@@ -78,7 +78,8 @@ function validateEmbeddedAsset(asset) {
   }
   const material = asset.material ?? '';
   if (typeof material !== 'string' || (material && !Object.hasOwn(MATERIALS, material))) throw new Error('Invalid embedded asset material');
-  const nodeOverrides = validateNodeOverrides(asset.nodeOverrides ?? []);\n  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides };
+  const nodeOverrides = validateNodeOverrides(asset.nodeOverrides ?? []);
+  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides };
 }
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
