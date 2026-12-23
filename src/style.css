@@ -14,3 +14,9 @@ main{max-width:1600px;margin:auto;padding:22px 24px 18px}
 .node-transform-grid input{padding:6px 5px!important;font-size:11px}
 
 .panel-section input[type=search]{width:100%;border:1px solid #315a70;border-radius:6px;padding:8px;background:#071722;color:#e1eff8;margin-top:8px}
+
+.bom-table{overflow:auto;max-height:260px;margin-top:10px;border:1px solid #1e4055;border-radius:6px}
+.bom-table table{width:100%;border-collapse:collapse;font-size:10px}
+.bom-table th,.bom-table td{padding:7px 6px;text-align:left;border-bottom:1px solid #1e4055;white-space:nowrap}
+.bom-table th{position:sticky;top:0;background:#102536;color:#9fe8ff}
+.bom-table td{color:#c0d7e2}
