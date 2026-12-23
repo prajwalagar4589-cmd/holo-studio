@@ -177,3 +177,10 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Verification:** Code and regression test have been committed to the PR branch. CI has not yet reported a run for these commits; no pass is claimed.
 
 - **Multi-solid volume correction CI (23 December 2026):** GitHub Actions [run #684](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51271273258) passed for the mixed-winding disconnected-solid regression test. Dependency installation, Node tests, TypeScript/Vite production build and Python service tests all succeeded. This is automated CI only; browser fixture E2E and CAD validation remain outstanding.
+
+### 2026-12-23 — ChatGPT — Browser-level asset import test harness
+
+- Added a Chromium browser test that generates small local GLB, OBJ, ASCII STL and binary STL fixtures. It exercises import, triangle-count reporting, GLB/OBJ hierarchy selection, user calibration, material selection and `.holo.json` asset save/reopen.
+- Added a separate GitHub Actions browser job pinned to Ubuntu 24.04 because the pinned Playwright version did not support the current Ubuntu 26.04 `ubuntu-latest` image. Playwright is installed transiently in CI and is not a production dependency.
+- First browser attempt on Ubuntu 24.04 successfully imported GLB but exposed a mistaken test assertion (node name checked in the metrics panel rather than hierarchy tree). The test has been corrected and expanded to verify hierarchy selection.
+- **Current verification:** Run #707 standard Node/build/Python job passed; browser job is still running at the time of this entry. Do not treat browser E2E as passed until the complete run is green.
