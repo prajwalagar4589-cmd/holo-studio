@@ -330,3 +330,21 @@ Append a new entry using this template:
 - Corrected the assertion to use the intended whitespace matcher. This was a test bug, not an application selection bug.
 - Fix commit: `05dd42147505039b3a2eb8206392b9c695999f21`.
 - GitHub Actions run #721 is queued for this exact revision. Standard tests/build/Python and browser E2E must all pass before recording the browser milestone as verified.
+
+
+## 2026-12-23 — ChatGPT — Correctness fixes from PR review and browser CI
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Branch:** `codex/real-3d-asset-import`, PR #13. No merge performed.
+- **Review findings addressed:**
+  1. `EXT_mesh_gpu_instancing`: GLTFLoader produces `InstancedMesh`, where transforms are stored per instance and are not included in `matrixWorld`. Added `src/meshBuffers.mjs` to expand every instance transform into world-space buffers and count effective mesh/vertex/triangle totals. `src/assetLoader.ts` now uses these helpers. Added tests using a two-instance box assembly, checking effective counts, world bounds and combined volume.
+  2. Project size mismatch: `parseProjectDocument` rejects strings over 10,000,000 characters, while `serializeProjectDocument` previously had no matching limit. Serialization now checks the final formatted document before returning and gives a useful save-time error. Added a regression test with 10,000 valid measurements and oversized metadata.
+- **Browser failure found and fixed:** Run #721 reached the OBJ fixture and reported `File MIME type does not match its extension`. Chromium labels local `.obj` uploads `application/x-tgif`; added this common legacy MIME alias to the OBJ allowlist and a preflight regression test. This keeps extension/content validation in place.
+- **Files:** added `src/meshBuffers.mjs`, `tests/meshBuffers.test.mjs`; updated `src/assetLoader.ts`, `src/assetImport.mjs`, `src/projectStore.mjs`, `tests/assetImport.test.mjs`, `tests/projectStore.test.mjs`.
+- **Commits:** `c401ecf` (instance-aware buffer helper), `248bdcd` (asset loader integration), `be21fad` (instance tests), `a3da08f` (OBJ MIME alias), `af94060` (MIME regression test), `8f99fb7` (serialization limit), `502a755` (size regression test), `dc4e020` (correct instance test bounds).
+- **Verification:** GitHub Actions run #739 failed because the new instance test expected an incorrect maximum X bound (14.5 instead of the mathematically correct 13.5); corrected in `dc4e020`. Run #740 passed 54/54 Node tests, TypeScript/Vite build and Python service tests. Its browser job is still running through Chromium installation at the time of this handoff.
+- **Review threads:** both Codex P2 findings were fixed and their inline threads resolved.
+- **Limits:** Instance expansion is validated for ordinary rigid `InstancedMesh` transforms. Skinned/deformed geometry, morph-target evaluated positions, nested shell cavities, self-intersections and CAD-grade tolerances remain outside the current analyzer. The browser fixtures remain synthetic.
+- **Next actions:** (1) Inspect run #740 browser job, fix any remaining real failures. (2) Add a generated glTF `EXT_mesh_gpu_instancing` browser fixture so the full GLTFLoader → inspector path is exercised, not just the helper. (3) Add browser tests for invalid-file rejection and project save-size rejection. (4) Continue per-node transforms/visibility only with disposal and persistence tests.
+- **Founder attention:** GitHub API metadata currently reports the repository as public (`private: false`), although prior project instructions said private. I have not changed visibility. Founder should verify the intended visibility and switch it to private in GitHub settings if public visibility is unintended. Do not commit secrets or sensitive customer models.
+- **Cross-agent requests:** Claude — review per-instance transform multiplication and whether all GLTF instancing extensions supported by Three r170 are covered. Freecode — check whether its archived BOM logic counts instanced geometry per occurrence. Founder — confirm intended repository visibility. No approval needed for these reversible engineering fixes; no merge or paid service was used.
