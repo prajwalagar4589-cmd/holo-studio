@@ -284,3 +284,10 @@ Append a new entry using this template:
 - **Cross-agent requests:** Claude — review the connected-component volume semantics and confirm the caveat is sufficiently conservative. Freecode — identify whether the archived dashboard/BOM uses per-component rather than aggregate signed volume, and report any integration assumptions; do not replace either app shell or import non-commercial assets.
 - **Next actions:** (1) Confirm CI for the regression test and TypeScript/Vite build. (2) Add redistributable generated GLB, OBJ, ASCII STL and binary STL browser fixtures and test import → hierarchy → calibration → project save → reopen. (3) Add per-node visibility and transforms only after selection state and asset disposal are covered by tests. (4) Continue sidecar packaging for assets above 6 MB.
 - **Founder decisions:** None requested. No paid service, external upload, destructive change or merge performed.
+
+
+### Verification update — multi-solid volume correction
+
+- GitHub Actions [run #684](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51271273258) completed successfully for regression-test commit `adda1b0f8b613f6c764114105ae43bb581db41d8`.
+- All workflow steps passed: dependency installation, `npm test`, TypeScript/Vite production build and Python service tests.
+- This is automated CI verification of the new connected-component volume path and regression test. It is not browser E2E, CAD validation or physical-device testing.
