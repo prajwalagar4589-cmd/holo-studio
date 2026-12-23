@@ -397,3 +397,10 @@ Append a new entry using this template:
 - **Files:** `src/projectPackage.mjs`, `tests/projectPackage.test.mjs`, `src/projectStore.mjs`, `tests/projectStore.test.mjs`, `src/assetLoader.ts`, `src/main.tsx`, `tests/browser/import.e2e.mjs`, docs.
 - **Review caution:** This is a custom minimal ZIP parser/writer and should receive security review before broad release. It intentionally rejects ordinary deflated ZIP archives; only Holo Studio's own STORE format is supported. SHA-256 verifies asset bytes, not the manifest signature.
 - **Next:** Verify browser package round-trip; test 50 MB boundary and corrupted sidecar package in browser; have Codex review parser bounds and ZIP header handling. Do not merge PR #13 without founder approval.
+
+
+### Portable package browser milestone — verified
+
+- Run #863 passed all checks: 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium browser E2E.
+- Browser generated an OBJ larger than 6 MB, imported it, exported `.holo.zip`, read the archive with the project parser, verified `project.holo.json`, `assets/source.obj`, exact binary byte length and SHA-256 manifest, then reopened the package in Holo Studio and verified the asset was restored.
+- Tightened the ZIP reader further to require the exact Holo Studio STORE profile: UTF-8 flag, version 20, no extra/comment fields, no archive comment, no compression, one disk, CRC match and contiguous local records. Run #? will verify this stricter reader; do not claim the new stricter revision passes until its CI is green.
