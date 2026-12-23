@@ -82,7 +82,7 @@ async function importFixture(page, filePath, expectedFormat, expectedTriangles =
   });
   const panelText = await panel.innerText();
   assert.match(panelText, new RegExp(expectedFormat, 'i'));
-  assert.match(panelText, /Triangles\s+1/i);
+  assert.match(panelText, new RegExp('Triangles\\s+' + expectedTriangles, 'i'));
   return panel;
 }
 
