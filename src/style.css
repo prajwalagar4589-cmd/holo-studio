@@ -99,3 +99,7 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .ai-plan-controls span,.ai-plan-warnings{color:#d8c89f;font-size:12px;line-height:1.5}
 .ai-plan-warnings{margin:6px 0;padding-left:22px}
 .ai-plan-controls button{font-size:12px}
+
+
+.property-scan-picker{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #416780;border-radius:7px;background:#102638;color:#c5dbe8;font-size:12px}
+.property-scan-picker input{max-width:250px;font-size:11px}
