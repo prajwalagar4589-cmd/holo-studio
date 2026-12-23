@@ -2,8 +2,10 @@ name: Verify
 on:
   push:
     branches: [main]
+    paths-ignore: ['README.md', 'docs/**']
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore: ['README.md', 'docs/**']
   workflow_dispatch:
 jobs:
   test:
