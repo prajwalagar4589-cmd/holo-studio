@@ -375,7 +375,7 @@ function App() {
     if (!file) return;
     try {
       const isPackage = file.name.toLowerCase().endsWith('.holo.zip');
-      let project: any;
+      let project: ReturnType<typeof parseProjectDocument>;
       let restoredFile: File | null = null;
       if (isPackage) {
         if (file.size > PROJECT_PACKAGE_LIMITS.maxPackageBytes) throw new Error('Portable project package exceeds the 60 MB limit.');
