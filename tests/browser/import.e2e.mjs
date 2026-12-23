@@ -127,14 +127,27 @@ try {
   await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
 
   const glbPanel = await importFixture(page, fixtures.glb, 'GLB');
-  assert.match(await glbPanel.innerText(), /FixturePart/);
+  const glbTree = page.locator('.import-tree');
+  const glbNode = glbTree.getByRole('button', { name: /FixturePart/ });
+  await glbNode.waitFor();
+  await glbNode.click();
+  await page.waitForFunction(() => {
+    const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
+    return panel?.textContent?.includes('Selected node: FixturePart');
+  });
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
   const objPanel = await importFixture(page, fixtures.obj, 'OBJ', 2);
   const tree = page.locator('.import-tree');
-  await tree.getByRole('button', { name: /Housing/ }).waitFor();
+  const housingNode = tree.getByRole('button', { name: /Housing/ });
+  await housingNode.waitFor();
   await tree.getByRole('button', { name: /Bracket/ }).waitFor();
+  await housingNode.click();
+  await page.waitForFunction(() => {
+    const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
+    return panel?.textContent?.includes('Selected node: Housing');
+  });
   await page.locator('#asset-reference').fill('25');
   await page.locator('#asset-material').selectOption('ABS');
   await page.waitForFunction(() => {
