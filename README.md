@@ -46,7 +46,7 @@ Open the local URL printed by Vite. Camera permission is not requested by the cu
 - `src/gestures.mjs`: small gesture-mapping primitive; camera/tracker lifecycle is not yet integrated in the React UI.
 - `service/`: local deterministic scene template service. It is not generative AI.
 - `prototype/legacy/`: reserved migration destination for the earlier standalone dashboard and plan-processing experiments; do not mark a legacy capability as migrated until its source and tests are present here.
-- `docs/`: technical contracts, handoffs, evaluation and roadmap.
+- `docs/`: technical contracts, handoffs, evaluation, roadmap and the [legacy prototype migration register](docs/LEGACY_PROTOTYPE_MIGRATION.md).
 
 AI should return a constrained scene representation or validated edit operations. Never execute model-generated source code. A generated scene must be previewed, validated, accepted by a human and saved as an undoable revision. Distinguish inferred dimensions from verified measurements. Provider credentials stay server-side, uploads require consent, and manual editing must remain available during provider outages.
 
