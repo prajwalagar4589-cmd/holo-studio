@@ -480,3 +480,8 @@ Append a new entry using this template:
 - Added a separate local 3D scan/model preview path in the real-estate evidence panel. GLB/glTF/OBJ/STL files are loaded with the existing bounded local asset loader and displayed through Three.js with orbit/zoom controls.
 - Closing the scan preview returns to the current property draft or synthetic reference apartment. Walkthrough is disabled while scan preview is active.
 - This is visualization of an already-created mesh, not photogrammetry, image-to-3D reconstruction or scan-to-floor-plan alignment. Imported scan units remain unknown and the preview is session-only.
+
+ 
+### Wearable camera framing preview update — 24 December 2026
+- Extended the hand tracker start contract with an optional active-stream callback. The R&D activation panel displays the same stream in a compact preview while tracking is active; it does not request a second camera stream.
+- The preview is removed when entering standby or when tracking startup fails. The live stream remains local. The user must still test the real shirt-mounted camera and verify both hands remain visible.
