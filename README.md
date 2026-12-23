@@ -167,3 +167,11 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Imported hierarchy navigator:** Added an indented, read-only component tree (first 100 nodes shown) for imported models. Selecting a tree row updates the selected node and viewport bounds highlight; per-node editing/reparenting remains future work.
 
 - **Hierarchy navigator CI:** GitHub Actions [run #674](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270763980) completed successfully after adding the read-only imported component tree. Node tests, TypeScript/Vite production build and Python service tests passed.
+
+
+### 2026-12-23 — ChatGPT — Imported multi-solid volume correctness
+
+- **Bug found:** Imported assemblies can contain multiple disconnected closed solids whose triangle winding conventions differ. The previous aggregate signed-volume sum could cancel their volumes while edge-closure and winding checks still passed, creating a misleadingly low volume and potentially misleading optional mass estimate.
+- **Fix:** The triangle-mesh analyser now identifies connected triangle components and sums each component's absolute signed volume. A regression test builds two disconnected cubes with opposite winding and expects the combined volume and density-based mass to equal the sum of both solids.
+- **Caveat:** Multiple disconnected shells trigger a warning. Nested cavity relationships are not inferred, so nested shells may be over-counted. This remains a screening estimate, not CAD-grade solid validation.
+- **Verification:** Code and regression test have been committed to the PR branch. CI has not yet reported a run for these commits; no pass is claimed.
