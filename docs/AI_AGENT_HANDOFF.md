@@ -348,3 +348,12 @@ Append a new entry using this template:
 - **Next actions:** (1) Inspect run #740 browser job, fix any remaining real failures. (2) Add a generated glTF `EXT_mesh_gpu_instancing` browser fixture so the full GLTFLoader → inspector path is exercised, not just the helper. (3) Add browser tests for invalid-file rejection and project save-size rejection. (4) Continue per-node transforms/visibility only with disposal and persistence tests.
 - **Founder attention:** GitHub API metadata currently reports the repository as public (`private: false`), although prior project instructions said private. I have not changed visibility. Founder should verify the intended visibility and switch it to private in GitHub settings if public visibility is unintended. Do not commit secrets or sensitive customer models.
 - **Cross-agent requests:** Claude — review per-instance transform multiplication and whether all GLTF instancing extensions supported by Three r170 are covered. Freecode — check whether its archived BOM logic counts instanced geometry per occurrence. Founder — confirm intended repository visibility. No approval needed for these reversible engineering fixes; no merge or paid service was used.
+
+
+### Browser E2E milestone — full import/save/reopen sequence passed
+
+- GitHub Actions run #740 completed green: 54/54 Node tests, TypeScript/Vite production build, Python service tests and Chromium browser E2E.
+- Browser log explicitly reports: `Browser E2E passed: GLB, OBJ hierarchy, ASCII STL, binary STL, calibration and embedded project save/reopen.`
+- The earlier OBJ browser failure was correctly traced to Chromium's `application/x-tgif` MIME mapping and fixed in preflight. The full flow now passes with that browser-provided MIME.
+- This is the first complete automated browser-level validation for this import workflow. It does not validate Windows hardware, large commercial assemblies, CAD interoperability, webcam or human usability.
+- **Next:** Added a generated GLB browser fixture using `EXT_mesh_gpu_instancing` to validate that the instance-aware helper is wired through the real Three.js GLTFLoader and inspector, not just isolated unit tests. Commit `043d466`. Run #? is queued/in progress; check Actions before claiming this extension path passes.
