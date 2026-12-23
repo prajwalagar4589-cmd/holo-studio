@@ -306,7 +306,7 @@ function App() {
       const json = serializeProjectDocument({
         parts,
         workspace: { selected, exploded, refMm, variants, measures, buildEnvelope },
-        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl, referenceMm: assetReferenceMm, material: assetMaterial, nodeOverrides: assetNodeOverrides } : null
+        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl, referenceMm: assetReferenceMm, material: assetMaterial, nodeOverrides: assetNodeOverrides, sourceSha256: importedAsset.sourceSha256 } : null
       });
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -333,6 +333,9 @@ function App() {
       const project = parseProjectDocument(await file.text());
       // Validate and parse embedded geometry before mutating the active workspace.
       const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
+      if (restoredAsset && project.asset?.sourceSha256 && restoredAsset.sourceSha256 !== project.asset.sourceSha256) {
+        throw new Error('Embedded asset SHA-256 does not match the saved project manifest');
+      }
       const restoredNodeBaseState = restoredAsset ? captureNodeBaseState(restoredAsset.root) : new Map();
       if (restoredAsset && project.asset?.nodeOverrides?.length) {
         applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
