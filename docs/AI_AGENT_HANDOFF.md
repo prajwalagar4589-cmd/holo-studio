@@ -233,3 +233,7 @@ Append a new entry using this template:
 
 - **Viewport selection follow-up:** Imported meshes can now be clicked in the viewport; the inspector identifies the selected node and its parent. GLTF/OBJ object graph remains intact.
 - **CI debugging evidence:** First full run #608 passed `npm test` (47/47) but failed TypeScript build on two inferred-JavaScript-module type mismatches. Fixed the loader call-site assertions in commit `5352cfea3b8e0bbe5c790212120bdab113a16ca9`. Replacement PR workflow run #613 is currently in progress; do not treat the first failure as resolved until the new run completes.
+
+
+- **Final automated verification:** GitHub Actions [run #620](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51269648318) completed successfully on the import implementation commit. Dependency installation, `npm test` (47/47), `npm run build` (TypeScript + Vite), and `python -m unittest discover -s service` all passed. Earlier attempts #608 and #613 failed on TypeScript typing issues; the failures were diagnosed from job logs and corrected before run #620. This pass does not constitute browser E2E or real fixture validation.
+- **PR:** [PR #13](https://github.com/prajwalagar4589-cmd/holo-studio/pull/13) open, unmerged, based on PR #12. Latest code is CI-verified; docs-only commits after the tested code commit do not change runtime code.
