@@ -122,6 +122,7 @@ function App() {
       setImportedAsset(asset);
       setAssetReferenceMm('');
       setAssetMaterial('');
+      setSelectedImportedNode('');
       setSelected('');
       setMeasureMode(false);
       clearMeasures();
