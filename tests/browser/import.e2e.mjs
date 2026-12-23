@@ -52,6 +52,51 @@ function makeGlb() {
   return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binary]);
 }
 
+function makeInstancedGlb() {
+  const json = {
+    asset: { version: '2.0', generator: 'Holo Studio instancing E2E fixture' },
+    extensionsUsed: ['EXT_mesh_gpu_instancing'],
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{
+      name: 'RepeatedPart',
+      mesh: 0,
+      extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: 2 } } }
+    }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: 68 }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 },
+      { buffer: 0, byteOffset: 44, byteLength: 24, target: 34962 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+      { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+      { bufferView: 2, componentType: 5126, count: 2, type: 'VEC3' }
+    ]
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const jsonPadding = (4 - jsonBytes.length % 4) % 4;
+  const jsonChunk = Buffer.concat([jsonBytes, Buffer.alloc(jsonPadding, 0x20)]);
+  const binary = Buffer.alloc(68);
+  [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, i) => binary.writeFloatLE(value, i * 4));
+  [0, 1, 2].forEach((value, i) => binary.writeUInt16LE(value, 36 + i * 2));
+  [0, 0, 0, 3, 0, 0].forEach((value, i) => binary.writeFloatLE(value, 44 + i * 4));
+  const total = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(total, 8);
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonChunk.length, 0);
+  jsonHeader.writeUInt32LE(0x4e4f534a, 4);
+  const binHeader = Buffer.alloc(8);
+  binHeader.writeUInt32LE(binary.length, 0);
+  binHeader.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binary]);
+}
+
 function makeBinaryStl() {
   const bytes = Buffer.alloc(134);
   bytes.write('Holo Studio E2E binary STL', 0, 'ascii');
@@ -96,11 +141,13 @@ async function importFixture(page, filePath, expectedFormat, expectedTriangles =
 try {
   const fixtures = {
     glb: join(temp, 'fixture.glb'),
+    instancedGlb: join(temp, 'fixture-instanced.glb'),
     obj: join(temp, 'fixture.obj'),
     asciiStl: join(temp, 'fixture-ascii.stl'),
     binaryStl: join(temp, 'fixture-binary.stl')
   };
   await writeFile(fixtures.glb, makeGlb());
+  await writeFile(fixtures.instancedGlb, makeInstancedGlb());
   await writeFile(fixtures.obj, [
     'o Housing',
     'v 0 0 0', 'v 1 0 0', 'v 0 1 0', 'f 1 2 3',
@@ -141,6 +188,13 @@ try {
   await page.waitForFunction(() => document.querySelector('.import-tree button.selected') !== null);
   const glbSelectionText = await glbPanel.innerText();
   assert.match(glbSelectionText, /Selected node:\s*FixturePart/, 'Selected GLB tree node should be identified in the asset inspector: ' + glbSelectionText);
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
+
+  const instancedPanel = await importFixture(page, fixtures.instancedGlb, 'GLB', 2);
+  const instancedText = await instancedPanel.innerText();
+  assert.match(instancedText, /Meshes \/ nodes\\s+2 \/ 3/);
+  assert.match(instancedText, /Vertices\\s+6/);
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
