@@ -456,3 +456,10 @@ Append a new entry using this template:
 - Open validates exact archive entries, size limits, canonical scene schema, source filename/extension and SHA-256 before returning data. The UI parses and loads the candidate asset before mutating active scene state.
 - Added unit tests for scene-only and asset-bearing packages, hash verification, tamper rejection and unexpected-entry rejection. Browser E2E now covers portable export/reopen after the asset import/BOM workflow.
 - Verification for this follow-up is pending the new GitHub Actions run. Existing run #916 validates the preceding commit only; do not attribute that run to these later portable-package commits.
+
+ 
+### Local AI refinement update — 24 December 2026
+- Extended `service/scene_service.py` with optional `base_parts` context. Existing parts are validated by the same allowlist/geometry validator before being included in the Ollama prompt. The API body is bounded at 16 KB; prompt remains capped at 1,000 characters and assemblies at 30 parts.
+- The R&D panel can now send the current parametric assembly as context for a revision request. It still previews the full revised assembly and requires explicit Accept/Discard. No cloud model was introduced.
+- Updated canonical conversion to retain source material and scale metadata. Added Python and Node tests; browser E2E now checks that refinement sends current part IDs and that a revision can be discarded.
+- Quality still needs manual validation on actual local models; current geometry remains tapered-cylinder/frustum only.
