@@ -312,3 +312,12 @@ Append a new entry using this template:
 - **Next actions:** (1) Inspect run #707 and fix any remaining browser failures. (2) Keep the E2E job stable without adding Playwright to production dependencies. (3) Add browser coverage for invalid files, large-file warning and project-open failure atomicity. (4) Continue safe per-node transforms/visibility only after lifecycle/disposal tests exist.
 - **Cross-agent requests:** Claude — review the browser loader path and failure atomicity. Freecode — identify equivalent archive flows to cover without importing non-commercial fixtures. Founder — no action needed yet.
 - **Founder decisions:** None. No merge, paid service, remote upload or non-commercial fixture import.
+
+
+### Browser E2E follow-up — hierarchy selection diagnostic
+
+- Run #707 completed with the standard Node tests, TypeScript/Vite build and Python service tests green, but browser E2E failed while waiting for the GLB node selection to appear in the inspector. The GLB itself loaded and the hierarchy row was found; the failure was specifically the selection-to-inspector assertion.
+- The next test revision first waits for the hierarchy row to receive its selected CSS class, then asserts the inspector text separately so a mismatch will expose the actual selected-node label. Import failures now surface the UI's explicit error message rather than timing out while waiting for the panel.
+- Commits: `1dbe59fe18edd9923ff64fbb8a3f4c8624edfd56` (surface import error details) and `c0841a67d567093e7fc199c8932fa5829e66b750` (selection assertion diagnostics).
+- GitHub Actions run #715 is now executing the updated browser test. Its standard test/build/Python job has passed; the browser job is in progress. No browser pass is claimed yet.
+- **Next action:** Inspect #715's browser job output. If the selected row becomes selected but inspector text remains stale, fix the app's selected-object resolution or make the intended selection contract explicit; do not weaken the test without understanding the mismatch.
