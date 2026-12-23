@@ -567,3 +567,11 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - **Day 5:** Local microphone test on two input devices; select a privacy-reviewed local STT path.
 - **Day 6:** Property tracing/navigation E2E and geometry benchmark harness.
 - **Day 7:** Performance/security review, setup guide, Claude/Freecode review and founder demo checklist.
+
+### Portable project persistence update — 24 December 2026
+- [x] Add canonical scene-only JSON save/open with schema validation and 10 MB bound.
+- [x] Add portable `.holo.zip` packaging for a canonical scene plus optional original mesh asset.
+- [x] Validate archive entry set, size bounds, scene schema and asset SHA-256 before active-state mutation.
+- [x] Add unit and browser E2E round-trip coverage.
+- [ ] Verify new portable-package tests and browser E2E in GitHub Actions; record the exact run and fix failures.
+- [ ] Extend portable package to include future node-level edits, annotations, variants and project metadata only after those data are integrated into the canonical scene.
