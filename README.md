@@ -76,5 +76,5 @@ Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HAN
 - Created a focused implementation branch.
 - Replaced the four-part scaffold demo with a nine-part parametric assembly and added an engineering workbench, inspector, estimated BOM, scene JSON import/export, measurement, variant snapshots and preliminary prototype checks.
 - Automated checks: 8 JavaScript tests and 2 Python service tests passed; TSX syntax transpilation and preserved Python/JavaScript syntax checks passed.
-- Full npm production build and browser E2E suite were not run because this environment could not reach npm to install dependencies. Do not claim a browser-tested release.
+- GitHub Actions run `51440020885` passed `npm install`, `npm test`, `npm run build` and Python service tests at code commit `db0234b74ea4dcf58309857ec9ec7c63c1bef197`. The legacy browser E2E suite was not run against this React branch. Do not claim a browser-tested release.
 - Open items: native CAD import, hosted AI, real camera integration and full Reality Studio migration.
