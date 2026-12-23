@@ -230,7 +230,10 @@ try {
   assert.ok(instancedText.includes(['Dimensions · source units', '4.000 × 1.000 × 0.000'].join('\n')), 'Instance translations must contribute to world-space bounds: ' + instancedText);
   const instancedBomRow = page.locator('.bom-table tbody tr');
   assert.equal(await instancedBomRow.count(), 1);
-  assert.match(await instancedBomRow.first().innerText(), /RepeatedPart\\s+2\\s+2\\s+Visible/);
+  assert.equal(await instancedBomRow.locator('td').nth(0).innerText(), 'RepeatedPart');
+  assert.equal(await instancedBomRow.locator('td').nth(1).innerText(), '2');
+  assert.equal(await instancedBomRow.locator('td').nth(2).innerText(), '2');
+  assert.equal(await instancedBomRow.locator('td').nth(3).innerText(), 'Visible');
   const bomDownloadPromise = page.waitForEvent('download');
   await page.locator('#bom-export').click();
   const bomDownload = await bomDownloadPromise;
