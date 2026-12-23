@@ -5,7 +5,6 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { preflightAsset } from './assetImport.mjs';
 import { analyzeTriangleMesh } from './meshAnalysis.mjs';
-import { disposeImportedAsset } from './assetLifecycle.mjs';
 export { disposeImportedAsset } from './assetLifecycle.mjs';
 
 export type ImportedAsset = {
