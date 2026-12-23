@@ -3,8 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
-import { createHandTracker } from './handTracking';
+import { createHandTracker, listCameraInputs } from './handTracking';
 import type { HandTracker, Landmark } from './handTracking';
+import { createDoublePressDetector } from './activation.mjs';
+import { startSpeechDictation, speakText } from './voice';
+import type { DictationSession } from './voice';
+import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
+import type { ImportedAsset } from './assetLoader';
+import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
+import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { pen } from './scene.mjs';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
@@ -88,6 +95,23 @@ function App() {
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
   const [reticle, setReticle] = useState<[number, number] | null>(null);
+  const [selectedCameraId, setSelectedCameraId] = useState('');
+  const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
+  const [voiceFeedback, setVoiceFeedback] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('idle');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiModel, setAiModel] = useState('llama3.1:latest');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPreview, setAiPreview] = useState<any | null>(null);
+  const [aiWarnings, setAiWarnings] = useState<string[]>([]);
+  const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
+  const [assetStatus, setAssetStatus] = useState('');
+  const activationDetectorRef = useRef(createDoublePressDetector());
+  const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
+  const voiceSessionRef = useRef<DictationSession | null>(null);
+  const importedBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset]);
+  const importedBomSummary = useMemo(() => importedBomTotals(importedBomRows), [importedBomRows]);
+  useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
   const gestureStateRef = useRef<{ pinchEntity: string; startNDC: [number, number] | null; startTranslation: [number, number, number] | null }>({ pinchEntity: '', startNDC: null, startTranslation: null });
@@ -176,6 +200,12 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commitGesturePreview, cancelGesturePreview]);
 
+  async function refreshCameraDevices() {
+    const devices = await listCameraInputs();
+    setCameraDevices(devices);
+    return devices;
+  }
+
   async function toggleGestures() {
     if (gestureStatus === 'active' || gestureStatus === 'starting') {
       trackerRef.current?.stop();
@@ -183,17 +213,20 @@ function App() {
       cancelGesturePreview();
       setReticle(null);
       setGestureStatus('off');
-      setStatus('Camera gestures off. Mouse and keyboard controls remain available.');
+      setStatus('Camera gestures off. Holo Studio is in standby; mouse and keyboard controls remain available.');
+      if (voiceFeedback) speakText('Holo Studio standby');
       return;
     }
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
     try {
-      const tracker = createHandTracker();
+      const tracker = createHandTracker(selectedCameraId || undefined);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks);
+      void refreshCameraDevices();
       setGestureStatus('active');
-      setStatus('Hand tracking active. Point to aim, dwell or pinch to select, pinch-drag to move, open hand to toggle explode.');
+      setStatus('Hand tracking active locally. Point to aim, dwell or pinch to select, pinch-drag to move, open hand to toggle explode.');
+      if (voiceFeedback) speakText('Holo Studio online');
     } catch {
       trackerRef.current = null;
       setGestureStatus('error');
@@ -201,8 +234,160 @@ function App() {
     }
   }
 
-  useEffect(() => () => { trackerRef.current?.stop(); }, []);
-  const scene = gesturePreview ?? history[history.length - 1];
+  toggleGesturesRef.current = toggleGestures;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.code !== 'KeyH' || !event.ctrlKey || !event.altKey || !event.shiftKey) return;
+      event.preventDefault();
+      if (activationDetectorRef.current.press()) void toggleGesturesRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    void refreshCameraDevices();
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      trackerRef.current?.stop();
+      voiceSessionRef.current?.abort();
+    };
+  }, []);
+
+  function handleActivationTestClick() {
+    if (activationDetectorRef.current.press()) void toggleGesturesRef.current();
+  }
+
+  function startDictation() {
+    try {
+      voiceSessionRef.current?.abort();
+      voiceSessionRef.current = startSpeechDictation(
+        (transcript) => setAiPrompt(transcript),
+        (state, detail) => {
+          setVoiceStatus(state);
+          if (detail) setStatus(detail);
+          if (state === 'idle') voiceSessionRef.current = null;
+        }
+      );
+    } catch (error) {
+      setVoiceStatus('error');
+      setStatus(error instanceof Error ? error.message : 'Voice input is unavailable.');
+    }
+  }
+
+  function stopDictation() {
+    voiceSessionRef.current?.stop();
+    voiceSessionRef.current = null;
+    setVoiceStatus('idle');
+  }
+
+  async function generateLocalAIDraft() {
+    if (!aiPrompt.trim() || aiBusy) return;
+    setAiBusy(true);
+    setAiWarnings([]);
+    setStatus('Sending the design brief to local Ollama…');
+    try {
+      const response = await fetch('/api/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Local AI draft service is unavailable');
+      const nextScene = convertLegacyPartsToScene(data.parts, `ai-draft-${Date.now()}`);
+      nextScene.name = `AI concept: ${aiPrompt.trim().slice(0, 64)}`;
+      setAiPreview(nextScene);
+      setAiWarnings([
+        ...(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []),
+        'Concept geometry only. Source units are unspecified; dimensions, fit, strength and manufacturability are not verified.'
+      ]);
+      setSelected('');
+      setExploded(true);
+      setStatus(`Local model ${data.model || aiModel} returned a reviewable draft. Accept or discard it before changing the saved scene.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Local AI draft failed. Start Ollama and the local scene service.');
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function acceptAIDraft() {
+    if (!aiPreview) return;
+    setHistory(current => [...current, aiPreview]);
+    setAiPreview(null);
+    setExploded(false);
+    setSelected('');
+    setStatus('AI concept accepted as a new undoable scene revision. Verify dimensions independently.');
+  }
+
+  function rejectAIDraft() {
+    setAiPreview(null);
+    setAiWarnings([]);
+    setStatus('AI concept discarded. The committed scene was not changed.');
+  }
+
+  async function importAssetFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setAssetStatus(`Checking ${file.name} locally…`);
+    try {
+      const asset = await loadLocalAsset(file);
+      asset.root.position.x += 4;
+      setImportedAsset(asset);
+      setAssetStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not import this 3D asset.');
+    }
+  }
+
+  function exportImportedBom() {
+    if (!importedAsset) return;
+    const csv = serializeImportedBomCsv(importedBomRows);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${importedAsset.name.replace(/[^a-z0-9._-]+/gi, '-')}-bom.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setAssetStatus(`Draft BOM exported: ${importedBomSummary.quantity} mesh instances. No cost or material is inferred.`);
+  }
+
+  function saveSceneFile() {
+    try {
+      const json = serializeSceneDocument(history[history.length - 1]);
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `holo-studio-scene-${new Date().toISOString().replace(/[:.]/g, '-')}.holo-scene.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Committed scene exported. Imported mesh assets are separate and are not embedded in this scene file.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not export the scene.');
+    }
+  }
+
+  async function openSceneFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error('Scene file exceeds the 10 MB limit.');
+      const nextScene = parseSceneDocument(await file.text());
+      setHistory(current => [...current, nextScene]);
+      setAiPreview(null);
+      setSelected('');
+      setExploded(false);
+      setStatus(`Opened ${nextScene.name}. The previous scene remains available through Undo.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not open this scene file.');
+    }
+  }
+
+  useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
+  const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
   sceneRef.current = scene;
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
@@ -330,6 +515,24 @@ function App() {
 
   return <main>
     <header><h1>Holo Studio</h1><p>Unified 3D R&D and property visualization workspace</p></header>
+    <section className={`activation-panel activation-panel--${gestureStatus}`} aria-live="polite">
+      <div className="activation-copy">
+        <span className="panel-kicker">WEARABLE DOUBLE-CLICK · PROTOTYPE 1</span>
+        <strong>{gestureStatus === 'active' ? 'HOLO STUDIO ONLINE' : gestureStatus === 'starting' ? 'INITIALIZING' : gestureStatus === 'error' ? 'CAMERA ERROR' : 'SYSTEM STANDBY'}</strong>
+        <p>Clip-on USB button: send Ctrl + Alt + Shift + H twice. The app must already be open. Camera and hand tracking stay off in standby.</p>
+      </div>
+      <button className="activation-test" onClick={handleActivationTestClick}>Double-click to {gestureStatus === 'active' ? 'stand by' : 'activate'}</button>
+      <label className="voice-feedback"><input type="checkbox" checked={voiceFeedback} onChange={(event) => setVoiceFeedback(event.target.checked)} /> Voice status feedback</label>
+      <div className="camera-source">
+        <label htmlFor="holo-camera-source">Gesture camera</label>
+        <select id="holo-camera-source" value={selectedCameraId} onChange={(event) => setSelectedCameraId(event.target.value)}>
+          <option value="">System default camera</option>
+          {cameraDevices.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `Camera ${index + 1}`}</option>)}
+        </select>
+        <button className="secondary small" onClick={() => void refreshCameraDevices()}>Refresh</button>
+      </div>
+      <small>Screen test: double-click the button. Keyboard test: Ctrl + Alt + Shift + H twice. Single presses are ignored.</small>
+    </section>
     <div className="workspace-tabs" role="tablist" aria-label="Workspace">
       <button role="tab" aria-selected={workspace === 'rnd'} onClick={() => { setWorkspace('rnd'); setWalkMode(false); }}>Manufacturing R&D</button>
       <button role="tab" aria-selected={workspace === 'property'} onClick={() => { setWorkspace('property'); setWalkMode(false); }}>Real-estate studio</button>
@@ -398,6 +601,7 @@ function App() {
               />
             </mesh>;
           })}
+          {importedAsset && <primitive object={importedAsset.root} />}
         </Canvas>
         {gestureStatus === 'active' && reticle && (
           <div className="reticle" aria-hidden="true" style={{ left: `${(reticle[0] + 1) * 50}%`, top: `${(1 - reticle[1]) * 50}%` }} />
@@ -459,6 +663,50 @@ function App() {
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
       </button>
     </nav>
+    <section className="ai-draft-panel">
+      <div className="panel-heading">
+        <div><h2>Local AI concept drafting</h2><p>Generate a preliminary parametric assembly using Ollama on this computer. No prompt is sent to a cloud model.</p></div>
+        <span className="panel-kicker">LOCAL MODEL</span>
+      </div>
+      <textarea aria-label="Design prompt" maxLength={1000} rows={3} value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} placeholder="Describe a component or assembly, e.g. a click pen with barrel, refill, spring, clicker and tip…" />
+      <div className="panel-actions">
+        <select aria-label="Local AI model" value={aiModel} onChange={(event) => setAiModel(event.target.value)}>
+          <option value="llama3.1:latest">llama3.1:latest</option>
+          <option value="gemma3:4b">gemma3:4b</option>
+        </select>
+        <button onClick={startDictation} disabled={voiceStatus === 'listening'}>Dictate prompt</button>
+        <button onClick={stopDictation} disabled={voiceStatus !== 'listening'}>Stop microphone</button>
+        <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy}>{aiBusy ? 'Generating locally…' : 'Generate concept'}</button>
+        <span className="muted">{voiceStatus === 'listening' ? 'Microphone listening for this dictation only' : voiceStatus === 'error' ? 'Voice input unavailable' : 'Voice input idle'}</span>
+      </div>
+      {aiPreview && <div className="ai-preview">
+        <strong>Draft ready for review · {aiPreview.entities.filter((entity: any) => entity.kind === 'part').length} parts</strong>
+        <p>{aiPreview.name}</p>
+        <ul>{aiWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+        <div className="panel-actions"><button onClick={acceptAIDraft}>Accept draft</button><button className="secondary" onClick={rejectAIDraft}>Discard draft</button></div>
+      </div>}
+      <p className="muted">The local service must be running at 127.0.0.1:8000 and Ollama at 127.0.0.1:11434. AI output is illustrative, schema-checked and never engineering-certified.</p>
+    </section>
+    <section className="asset-panel">
+      <div className="panel-heading"><div><h2>Import an existing 3D asset</h2><p>Local-only import of self-contained GLB, glTF, OBJ or STL files.</p></div><span className="panel-kicker">R&D INSPECTION</span></div>
+      <label className="file-picker">Choose 3D model<input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" onChange={importAssetFile} /></label>
+      {importedAsset ? <>
+        <div className="asset-metrics">
+          <div><small>Meshes</small><b>{importedAsset.meshCount}</b></div>
+          <div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div>
+          <div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div>
+          <div><small>Source size</small><b>{(importedAsset.fileSize / (1024 * 1024)).toFixed(2)} MB</b></div>
+        </div>
+        <p className="muted">{importedAsset.name} · Bounds {importedAsset.dimensions.map(value => value.toFixed(3)).join(' × ')} source units · unit scale unknown</p>
+        {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+      </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
+      <p role="status">{assetStatus}</p>
+    </section>
+    <section className="project-panel">
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save and reopen the validated canonical scene. Imported 3D source files are separate and are not embedded.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-actions"><button onClick={saveSceneFile}>Export scene</button><label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label></div>
+    </section>
     <p className="scene-status">Canonical scene v{scene.schemaVersion} · {scene.entities.length} entities · schema checks passed</p>
     <p>Point with your index finger to aim, dwell or pinch to select, hold a pinch and move to drag a part. Open hand toggles exploded view. Mouse and keyboard controls always work — no camera required.</p>
     <p role="status">{status}</p>
