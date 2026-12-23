@@ -54,3 +54,11 @@ Imported assemblies often contain multiple independent closed solids. Their tria
 - Component overrides are saved as stable child-index paths from the imported asset root. Project restore validates the override data, loads the embedded asset and applies all overrides before replacing active workspace state. A path mismatch or invalid override therefore leaves the active workspace unchanged.
 - Only local node transforms/visibility are editable. Vertex-level CAD editing, re-parenting, mesh boolean operations, external CAD export, and sidecar packaging for assets above 6 MB remain future work.
 - Source-unit calibration remains tied to the original file dimensions. Component transforms update assembly measurements under that same source-unit scale; they do not redefine the calibration reference.
+
+
+## Imported mesh BOM draft
+
+- A mesh-level bill-of-materials panel lists each imported mesh node with its hierarchy path, effective quantity, vertex count, triangle count and own visibility state. `InstancedMesh` quantity is its instance count, so one shared geometry instanced N times contributes N units and N-fold triangle/vertex counts.
+- Hidden nodes remain in the BOM and geometry totals; hiding is presentation-only. The currently selected asset material is shown as a user-supplied global material choice, not inferred per component.
+- CSV export quotes fields and prefixes spreadsheet formula-leading text (including whitespace-prefixed formulas) to reduce CSV injection risk.
+- This is a **draft quantity schedule**, not a costing system. It does not group duplicate names, infer material per part, calculate procurement yield, scrap, process cost, supplier pricing or verified mass per row.
