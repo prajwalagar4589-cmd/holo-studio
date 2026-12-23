@@ -72,3 +72,6 @@ In the floor-plan trace editor, the user may explicitly request room-outline sug
 
  
 The Real-estate Studio can also load an existing GLB/glTF/OBJ/STL scan/model into a separate orbitable preview. This displays supplied mesh geometry only; it does not reconstruct a scan from photographs, infer physical units or align the scan to the traced floor plan. The preview is session-only.
+
+ 
+Accepted AI room suggestions and manual room traces can be selected and corrected by dragging polygon vertex handles directly on the floor-plan image. Adding AI suggestions preserves existing manual traces; resetting/changing the image cancels any in-flight local vision request.
