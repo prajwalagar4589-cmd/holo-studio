@@ -9,6 +9,7 @@ import { checkPrototypeConstraints } from './prototypeChecks.mjs';
 import { isClickMovement } from './pointerIntent.mjs';
 import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
 import { loadLocalAsset, type ImportedAsset } from './assetLoader';
+import { disposeImportedAsset } from './assetLifecycle.mjs';
 import { analyzeTriangleMesh } from './meshAnalysis.mjs';
 import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState, restoreNodeBaseState } from './assetOverrides.mjs';
 import { collectMeshStats, collectTriangleBuffers } from './meshBuffers.mjs';
@@ -71,6 +72,7 @@ function App() {
   const [assetNodeHistory, setAssetNodeHistory] = useState<any[][]>([[]]);
   const [assetNodeHistoryIndex, setAssetNodeHistoryIndex] = useState(0);
   const importedNodeBaseState = useRef<Map<string, any>>(new Map());
+  const previousImportedRoot = useRef<Object3D | null>(null);
   const [importedRevision, setImportedRevision] = useState(0);
   const [nodeTreeQuery, setNodeTreeQuery] = useState('');
   const [nodeTreePage, setNodeTreePage] = useState(0);
@@ -105,6 +107,12 @@ function App() {
   const importedBomSummary = useMemo(() => importedBomTotals(importedBomRows), [importedBomRows]);
   const assetMmPerUnit = importedAsset && assetReferenceMm.trim() && Number.isFinite(Number(assetReferenceMm)) && Number(assetReferenceMm) > 0 ? Number(assetReferenceMm) / Math.max(...importedAsset.dimensions) : null;
   const importedMetrics = useMemo(() => importedAsset ? analyzeTriangleMesh(importedAsset.meshBuffers as any, { mmPerUnit: assetMmPerUnit ?? 1, densityGPerCm3: assetMmPerUnit !== null && assetMaterial ? MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density : undefined } as any) : null, [importedAsset, assetMmPerUnit, assetMaterial]);
+  useEffect(() => {
+    const nextRoot = importedAsset?.root ?? null;
+    const previousRoot = previousImportedRoot.current;
+    if (previousRoot && previousRoot !== nextRoot) disposeImportedAsset(previousRoot);
+    previousImportedRoot.current = nextRoot;
+  }, [importedAsset?.root]);
   useEffect(() => {
     if (!selectedImportedObject) return;
     setNodeTransformDraft({
@@ -373,6 +381,7 @@ function App() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    let candidateAsset: ImportedAsset | null = null;
     try {
       const isPackage = file.name.toLowerCase().endsWith('.holo.zip');
       let project: ReturnType<typeof parseProjectDocument>;
@@ -401,6 +410,7 @@ function App() {
 
       // Validate and parse source geometry, hashes and node overrides before mutating the active workspace.
       const restoredAsset = restoredFile ? await loadLocalAsset(restoredFile) : null;
+      candidateAsset = restoredAsset;
       if (restoredAsset && project.asset?.sourceSha256 && restoredAsset.sourceSha256 !== project.asset.sourceSha256) {
         throw new Error('Embedded asset SHA-256 does not match the saved project manifest');
       }
@@ -437,8 +447,10 @@ function App() {
       setAssetReferenceMm(project.asset?.referenceMm ?? '');
       setAssetMaterial(project.asset?.material ?? '');
       setSelectedImportedNode('');
+      candidateAsset = null;
       setStatus(`Opened ${file.name}. Scene, workspace settings${project.asset ? ' and imported geometry' : ''} restored.`);
     } catch (error) {
+      if (candidateAsset && candidateAsset.root !== importedAsset?.root) disposeImportedAsset(candidateAsset.root);
       setStatus(error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.');
     }
   }
