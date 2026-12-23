@@ -419,9 +419,9 @@ function App() {
       setExploded(project.workspace.exploded);
       setRefMm(project.workspace.refMm);
       setVariants(project.workspace.variants);
-      setVariantId(Math.max(0, ...project.workspace.variants.map(v => v.id)) + 1);
+      setVariantId(Math.max(0, ...project.workspace.variants.map((v: any) => v.id)) + 1);
       setMeasures(project.workspace.measures);
-      setMeasureId(Math.max(0, ...project.workspace.measures.map(m => m.id)) + 1);
+      setMeasureId(Math.max(0, ...project.workspace.measures.map((m: any) => m.id)) + 1);
       setBuildEnvelope(project.workspace.buildEnvelope);
       setMeasureMode(false);
       setFirstPoint(null);
