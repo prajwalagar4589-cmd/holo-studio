@@ -15,9 +15,9 @@
 
 - **Task:** Reconcile the product implementation with the updated manufacturing R&D direction while retaining the Reality track.
 - **Branch:** `codex/manufacturing-rnd-product-foundation`
-- **Files changed:** `src/main.tsx`, `src/scene.mjs`, `src/style.css`, `tests/scene.test.mjs`, `tests/gestures.test.mjs`, `service/scene_service.py`, `service/test_scene_service.py`, `README.md`, `docs/PRODUCT_ARCHITECTURE.md`, `docs/PRODUCT_ROADMAP.md`.
+- **Files changed:** `src/main.tsx`, `src/scene.mjs`, `src/style.css`, `tests/scene.test.mjs`, `tests/gestures.test.mjs`, `service/scene_service.py`, `service/test_scene_service.py`, `README.md`, `docs/PRODUCT_ARCHITECTURE.md`, `docs/PRODUCT_ROADMAP.md`, `docs/LEGACY_PROTOTYPE_MIGRATION.md`.
 - **Implemented:** Nine-part parametric pen scene; exploded assembly; inspector and notes; deterministic local component-template insertion; undoable scene edits; estimated BOM and CSV export; scene JSON import/export; centre-to-centre measurement; A/B snapshots; preliminary envelope/thin-feature screening.
 - **Tests run:** 8 Node tests; 2 Python service tests; TypeScript TSX syntax transpilation; Python bytecode compilation; legacy dashboard JavaScript syntax check.
 - **Status:** Implemented and partially verified. Full npm production build and browser E2E were not run because npm dependencies could not be downloaded in this environment.
-- **Limitations:** BOM values and 50 mm/unit calibration are illustrative; printer checks use primitive bounding boxes; local component insertion is not hosted AI; live camera tracking is not integrated in the React workspace; native CAD formats and Reality migration remain pending.
+- **Limitations:** BOM values and 50 mm/unit calibration are illustrative; printer checks use primitive bounding boxes; local component insertion is not hosted AI; live camera tracking is not integrated in the React workspace; native CAD formats and Reality migration remain pending. The historical dashboard was inspected and catalogued for migration but was not copied wholesale into this branch.
 - **Next action:** Run `npm install`, `npm test` and `npm run build` in CI or a developer environment, then browser-test. Next migrate STL/OBJ/GLB import and unit normalization, followed by the AI job contract and gesture worker.
