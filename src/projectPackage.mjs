@@ -135,13 +135,14 @@ export function readStoredZip(input) {
   }
   if (endOffset < 0) throw new Error('Project package ZIP directory is missing or invalid');
 
+  const archiveCommentLength = view.getUint16(endOffset + 20, true);
   const disk = view.getUint16(endOffset + 4, true);
   const centralDisk = view.getUint16(endOffset + 6, true);
   const diskEntries = view.getUint16(endOffset + 8, true);
   const totalEntries = view.getUint16(endOffset + 10, true);
   const centralSize = view.getUint32(endOffset + 12, true);
   const centralOffset = view.getUint32(endOffset + 16, true);
-  if (disk || centralDisk || diskEntries !== totalEntries || totalEntries < 1 || totalEntries > MAX_ENTRIES ||
+  if (archiveCommentLength !== 0 || disk || centralDisk || diskEntries !== totalEntries || totalEntries < 1 || totalEntries > MAX_ENTRIES ||
       centralOffset + centralSize !== endOffset) {
     throw new Error('Unsupported or malformed project-package directory');
   }
@@ -156,6 +157,7 @@ export function readStoredZip(input) {
     if (cursor + 46 > endOffset || view.getUint32(cursor, true) !== 0x02014b50) {
       throw new Error('Invalid project-package central directory entry');
     }
+    const versionNeeded = view.getUint16(cursor + 6, true);
     const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
     const checksum = view.getUint32(cursor + 16, true);
@@ -167,7 +169,8 @@ export function readStoredZip(input) {
     const diskStart = view.getUint16(cursor + 34, true);
     const localOffset = view.getUint32(cursor + 42, true);
     const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
-    if (recordEnd > endOffset || diskStart !== 0 || method !== 0 || (flags & 0x0001) ||
+    if (recordEnd > endOffset || versionNeeded !== 20 || flags !== UTF8_FLAG || method !== 0 ||
+        extraLength !== 0 || commentLength !== 0 || diskStart !== 0 ||
         compressedSize !== uncompressedSize || uncompressedSize > MAX_ENTRY_BYTES) {
       throw new Error('Unsupported or oversized project-package entry');
     }
@@ -178,6 +181,7 @@ export function readStoredZip(input) {
     if (localOffset + 30 > centralOffset || view.getUint32(localOffset, true) !== 0x04034b50) {
       throw new Error('Project-package local file header is invalid');
     }
+    const localVersionNeeded = view.getUint16(localOffset + 4, true);
     const localFlags = view.getUint16(localOffset + 6, true);
     const localMethod = view.getUint16(localOffset + 8, true);
     const localCrc = view.getUint32(localOffset + 14, true);
@@ -187,7 +191,7 @@ export function readStoredZip(input) {
     const localExtraLength = view.getUint16(localOffset + 28, true);
     const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
     const localName = decoder.decode(bytes.slice(localOffset + 30, localOffset + 30 + localNameLength));
-    if (localFlags !== flags || localMethod !== method || localCrc !== checksum ||
+    if (localVersionNeeded !== 20 || localExtraLength !== 0 || localFlags !== flags || localMethod !== method || localCrc !== checksum ||
         localCompressed !== compressedSize || localUncompressed !== uncompressedSize || localName !== name ||
         dataOffset + compressedSize > centralOffset) {
       throw new Error('Project-package local and central headers do not match');
