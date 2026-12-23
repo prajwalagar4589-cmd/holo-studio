@@ -245,3 +245,6 @@ Append a new entry using this template:
 - Once calibrated, inspector reports dimensions in mm, area in mm², enclosed volume in mm³ and rough mass only when a material density is explicitly selected and topology/winding permit volume. Without calibration, metrics remain source units and mass is unavailable.
 - Asset calibration and material are persisted with embedded assets in .holo.json. Project-store tests now validate calibration range and known material keys.
 - This is user-supplied scale calibration, not automatic unit inference. Incorrect reference dimensions/density produce incorrect estimates; axis conversion, tolerance/strength/CAD checks remain absent.
+
+
+- **Calibration verification:** GitHub Actions [run #655](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270383852) completed successfully after correcting embedded-asset validation syntax and a TypeScript material-key narrowing error. Final run: Node tests 49/49, TypeScript/Vite production build passed, Python service tests passed. This run covers the per-asset calibration/material persistence code and generic MIME acceptance.
