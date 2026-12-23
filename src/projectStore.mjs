@@ -71,7 +71,16 @@ function validateEmbeddedAsset(asset) {
   if (asset === null || asset === undefined) return null;
   if (typeof asset !== 'object' || Array.isArray(asset)) throw new Error('Invalid embedded asset');
   if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255) throw new Error('Invalid embedded asset name');
-  if (typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl)) throw new Error('Invalid or oversized embedded asset data');
+  const hasDataUrl = asset.dataUrl !== undefined;
+  const hasExternalPath = asset.externalPath !== undefined;
+  if (hasDataUrl === hasExternalPath) throw new Error('Asset must have exactly one embedded data URL or package sidecar path');
+  if (hasDataUrl && (typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl))) {
+    throw new Error('Invalid or oversized embedded asset data');
+  }
+  const externalPath = asset.externalPath;
+  if (hasExternalPath && (typeof externalPath !== 'string' || !/^assets\/[a-zA-Z0-9._-]+$/.test(externalPath) || externalPath.includes('..'))) {
+    throw new Error('Invalid external asset package path');
+  }
   const referenceMm = asset.referenceMm ?? '';
   if (typeof referenceMm !== 'string' || referenceMm.length > 24 || (referenceMm.trim() && (!Number.isFinite(Number(referenceMm)) || Number(referenceMm) <= 0 || Number(referenceMm) > 5000))) {
     throw new Error('Invalid embedded asset calibration');
@@ -83,7 +92,15 @@ function validateEmbeddedAsset(asset) {
   if (sourceSha256 !== undefined && (typeof sourceSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(sourceSha256))) {
     throw new Error('Invalid embedded asset SHA-256 hash');
   }
-  return { name: asset.name, dataUrl: asset.dataUrl, referenceMm, material, nodeOverrides, ...(sourceSha256 ? { sourceSha256 } : {}) };
+  return {
+    name: asset.name,
+    ...(hasDataUrl ? { dataUrl: asset.dataUrl } : {}),
+    ...(hasExternalPath ? { externalPath } : {}),
+    referenceMm,
+    material,
+    nodeOverrides,
+    ...(sourceSha256 ? { sourceSha256 } : {})
+  };
 }
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
