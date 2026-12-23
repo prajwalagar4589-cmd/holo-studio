@@ -31,7 +31,11 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 
-/** Package a validated canonical scene and, optionally, its original imported mesh file. */
+/**
+ * Package a validated canonical scene and, optionally, its original imported mesh file.
+ * @param {any} scene
+ * @param {File | null} [assetFile]
+ */
 export async function createPortableScenePackage(scene, assetFile = null) {
   const sceneBytes = encoder.encode(serializeSceneDocument(scene));
   const entries = [];
