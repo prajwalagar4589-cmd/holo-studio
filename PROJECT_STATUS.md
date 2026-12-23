@@ -358,3 +358,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added opt-in local Gemma 3 floor-plan room-outline suggestions. Image bytes are size/type checked and sent only to loopback Ollama; returned normalized polygons are validated, overlaid and require user acceptance. Metric calibration and openings remain manual; no photorealistic photo/scan reconstruction is implemented.
 
 - Real-estate studio now has a separate local 3D scan/model preview with orbit/zoom controls. It can display supplied GLB/glTF/OBJ/STL geometry; it is not photogrammetry or photo-to-3D reconstruction.
+
+- Added a live local camera preview while gesture tracking is active, so the chest-mounted camera framing can be checked. Preview disappears when the system returns to standby; actual hand coverage still needs physical testing.
