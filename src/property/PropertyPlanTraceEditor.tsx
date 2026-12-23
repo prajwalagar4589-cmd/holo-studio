@@ -25,6 +25,8 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [roomName, setRoomName] = useState('Living room');
   const [rooms, setRooms] = useState<RoomTrace[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [draggingVertex, setDraggingVertex] = useState<{ roomId: string; index: number } | null>(null);
   const [aiRoomProposals, setAiRoomProposals] = useState<RoomTrace[]>([]);
   const [aiRoomWarnings, setAiRoomWarnings] = useState<string[]>([]);
   const [aiRoomBusy, setAiRoomBusy] = useState(false);
@@ -44,6 +46,8 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setCalibrationPoints([]);
     setMeasurements([]);
     setRooms([]);
+    setSelectedRoomId('');
+    setDraggingVertex(null);
     setAiRoomProposals([]);
     setAiRoomWarnings([]);
     setAiRoomBusy(false);
@@ -97,13 +101,14 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     const acceptedRooms = aiRoomProposals.map((room, index) => ({ ...room, id: `room-${rooms.length + index + 1}` }));
     setRooms(current => [...current, ...acceptedRooms]);
     setEntryRoomId(current => current || acceptedRooms[0]?.id || rooms[0]?.id || '');
+    setSelectedRoomId(acceptedRooms[0]?.id ?? '');
     setRoomPoints([]);
     setProperty(null);
     setTransform(null);
     onPropertyChange(null);
     setAiRoomProposals([]);
     setMode('rooms');
-    setStatus('Added AI room outlines as editable starting geometry without removing existing manual traces. Verify every boundary, then calibrate with a known real-world dimension and trace doors/windows manually.');
+    setStatus('Added AI room outlines to the room list. Select a room and drag its amber vertex handles to correct boundaries, then calibrate and trace doors/windows manually.');
   }
 
   function discardAIRoomProposals() {
@@ -112,7 +117,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setStatus('AI room suggestions discarded. Existing manual room traces were not changed.');
   }
 
-  function imagePoint(event: React.MouseEvent<SVGSVGElement>): Point | null {
+  function imagePoint(event: React.MouseEvent<SVGSVGElement> | React.PointerEvent<SVGSVGElement>): Point | null {
     const svg = svgRef.current;
     const matrix = svg?.getScreenCTM();
     if (!svg || !matrix) return null;
@@ -167,6 +172,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       const room = { id, name: roomName.trim() || id, pixelBoundary: boundary };
       const next = [...rooms, room];
       setRooms(next);
+      setSelectedRoomId(id);
       if (!entryRoomId) setEntryRoomId(id);
       setRoomPoints([]);
       setRoomName(`Room ${next.length + 1}`);
@@ -288,15 +294,63 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       </div>
       {aiRoomWarnings.length > 0 && <ul className="ai-plan-warnings">{aiRoomWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
       {!imageSize ? <div className="plan-trace-loading"><img src={imageUrl} alt={imageName} onLoad={event => setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />Loading floor-plan dimensions…</div> : (
-        <svg ref={svgRef} className="plan-trace-stage" viewBox={`0 0 ${imageSize.width} ${imageSize.height}`} onClick={handleImageClick} role="img" aria-label="Floor plan with room and opening tracing overlay">
+        <svg
+          ref={svgRef}
+          className="plan-trace-stage"
+          viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
+          onClick={handleImageClick}
+          onPointerMove={event => {
+            if (!draggingVertex) return;
+            const point = imagePoint(event);
+            if (!point) return;
+            const bounded: Point = [
+              Math.max(0, Math.min(imageSize.width, point[0])),
+              Math.max(0, Math.min(imageSize.height, point[1]))
+            ];
+            setRooms(current => current.map(room => room.id === draggingVertex.roomId
+              ? { ...room, pixelBoundary: room.pixelBoundary.map((vertex, index) => index === draggingVertex.index ? bounded : vertex) }
+              : room));
+          }}
+          onPointerUp={() => setDraggingVertex(null)}
+          onPointerCancel={() => setDraggingVertex(null)}
+          role="img"
+          aria-label="Floor plan with room and opening tracing overlay"
+        >
           <image href={imageUrl} x="0" y="0" width={imageSize.width} height={imageSize.height} />
           {aiRoomProposals.map((room) => <g key={room.id} pointerEvents="none">
             <polygon points={room.pixelBoundary.map(point => point.join(',')).join(' ')} fill="#ffce61" fillOpacity="0.12" stroke="#ffce61" strokeWidth={Math.max(2, imageSize.width / 420)} strokeDasharray="10 6" />
             <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#6b4210" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle">AI: {room.name}</text>
           </g>)}
-          {rooms.map((room, index) => <g key={room.id} pointerEvents="none">
-            <polygon points={room.pixelBoundary.map(point => point.join(',')).join(' ')} fill="#55c9d8" fillOpacity="0.16" stroke="#58d6e6" strokeWidth={Math.max(2, imageSize.width / 500)} />
-            <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#0a202b" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle">{room.name}</text>
+          {rooms.map((room) => <g key={room.id}>
+            <polygon
+              points={room.pixelBoundary.map(point => point.join(',')).join(' ')}
+              fill="#55c9d8"
+              fillOpacity="0.16"
+              stroke={selectedRoomId === room.id ? '#ffce61' : '#58d6e6'}
+              strokeWidth={Math.max(2, imageSize.width / 500)}
+              onClick={event => { event.stopPropagation(); setSelectedRoomId(room.id); }}
+            />
+            <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#0a202b" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle" pointerEvents="none">{room.name}</text>
+            {selectedRoomId === room.id && room.pixelBoundary.map((point, index) => <circle
+              key={index}
+              className="room-vertex-handle"
+              cx={point[0]}
+              cy={point[1]}
+              r={Math.max(4, imageSize.width / 100)}
+              fill="#ffce61"
+              stroke="#1b2630"
+              strokeWidth={Math.max(1, imageSize.width / 600)}
+              onPointerDown={event => {
+                event.stopPropagation();
+                setSelectedRoomId(room.id);
+                setDraggingVertex({ roomId: room.id, index });
+                setProperty(null);
+                setTransform(null);
+                onPropertyChange(null);
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onClick={event => event.stopPropagation()}
+            />)}
           </g>)}
           {roomPoints.length > 0 && <g pointerEvents="none"><polyline points={roomPoints.map(point => point.join(',')).join(' ')} fill="none" stroke="#ffce61" strokeWidth={Math.max(2, imageSize.width / 500)} />{roomPoints.map((point, index) => <circle key={index} cx={point[0]} cy={point[1]} r={Math.max(3, imageSize.width / 180)} fill="#ffce61" />)}</g>}
           {calibrationPoints.length > 0 && <g pointerEvents="none"><polyline points={calibrationPoints.map(point => point.join(',')).join(' ')} fill="none" stroke="#ffce61" strokeWidth={Math.max(2, imageSize.width / 500)} strokeDasharray="8 5" />{calibrationPoints.map((point, index) => <circle key={index} cx={point[0]} cy={point[1]} r={Math.max(4, imageSize.width / 150)} fill="#ffce61" />)}</g>}
@@ -330,7 +384,11 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
         </>}
         {mode !== 'openings' && rooms.length > 0 && measurements.length > 0 && <button onClick={buildDraft}>Build 3D property draft</button>}
       </div>
-      {rooms.length > 0 && <div className="plan-trace-room-list"><b>Rooms:</b> {rooms.map(room => room.name).join(' · ')}</div>}
+      {rooms.length > 0 && <div className="plan-trace-room-list">
+        <b>Rooms:</b>
+        {rooms.map(room => <button key={room.id} className={selectedRoomId === room.id ? 'active' : ''} onClick={() => setSelectedRoomId(room.id)}>{room.name}</button>)}
+        <span>Select a room; drag its amber vertices to refine the outline.</span>
+      </div>}
       <p className="plan-trace-status" role="status">{status}</p>
       <p className="muted">Manual tracing stays in this browser session. If requested, the selected image is sent only to the local Ollama service on this computer for room-outline suggestions; no cloud model is called. AI outlines require review and acceptance. Wall height/thickness are defaults, door/window spans remain manual, and a floor plan does not reveal unseen surfaces or materials.</p>
     </section>
