@@ -18,6 +18,7 @@ function bytesToBase64(bytes: Uint8Array) {
 
 export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const aiRequestRef = useRef<AbortController | null>(null);
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   const [mode, setMode] = useState<'calibrate' | 'rooms' | 'openings'>('calibrate');
   const [knownLength, setKnownLength] = useState('5');
@@ -58,15 +59,19 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setOpeningPoints([]);
     onPropertyChange(null);
     setStatus('Floor plan loaded locally. Calibrate it using a known real-world dimension.');
+    return () => { aiRequestRef.current?.abort(); aiRequestRef.current = null; };
   }, [imageUrl, onPropertyChange]);
 
   async function suggestRoomsWithLocalAI() {
     if (!imageSize || aiRoomBusy) return;
+    const controller = new AbortController();
+    aiRequestRef.current?.abort();
+    aiRequestRef.current = controller;
     setAiRoomBusy(true);
     setAiRoomWarnings([]);
     setStatus('Preparing the floor-plan image for local Gemma 3 analysis…');
     try {
-      const imageResponse = await fetch(imageUrl);
+      const imageResponse = await fetch(imageUrl, { signal: controller.signal });
       if (!imageResponse.ok) throw new Error('Could not read the selected floor-plan image locally.');
       const blob = await imageResponse.blob();
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) throw new Error('Local AI analysis supports PNG, JPEG and WebP floor plans only.');
@@ -75,7 +80,8 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       const response = await fetch('/api/property/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_base64: encoded, image_type: blob.type, image_name: imageName, model: 'gemma3:4b' })
+        body: JSON.stringify({ image_base64: encoded, image_type: blob.type, image_name: imageName, model: 'gemma3:4b' }),
+        signal: controller.signal
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Local vision analysis failed.');
@@ -90,9 +96,12 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
       setMode('rooms');
       setStatus(`Local Gemma 3 suggested ${proposals.length} room outline(s). Review the amber overlays before accepting them.`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not analyse this floor plan with local AI.');
+      if (!controller.signal.aborted) setStatus(error instanceof Error ? error.message : 'Could not analyse this floor plan with local AI.');
     } finally {
-      setAiRoomBusy(false);
+      if (aiRequestRef.current === controller) {
+        aiRequestRef.current = null;
+        setAiRoomBusy(false);
+      }
     }
   }
 
@@ -231,6 +240,9 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
   }
 
   function resetTrace() {
+    aiRequestRef.current?.abort();
+    aiRequestRef.current = null;
+    setAiRoomBusy(false);
     setMode('calibrate');
     setCalibrationPoints([]);
     setMeasurements([]);
