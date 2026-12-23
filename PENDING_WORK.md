@@ -594,3 +594,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Add user editing of AI room polygons, automatic opening suggestions, and confidence/uncertainty localization.
 - [ ] Use reviewed room geometry plus calibrated scale to create the 3D property, then test wall alignment and navigation.
 - [ ] Photo/scan-to-photorealistic reconstruction remains unimplemented; define a separate local vision/3D reconstruction pipeline before claiming this feature.
+
+### Property scan visualization update — 24 December 2026
+- [x] Add local GLB/glTF/OBJ/STL scan preview in the real-estate workspace with orbit and zoom.
+- [x] Return to the floor-plan-derived property scene when the imported scan preview is closed.
+- [ ] Add alignment/scale calibration between a supplied scan and the traced floor-plan coordinate system.
+- [ ] Add multi-file photo ingestion and select a local photogrammetry/NeRF/3D reconstruction pipeline before claiming photo-to-3D.
+- [ ] Validate imported scan units, orientation and scale; current loader centres/fits the display but does not infer physical units.
