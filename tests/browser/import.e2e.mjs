@@ -248,6 +248,11 @@ try {
   await page.locator('#node-scale-x').fill('2');
   await page.locator('#node-transform-apply').click();
   await page.waitForFunction(() => document.querySelector('.import-tree button[data-visible="false"]') !== null);
+  await page.locator('#node-edit-undo').click();
+  await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '0');
+  assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Show selected node', 'Undoing a transform should retain the prior visibility edit');
+  await page.locator('#node-edit-redo').click();
+  await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '5');
   await page.locator('#asset-reference').fill('25');
   await page.locator('#asset-material').selectOption('ABS');
   await page.waitForFunction(() => {
@@ -280,6 +285,9 @@ try {
   assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Show selected node');
   assert.equal(await page.locator('#node-rotation-z').inputValue(), '90');
   assert.equal(await page.locator('#node-scale-x').inputValue(), '2');
+  await page.locator('#node-edit-reset').click();
+  await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '0');
+  assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Hide selected node', 'Reset should restore original component visibility');
 
   const invalidDocument = JSON.parse(await readFile(projectPath, 'utf8'));
   invalidDocument.schemaVersion = 999;
