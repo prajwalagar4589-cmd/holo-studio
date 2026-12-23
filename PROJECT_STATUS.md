@@ -350,3 +350,5 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 Open a draft PR to `main` for GitHub Actions, resolve failures, then request Claude/Freecode review. Prajwal must perform camera framing and wearable comfort tests when hardware is available.
 
 - Portable project packaging is now implemented on the working branch: scene-only JSON remains available, and `.holo.zip` can include the original GLB/glTF/OBJ/STL asset with SHA-256 verification and atomic restore. Automated unit/browser verification is pending.
+
+- Local Ollama drafting now supports a refinement pass: the current supported parametric assembly is validated and sent as context, and the model returns a complete revised proposal for user acceptance or discard. Material and scale metadata are retained through canonical-scene conversion.
