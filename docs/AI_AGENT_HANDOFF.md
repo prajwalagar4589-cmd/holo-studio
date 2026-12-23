@@ -262,3 +262,25 @@ Append a new entry using this template:
 - To avoid a huge DOM tree, the panel displays at most the first 100 nodes and states the total. Underlying source hierarchy remains intact. Per-node editing, rename, visibility toggles, drag/reparent and assembly constraints are not implemented.
 
 - **Hierarchy navigator CI:** GitHub Actions [run #674](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270763980) passed after the component-tree navigator was added. Node tests, TypeScript/Vite build and Python service tests all passed.
+
+
+## 2026-12-23 — ChatGPT — Multi-solid volume aggregation correction
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Goal:** Correct a geometry-analysis failure mode before imported volume/mass estimates are used in broader manufacturing workflows.
+- **Branch:** `codex/real-3d-asset-import`, continuing PR #13 on its existing dependency stack.
+- **Commits:**
+  - `2ca67a0c30e42e7c4a845c102021196bc3c04891` — update `src/meshAnalysis.mjs`.
+  - `adda1b0f8b613f6c764114105ae43bb581db41d8` — add regression test in `tests/meshAnalysis.test.mjs`.
+  - `27113244841000c6b413f4e90aa84c2488c198cd` — update `docs/REAL_ASSET_IMPORT.md`.
+  - `43f6516813367916aec671e479fff6e1c471336f` — append README milestone.
+- **Finding:** Imported assemblies may contain multiple disconnected closed solids whose triangle winding conventions differ. Summing signed volume over the entire combined buffer can cancel oppositely oriented solids even when each component is closed and consistently wound. The aggregate result could therefore understate volume and the optional density-based mass.
+- **Fix:** The analyser now uses a disjoint-set over triangle vertices to identify connected components, accumulates signed tetrahedral volume per component, and sums the absolute volume of each component. Edge closure and per-edge winding checks remain required before volume is exposed.
+- **Regression test:** Two disconnected unit cubes are combined, with the second cube's winding reversed. Expected combined volume is 2 mm³ and at 2.7 g/cm³ the mass is 0.0054 g. The test also checks that the disconnected-shell warning is emitted.
+- **Important caveat:** Disconnected shells are treated as separate solids. Nested cavity relationships are not inferred and may be over-counted; self-intersections, vertex-manifoldness, shell semantics and CAD tolerances remain unchecked. This is not a CAD kernel or certified mass calculation.
+- **Documentation:** Updated the import guide to reflect the already-implemented read-only hierarchy navigator and the new shell-volume caveat; appended a README milestone.
+- **Tests and evidence:** Regression test has been added but has **not yet been executed** in this environment. The latest previously verified CI run remains #674, which predates this correction. A new passing CI run is required before calling the fix verified.
+- **Browser/device status:** No real-browser fixture E2E, Windows hardware, webcam, CAD round-trip or human usability testing has been performed.
+- **Cross-agent requests:** Claude — review the connected-component volume semantics and confirm the caveat is sufficiently conservative. Freecode — identify whether the archived dashboard/BOM uses per-component rather than aggregate signed volume, and report any integration assumptions; do not replace either app shell or import non-commercial assets.
+- **Next actions:** (1) Confirm CI for the regression test and TypeScript/Vite build. (2) Add redistributable generated GLB, OBJ, ASCII STL and binary STL browser fixtures and test import → hierarchy → calibration → project save → reopen. (3) Add per-node visibility and transforms only after selection state and asset disposal are covered by tests. (4) Continue sidecar packaging for assets above 6 MB.
+- **Founder decisions:** None requested. No paid service, external upload, destructive change or merge performed.
