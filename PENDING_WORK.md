@@ -503,3 +503,67 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Pass TypeScript/Vite production build, scene-schema JSON validation and Python service tests in CI run #523.
 - [ ] Add browser E2E for file preflight, calibration, room tracing, opening placement and first-person navigation.
 - [ ] Validate against rights-cleared real floor plans and measured property dimensions.
+
+
+## 24 December 2026 — Software integration sprint backlog
+
+Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks for Claude's review; founder retains scope and release authority.
+
+### P0 — Verify this integration before extending it
+
+- [ ] Run `npm ci`, `npm test`, `npm run build`, `python -m unittest discover -s service` in GitHub Actions; record exact run URL and fix failures.
+- [ ] Run browser E2E against the integrated workspace; add tests for AI prompt preview/accept/reject, scene save/open, imported asset replacement/disposal, BOM CSV and activation input.
+- [ ] Review PR diff for accidental feature regressions and check dependency/licence/security status.
+- [ ] Confirm repository visibility remains private before any customer-data workflow; no visibility change is authorized.
+
+### P1 — Wearable activation and gesture reliability
+
+- [ ] Build a low-cost USB-HID button proof using the documented Ctrl + Alt + Shift + H double-press event; verify single press, bounce, held button and repeat behavior.
+- [ ] Add a compact activation animation and optional sound cue; keep it skippable and avoid blocking the workspace.
+- [ ] Add a camera preview/calibration view for the shirt-mounted camera. Show both hands' visibility region and warn when the view is clipped or occluded.
+- [ ] Test camera selection, permission denial, device disconnect, GPU fallback, CPU frame rate and shutdown cleanup on the founder's laptop.
+- [ ] Evaluate two-hand landmark handling only after one-hand stability and laptop performance are measured.
+- [ ] Add property-workspace gestures after defining and testing a separate safe gesture mapping; do not silently reuse R&D commands.
+
+### P1 — Manufacturing R&D software completion
+
+- [ ] Add browser E2E for local Ollama generation, malformed responses, timeout/unavailable service, accept, discard and undo.
+- [ ] Expand the local parametric generator beyond frustums to allowlisted boxes, plates, shafts, holes and patterns with schema tests.
+- [ ] Add dimensions/units and explicit constraints to the canonical scene; keep AI estimates marked as inferred and require user approval.
+- [ ] Integrate imported asset component tree, per-node visibility/transform overrides and BOM into the canonical R&D panel.
+- [ ] Add portable project packaging for imported assets and node overrides; verify hash and atomic open behavior.
+- [ ] Add export handoff to specialist CAD/CAE formats only after unit/orientation/mesh validation; never claim engineering certification.
+
+### P1 — Voice and audio
+
+- [ ] Test laptop microphone and earpiece microphone with the local input-level meter; test default output routing to speakers and earpiece.
+- [ ] Select a local speech-to-text engine and hardware baseline before implementing voice command transcription. Do not use browser/cloud speech recognition without explicit privacy review and founder approval.
+- [ ] Add push-to-talk local transcription and explicit transcript preview before any command or AI prompt is submitted.
+- [ ] Add voice-command allowlist, cancel/stop phrase, confidence thresholds and visible microphone status; no always-on recording.
+
+### P2 — Real-estate software completion
+
+- [ ] Add browser E2E for image preflight, scale calibration, room tracing, openings, scene build and first-person navigation.
+- [ ] Add automatic plan segmentation/OCR only behind a replaceable local vision adapter and user-reviewed geometry proposal.
+- [ ] Establish a rights-cleared benchmark of floor plans with known dimensions and report room/wall/opening error.
+- [ ] Add photo/scan reconstruction only after selecting supported input types and a local processing pipeline; label unseen surfaces and AI-suggested finishes.
+- [ ] Improve first-person collision, doorway traversal, floor detection and room navigation; test all routes in reference apartment fixtures.
+- [ ] Add full-colour material/lighting quality controls without implying a photorealistic result from plan-only inputs.
+
+### P2 — Release and target-device validation
+
+- [ ] Measure camera-to-command latency, gesture false-positive rate, FPS/P95 frame time, memory and model-load time on the founder's actual laptop.
+- [ ] Test low light, hand occlusion, camera shake, seated/standing posture and long-duration comfort.
+- [ ] Complete threat model, secret scan, dependency audit, licences and customer-data privacy review before external pilots.
+- [ ] Prepare one reproducible Windows PowerShell setup and run guide with local Ollama prerequisites and troubleshooting.
+- [ ] Obtain Claude/Freecode review and Prajwal approval before merging to `main`.
+
+### Suggested seven-day sequence
+
+- **Day 1:** CI/build repair and browser regression tests.
+- **Day 2:** Activation animation, keyboard/USB-HID event tests and camera calibration UI.
+- **Day 3:** Local AI preview/accept/reject E2E and parametric primitive schema expansion.
+- **Day 4:** Imported-asset component tree, BOM and portable project packaging integration.
+- **Day 5:** Local microphone test on two input devices; select a privacy-reviewed local STT path.
+- **Day 6:** Property tracing/navigation E2E and geometry benchmark harness.
+- **Day 7:** Performance/security review, setup guide, Claude/Freecode review and founder demo checklist.
