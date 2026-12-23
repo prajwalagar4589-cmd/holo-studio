@@ -109,3 +109,27 @@ test('rejects malformed source SHA-256 provenance hashes', () => {
   const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
   assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, sourceSha256: 'not-a-hash' } }), /SHA-256/);
 });
+
+test('accepts a validated external asset sidecar manifest', () => {
+  const document = createProjectDocument({
+    parts: pen,
+    workspace,
+    asset: {
+      name: 'large-assembly.glb',
+      externalPath: 'assets/source.glb',
+      sourceSha256: 'b'.repeat(64),
+      referenceMm: '100',
+      material: 'ABS',
+      nodeOverrides: []
+    }
+  });
+  assert.equal(document.asset.externalPath, 'assets/source.glb');
+  assert.equal(document.asset.dataUrl, undefined);
+  assert.equal(parseProjectDocument(JSON.stringify(document)).asset.sourceSha256, 'b'.repeat(64));
+});
+
+test('rejects unsafe or ambiguous external asset package paths', () => {
+  const base = { name: 'large-assembly.glb' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, externalPath: '../secret.glb' } }), /external asset package path/);
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, externalPath: 'assets/source.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' } }), /exactly one/);
+});
