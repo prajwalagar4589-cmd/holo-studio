@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
+import { createGestureSession, createLandmarkSmoother, createTwoHandScaleSession } from './gestures.mjs';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
 import { createMicrophoneMonitor, listAudioInputs, speakText } from './voice';
@@ -102,6 +102,7 @@ function App() {
   const [cameraPreviewStream, setCameraPreviewStream] = useState<MediaStream | null>(null);
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [voiceFeedback, setVoiceFeedback] = useState(false);
+  const [twoHandScaleEnabled, setTwoHandScaleEnabled] = useState(true);
   const [selectedAudioInputId, setSelectedAudioInputId] = useState('');
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
   const [micLevel, setMicLevel] = useState(0);
@@ -125,7 +126,14 @@ function App() {
   const gestureStateRef = useRef<{ pinchEntity: string; startNDC: [number, number] | null; startTranslation: [number, number, number] | null }>({ pinchEntity: '', startNDC: null, startTranslation: null });
   const trackerRef = useRef<HandTracker | null>(null);
   const smootherRef = useRef(createLandmarkSmoother());
+  const secondarySmootherRef = useRef(createLandmarkSmoother());
   const sessionRef = useRef(createGestureSession());
+  const twoHandScaleSessionRef = useRef(createTwoHandScaleSession());
+  const scaleGestureRef = useRef<{ entityId: string } | null>(null);
+  const selectedRef = useRef(selected);
+  const twoHandScaleEnabledRef = useRef(twoHandScaleEnabled);
+  selectedRef.current = selected;
+  twoHandScaleEnabledRef.current = twoHandScaleEnabled;
   const sceneRef = useRef<any>(null);
   const previewRef = useRef<any>(null);
 
@@ -137,12 +145,51 @@ function App() {
 
   const cancelGesturePreview = useCallback(() => {
     gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+    twoHandScaleSessionRef.current.reset();
+    scaleGestureRef.current = null;
+    secondarySmootherRef.current(null);
     previewRef.current = null;
     setGesturePreview(null);
   }, []);
 
-  const handleGestureLandmarks = useCallback((landmarks: Landmark[] | null) => {
+  const handleGestureLandmarks = useCallback((landmarks: Landmark[] | null, secondaryLandmarks?: Landmark[] | null) => {
     const smoothed = landmarks ? smootherRef.current(landmarks) : smootherRef.current(null);
+    const smoothedSecondary = secondaryLandmarks ? secondarySmootherRef.current(secondaryLandmarks) : secondarySmootherRef.current(null);
+    const scaleEvent = twoHandScaleEnabledRef.current
+      ? twoHandScaleSessionRef.current([smoothed, smoothedSecondary])
+      : null;
+    if (scaleEvent) {
+      if (scaleEvent.type === 'scale-start') {
+        const entityId = selectedRef.current;
+        const target = sceneRef.current?.entities?.find((entity: any) => entity.id === entityId && entity.kind === 'part');
+        if (target) {
+          scaleGestureRef.current = { entityId };
+          setStatus(`Two-hand scaling ${entityId}. Move both pinched hands apart or together.`);
+        } else {
+          scaleGestureRef.current = null;
+          setStatus('Select a 3D part before using two-hand scaling.');
+        }
+      } else if (scaleEvent.type === 'scale-change' && scaleGestureRef.current && sceneRef.current) {
+        try {
+          const next = applySceneCommand(sceneRef.current, {
+            type: 'entity.scale',
+            entityId: scaleGestureRef.current.entityId,
+            factors: [scaleEvent.factor, scaleEvent.factor, scaleEvent.factor]
+          });
+          previewRef.current = next;
+          setGesturePreview(next);
+        } catch (error) {
+          setStatus(error instanceof Error ? error.message : 'Two-hand scaling could not be applied.');
+        }
+      } else if (scaleEvent.type === 'scale-end') {
+        if (previewRef.current) {
+          commitGesturePreview();
+          setStatus('Two-hand scale committed as an undoable scene revision.');
+        }
+        scaleGestureRef.current = null;
+      }
+      return;
+    }
     const event = sessionRef.current(smoothed) as { type: string; ndc?: [number, number] } | null;
     if (!event) return;
     const state = gestureStateRef.current;
@@ -164,7 +211,8 @@ function App() {
         if (id && event.ndc) {
           state.pinchEntity = id;
           state.startNDC = event.ndc;
-          state.startTranslation = null;
+          const selectedEntity = sceneRef.current?.entities?.find((entity: any) => entity.id === id);
+          state.startTranslation = selectedEntity ? [...selectedEntity.transform.translation] as [number, number, number] : null;
           setSelected(id);
           setStatus(`Grabbed ${id} - move your hand, then release the pinch to drop.`);
         }
@@ -262,12 +310,12 @@ function App() {
     setStatus('Starting hand tracking - camera stays on this device...');
     try {
       const { createHandTracker } = await import('./handTracking');
-      const tracker = createHandTracker(selectedCameraId || undefined);
+      const tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
       void refreshCameraDevices();
       setGestureStatus('active');
-      setStatus('Hand tracking active locally. Point to aim, dwell or pinch to select, pinch-drag to move, open hand to toggle explode.');
+      setStatus(twoHandScaleEnabled ? 'Hand tracking active locally. Point to select, pinch-drag to move, two-hand pinch to scale, open hand to explode.' : 'Hand tracking active locally. Point to select, pinch-drag to move, open hand to explode.');
       if (voiceFeedback) speakText('Holo Studio online');
     } catch {
       trackerRef.current = null;
@@ -624,6 +672,7 @@ function App() {
       </div>
       <button className="activation-test" onClick={handleActivationTestClick}>Double-click to {gestureStatus === 'active' ? 'stand by' : 'activate'}</button>
       <label className="voice-feedback"><input type="checkbox" checked={voiceFeedback} onChange={(event) => setVoiceFeedback(event.target.checked)} /> Voice status feedback</label>
+      <label className="voice-feedback"><input type="checkbox" checked={twoHandScaleEnabled} disabled={gestureStatus === 'active' || gestureStatus === 'starting'} onChange={(event) => setTwoHandScaleEnabled(event.target.checked)} /> Two-hand pinch scaling</label>
       <div className="camera-source">
         <label htmlFor="holo-camera-source">Gesture camera</label>
         <select id="holo-camera-source" value={selectedCameraId} onChange={(event) => setSelectedCameraId(event.target.value)}>
