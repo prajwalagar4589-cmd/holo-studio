@@ -74,7 +74,7 @@ def validate_parts(parts):
         if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             raise ValueError("Part color must be a six-digit hex value")
         material = part.get("material", "ABS")
-        if material not in ALLOWED_MATERIALS:
+        if not isinstance(material, str) or material not in ALLOWED_MATERIALS:
             raise ValueError("Unknown material")
         item = {
             "id": part_id,
@@ -111,6 +111,8 @@ def call_ollama(prompt, model):
         payload = json.loads(raw.decode("utf-8"))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise RuntimeError("Local Ollama returned an invalid response envelope") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("Local Ollama response envelope must be a JSON object")
     if payload.get("error"):
         raise RuntimeError(f"Ollama: {str(payload['error'])[:300]}")
     output = payload.get("response")
