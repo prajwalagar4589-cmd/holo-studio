@@ -237,3 +237,11 @@ Append a new entry using this template:
 
 - **Final automated verification:** GitHub Actions [run #620](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51269648318) completed successfully on the import implementation commit. Dependency installation, `npm test` (47/47), `npm run build` (TypeScript + Vite), and `python -m unittest discover -s service` all passed. Earlier attempts #608 and #613 failed on TypeScript typing issues; the failures were diagnosed from job logs and corrected before run #620. This pass does not constitute browser E2E or real fixture validation.
 - **PR:** [PR #13](https://github.com/prajwalagar4589-cmd/holo-studio/pull/13) open, unmerged, based on PR #12. Latest code is CI-verified; docs-only commits after the tested code commit do not change runtime code.
+
+
+### Follow-up — per-asset physical calibration
+
+- Added a known-longest-side (mm) input and optional material-density selection for the imported asset. Re-runs `analyzeTriangleMesh` against preserved world-transformed source buffers at the user-provided mm/source-unit factor.
+- Once calibrated, inspector reports dimensions in mm, area in mm², enclosed volume in mm³ and rough mass only when a material density is explicitly selected and topology/winding permit volume. Without calibration, metrics remain source units and mass is unavailable.
+- Asset calibration and material are persisted with embedded assets in .holo.json. Project-store tests now validate calibration range and known material keys.
+- This is user-supplied scale calibration, not automatic unit inference. Incorrect reference dimensions/density produce incorrect estimates; axis conversion, tolerance/strength/CAD checks remain absent.
