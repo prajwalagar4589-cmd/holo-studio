@@ -70,3 +70,11 @@ Imported assemblies often contain multiple independent closed solids. Their tria
 - On project reopen, the embedded asset is re-imported and its freshly computed hash is compared with the manifest before the active workspace is replaced. A mismatch rejects the project open, preserving the current workspace.
 - Older project files without a source hash remain supported. If Web Crypto is unavailable, import continues with a visible warning and the hash field is omitted.
 - This hash establishes byte-level identity for the embedded source asset; it is not a digital signature, publisher identity, or tamper-proof trust chain for the project document as a whole.
+
+
+## Portable project packages for large assets
+
+- `.holo.json` continues to embed assets only up to 6 MB, and the manifest/parser remains capped at 10 MB. Use **Save portable package** to export a `.holo.zip` containing `project.holo.json` plus the original source file as `assets/source.<format>`; this avoids base64 expansion and supports the existing 50 MB per-asset import limit within a 60 MB package cap.
+- The package uses ZIP STORE (no compression) so the app needs no third-party ZIP runtime dependency. The reader intentionally accepts only this project's safe uncompressed package format; it rejects unsupported compression, duplicate entries, path traversal, inconsistent local/central headers, CRC mismatches, unreferenced/overlapping data, and size/entry-limit violations.
+- Opening a package parses and validates the manifest, verifies the referenced source hash when available, loads geometry and applies component overrides before replacing the active workspace. `.holo.json` files that reference an external sidecar are rejected with a direction to open the `.holo.zip` package instead.
+- **Current verification:** unit tests cover ZIP round-trip, corruption, unsafe paths and compression rejection. Chromium E2E is being extended with a generated OBJ larger than 6 MB; do not claim large-package browser validation until its Actions job is green.
