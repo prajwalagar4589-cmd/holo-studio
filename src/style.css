@@ -6,3 +6,9 @@ main{max-width:1600px;margin:auto;padding:22px 24px 18px}
 .import-tree{display:grid;gap:4px;max-height:240px;overflow:auto;margin-top:9px;padding-right:3px}
 .import-tree button{width:100%;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;background:#071722;border:1px solid #1e4055;color:#a9c9d9;border-radius:5px;padding-top:6px;padding-bottom:6px;cursor:pointer}
 .import-tree button.selected{border-color:#ffce61;color:#ffce61;background:#2b281d}
+
+.node-transform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.node-transform-grid>div{min-width:0}
+.node-transform-grid>div>b{display:block;color:#9fe8ff;font-size:10px;margin-bottom:4px}
+.node-transform-grid .field-label{margin:5px 0}
+.node-transform-grid input{padding:6px 5px!important;font-size:11px}
