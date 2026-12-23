@@ -227,6 +227,11 @@ try {
   await page.route('http://127.0.0.1:8000/draft', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
+    headers: {
+      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    },
     body: JSON.stringify({
       schemaVersion: 1,
       source: 'ollama-local',
