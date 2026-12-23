@@ -254,3 +254,9 @@ Append a new entry using this template:
 
 
 - **Selection-outline CI:** GitHub Actions [run #663](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270616914) completed successfully after adding the live BoxHelper outline around selected imported mesh nodes. Node tests, TypeScript/Vite build and Python service tests passed.
+
+
+### Follow-up — imported component hierarchy navigator
+
+- Added a read-only hierarchy navigator for imported GLB/glTF and OBJ object graphs. It shows nodes/groups and meshes, indents descendants by depth, allows selecting a node, and connects to the existing viewport selection outline and selected-node inspector.
+- To avoid a huge DOM tree, the panel displays at most the first 100 nodes and states the total. Underlying source hierarchy remains intact. Per-node editing, rename, visibility toggles, drag/reparent and assembly constraints are not implemented.
