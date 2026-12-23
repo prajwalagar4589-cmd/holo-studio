@@ -151,6 +151,8 @@ function App() {
     try {
       if (file.size > 10_000_000) throw new Error('Project file exceeds the 10 MB limit.');
       const project = parseProjectDocument(await file.text());
+      // Validate and parse embedded geometry before mutating the active workspace.
+      const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
       const nextParts = project.scene.parts;
       setHistory([nextParts]);
       setExtent(sceneExtent(nextParts));
@@ -168,12 +170,7 @@ function App() {
       setMeasureMode(false);
       setFirstPoint(null);
       setPrototypeCheck(null);
-      if (project.asset) {
-        const restoredAsset = await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl));
-        setImportedAsset(restoredAsset);
-      } else {
-        setImportedAsset(null);
-      }
+      setImportedAsset(restoredAsset);
       setStatus(`Opened ${file.name}. Scene, workspace settings${project.asset ? ' and imported geometry' : ''} restored.`);
     } catch (error) {
       setStatus(error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.');
