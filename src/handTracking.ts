@@ -2,7 +2,7 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
 export type Landmark = { x: number; y: number; z: number };
-export type GestureEventHandler = (landmarks: Landmark[] | null) => void;
+export type GestureEventHandler = (landmarks: Landmark[] | null, secondaryLandmarks?: Landmark[] | null) => void;
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -22,7 +22,7 @@ export async function listCameraInputs(): Promise<MediaDeviceInfo[]> {
 }
 
 /** Create a tracker bound to an optional user-selected camera, e.g. a shirt-mounted USB camera. */
-export function createHandTracker(deviceId?: string): HandTracker {
+export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandTracker {
   let stream: MediaStream | null = null;
   let video: HTMLVideoElement | null = null;
   let landmarker: HandLandmarker | null = null;
@@ -39,7 +39,7 @@ export function createHandTracker(deviceId?: string): HandTracker {
       const options = {
         baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' as const },
         runningMode: 'VIDEO' as const,
-        numHands: 1
+        numHands
       };
       try {
         landmarker = await HandLandmarker.createFromOptions(vision, options);
@@ -72,10 +72,12 @@ export function createHandTracker(deviceId?: string): HandTracker {
           lastVideoTime = video.currentTime;
           try {
             const result = landmarker.detectForVideo(video, performance.now());
-            const hand = result.landmarks?.[0];
-            onLandmarks(hand ? hand.map(point => ({ x: point.x, y: point.y, z: point.z ?? 0 })) : null);
+            const hands = (result.landmarks ?? []).slice(0, numHands).map(hand =>
+              hand.map(point => ({ x: point.x, y: point.y, z: point.z ?? 0 }))
+            );
+            onLandmarks(hands[0] ?? null, hands[1] ?? null);
           } catch {
-            onLandmarks(null);
+            onLandmarks(null, null);
           }
         }
       };
