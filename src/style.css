@@ -12,3 +12,5 @@ main{max-width:1600px;margin:auto;padding:22px 24px 18px}
 .node-transform-grid>div>b{display:block;color:#9fe8ff;font-size:10px;margin-bottom:4px}
 .node-transform-grid .field-label{margin:5px 0}
 .node-transform-grid input{padding:6px 5px!important;font-size:11px}
+
+.panel-section input[type=search]{width:100%;border:1px solid #315a70;border-radius:6px;padding:8px;background:#071722;color:#e1eff8;margin-top:8px}
