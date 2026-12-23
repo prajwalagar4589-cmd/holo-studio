@@ -208,6 +208,7 @@ try {
   const instancedText = await instancedPanel.innerText();
   assert.ok(instancedText.includes(['Meshes / nodes', '2 / 3'].join('\n')), 'Instanced GLB should report two mesh instances across three scene nodes: ' + instancedText);
   assert.ok(instancedText.includes(['Vertices', '6'].join('\n')), 'Instanced GLB should report six effective vertices: ' + instancedText);
+  assert.ok(instancedText.includes(['Dimensions · source units', '4.000 × 1.000 × 0.000'].join('\n')), 'Instance translations must contribute to world-space bounds: ' + instancedText);
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
