@@ -436,3 +436,72 @@ Append a new entry using this template:
 - **Status:** implemented; live webcam behaviour and browser E2E unverified in this environment.
 - **Limitations or risks:** Inspector metrics are primitive estimates (frustum/box/sphere/cylinder), not CAD validation. Manufacturing asset-import screen and AI/Ollama draft panel from the other stack are present as modules/tests but not yet fused as panels in the integrated R&D view. Gesture thresholds uncalibrated. No cloud AI provider (needs Prajwal approval per rules).
 - **Next action requested:** Claude review of merge choices; Prajwal webcam test for gestures; fuse asset-import/BOM/project panels into R&D view next.
+
+
+## 2026-12-24 — ChatGPT/Codex — Integrated software build sprint
+
+- **From / to:** ChatGPT/Codex → Claude (lead), Freecode and Prajwal.
+- **Objective:** Continue the integrated Holo Studio software build without discarding Freecode's current work; add the approved wearable activation and connect existing software capabilities into a usable vertical slice.
+- **Starting branch:** `freecode/integrated-workspace` (Freecode's handoff records 175/175 Node tests, production build and 7/7 Python tests on that branch; those are historical base-branch results, not this sprint's verification).
+- **Working branch:** `codex/complete-software-build-2026-12-24`.
+- **Changes:** Added `src/activation.mjs` and activation tests; added camera selection and robust GPU/CPU startup/cleanup in `src/handTracking.ts`; added `src/voice.ts` for explicit local microphone-level monitoring and system-default speech output; wired activation, camera selection, local Ollama prompt generation with accept/discard preview, local GLB/glTF/OBJ/STL import, geometry readout, BOM CSV and canonical scene save/open into `src/main.tsx`; added `src/domain/scene/projectIO.mjs` and scene I/O tests; updated styles and hardware specification.
+- **Privacy/safety:** Camera opens only after activation and remains local. Microphone is opened only after the user presses Test microphone; the meter analyses input level locally and does not record, transcribe, store or transmit audio. Browser/cloud speech recognition was intentionally not used. Local Ollama remains loopback-only. AI geometry remains a proposal and must be accepted by the user.
+- **Known limitations:** One-hand MediaPipe tracking only; gestures currently map only to Manufacturing R&D. Property walkthrough remains keyboard/mouse. AI drafts are restricted to the current parametric primitive schema. Imported assets are session-only while editing but can be saved in a portable .holo.zip with SHA-256 verification; scene-only JSON excludes them. No physical hardware or target laptop has been tested. Local speech-to-text, automatic floor-plan understanding and photo/scan reconstruction remain open.
+- **Tests:** Added six activation tests and three canonical scene I/O tests. **Not run in this environment.** No build, Node suite, Python suite, browser E2E, actual Ollama inference or hardware test is claimed. A draft PR is required to trigger GitHub Actions and report evidence.
+- **Next requested review:** Claude — review branch choice, architecture and UI integration against current operating plan. Freecode — review gesture/camera lifecycle and ensure no overlap with your latest local/unpushed work. Prajwal — later verify chest-camera framing, activation module comfort and audio device selection.
+
+ 
+### Portable project persistence follow-up — 24 December 2026
+- Added `src/domain/scene/portableProject.mjs` using the repository's bounded STORE-only ZIP helper. A portable package contains a canonical scene document, a strict manifest and optionally the original imported GLB/glTF/OBJ/STL source asset.
+- Open validates exact archive entries, size limits, canonical scene schema, source filename/extension and SHA-256 before returning data. The UI parses and loads the candidate asset before mutating active scene state.
+- Added unit tests for scene-only and asset-bearing packages, hash verification, tamper rejection and unexpected-entry rejection. Browser E2E now covers portable export/reopen after the asset import/BOM workflow.
+- Verification for this follow-up is pending the new GitHub Actions run. Existing run #916 validates the preceding commit only; do not attribute that run to these later portable-package commits.
+
+ 
+### Local AI refinement update — 24 December 2026
+- Extended `service/scene_service.py` with optional `base_parts` context. Existing parts are validated by the same allowlist/geometry validator before being included in the Ollama prompt. The API body is bounded at 16 KB; prompt remains capped at 1,000 characters and assemblies at 30 parts.
+- The R&D panel can now send the current parametric assembly as context for a revision request. It still previews the full revised assembly and requires explicit Accept/Discard. No cloud model was introduced.
+- Updated canonical conversion to retain source material and scale metadata. Added Python and Node tests; browser E2E now checks that refinement sends current part IDs and that a revision can be discarded.
+- Quality still needs manual validation on actual local models; current geometry is limited to frustum, cylinder, box and sphere primitives.
+
+### Primitive generator and lazy camera loading follow-up — 24 December 2026
+- Extended the local AI schema and renderer to support frustum, cylinder, box and sphere primitives. Shape-specific dimensions feed the existing volume/mass estimates. Holes, slots, threads, patterns and arbitrary mesh generation remain unimplemented.
+- MediaPipe is now dynamically imported only after activation, keeping the heavyweight tracking runtime out of the initial standby load.
+- Latest CI verification is pending for these final code changes.
+
+ 
+### Local vision floor-plan proposal update — 24 December 2026
+- Added `POST /property/draft` to the loopback Python service. It accepts only PNG/JPEG/WebP images up to 6 MB, verifies MIME signatures, requires `gemma3:4b`, and requests normalized room polygons from Ollama's local vision endpoint.
+- Room proposals are schema-checked (1–20 rooms, unique safe IDs, 3–16 normalized points, non-trivial area). The UI only sends an image after an explicit user click; it overlays proposals in amber and requires an explicit Add/Discard decision. Existing manual traces are retained when proposals are added.
+- Scale calibration and door/window annotation remain manual. This is not full floor-plan understanding, not a photorealistic environment generator, and no real Gemma image inference has been validated. Python and browser E2E mocks cover the contract.
+
+ 
+### Property scan preview update — 24 December 2026
+- Added a separate local 3D scan/model preview path in the real-estate evidence panel. GLB/glTF/OBJ/STL files are loaded with the existing bounded local asset loader and displayed through Three.js with orbit/zoom controls.
+- Closing the scan preview returns to the current property draft or synthetic reference apartment. Walkthrough is disabled while scan preview is active.
+- This is visualization of an already-created mesh, not photogrammetry, image-to-3D reconstruction or scan-to-floor-plan alignment. Imported scan units remain unknown and the preview is session-only.
+
+ 
+### Wearable camera framing preview update — 24 December 2026
+- Extended the hand tracker start contract with an optional active-stream callback. The R&D activation panel displays the same stream in a compact preview while tracking is active; it does not request a second camera stream.
+- The preview is removed when entering standby or when tracking startup fails. The live stream remains local. The user must still test the real shirt-mounted camera and verify both hands remain visible.
+
+ 
+### Two-hand gesture integration update — 24 December 2026
+- Extended the optional MediaPipe tracker to return up to two hand landmark arrays; the UI setting selects one- or two-hand tracking at startup and is disabled while the tracker is active.
+- Added `createTwoHandScaleSession`: pinch with both hands, then move apart/together to scale the selected part. Scale is bounded to 0.25–4× relative to gesture start, shown as a preview and committed on release. The session waits for both hands to release before resuming single-hand commands.
+- Added pure gesture tests for start/change/end, scaling direction, clamp, one-hand rejection and release guard. Fixed the existing pinch-drag path to capture the selected entity's initial translation.
+- Real camera ordering, occlusion, threshold, false-positive rate and frame-time still require physical target-laptop validation.
+
+ 
+### Editable floor-plan room outlines update — 24 December 2026
+- Accepted AI room suggestions and manually traced rooms now show selectable room boundaries. Selecting a room reveals draggable vertex handles; pointer movement updates the room polygon in image coordinates and invalidates any previously built property draft.
+- AI proposals are appended to existing manual traces rather than replacing them. Local vision requests are aborted when the floor plan changes or the trace is reset.
+- Browser E2E now checks the room vertex handles and drags one before scale calibration/build. Polygon self-intersection and overlap validation, room delete/rename, and multi-room benchmark quality remain open.
+
+ 
+### Verification and review handoff — 24 December 2026
+- GitHub Actions run #1055 passed on head `dc9ca97a21869e1a7ed4c0712ad6ac8a2abc0162`: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite production build and browser E2E.
+- E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
+- All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
+- PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.

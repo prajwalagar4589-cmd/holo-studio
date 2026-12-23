@@ -455,3 +455,38 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 
 
 - **CI verification (23 December 2026):** GitHub Actions [run #523](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51153089894) completed successfully on the latest property-tracing code. All 104 Node tests passed; the TypeScript/Vite production build, scene-schema JSON validation and Python service tests also passed. Browser E2E and real floor-plan validation remain untested.
+
+
+### 2026-12-24 — Codex, complete software integration sprint (provisional for Claude review)
+
+- **Starting point:** Inspected the current `main`, Freecode's `freecode/live-gesture-tracking` and `freecode/integrated-workspace`, and the manufacturing-import branch. Built on `freecode/integrated-workspace` rather than replacing its 3D R&D, canonical-scene, MediaPipe and property work. The integrated branch already contains the local Ollama service and the manual floor-plan tracing workflow.
+- **Wearable activation:** Added a reusable debounced double-press detector, a visible standby/initializing/online/error panel, an on-screen double-click test and a USB-HID keyboard chord (Ctrl + Alt + Shift + H twice). The app must already be open; single presses are ignored. Camera capture remains opt-in and stops on standby.
+- **Camera selection and lifecycle:** Added camera-device selection for a shirt-mounted USB camera, removed the forced selfie-facing camera constraint, added GPU-to-CPU MediaPipe delegate fallback and cleanup after camera/model startup errors. Tracking supports one-hand commands and optional two-hand scaling; the target laptop and chest camera still need physical validation.
+- **Local AI:** Wired the existing loopback-only Ollama draft service into the integrated R&D screen. Users can enter a design prompt, choose `llama3.1:latest` or `gemma3:4b`, generate a concept and explicitly accept or discard the validated preview. No cloud model call was added. The current generator supports 1–30 frustum, cylinder, box and sphere primitives, with validated revision context and accept/discard; it is not general CAD or blueprint reconstruction.
+- **Voice/audio:** Added explicit microphone input selection and a local input-level test meter; the meter does not record, store, transcribe or transmit audio. Added a short speech-output test and optional spoken activation/standby feedback through the OS default output device. Browser/cloud speech recognition was deliberately not added; local speech-to-text remains a separate task requiring a selected local engine.
+- **3D asset import:** Wired local GLB/glTF/OBJ/STL import into the R&D viewport using the existing preflight and geometry-complexity limits. Added mesh/vertex/triangle/bounds readout and a draft BOM CSV export. Imported source units remain unknown; the asset can be saved in a portable .holo.zip package with SHA-256 verification.
+- **Scene files:** Added validated canonical scene JSON save/open with schema/version checks, a 10 MB limit and undoable open. Scene-only JSON excludes imported mesh files; use Save portable project to package the original mesh alongside the scene.
+- **New tests:** Added double-press activation tests and canonical scene save/load tests. These tests were added but have not yet been run in this session. CI is required before claiming a pass.
+- **Existing integrated capabilities retained:** Manufacturing R&D scene hierarchy/inspector, MediaPipe gestures, frame-time readout, local Ollama backend, property evidence preflight, manual floor-plan tracing, full-colour geometric preview and keyboard/mouse first-person walkthrough.
+- **Not complete:** Real two-hand interaction, gestures in the property workspace, local speech-to-text, automatic AI plan segmentation/OCR, photo/scan-to-realistic-property reconstruction, general CAD geometry generation, imported-asset portable packaging, hardware fit/comfort testing and target-laptop performance validation.
+- **Branch:** `codex/complete-software-build-2026-12-24`. This is a review branch based on Freecode's integrated branch; it has not been merged to `main`.
+- **Next:** Open a draft PR to run GitHub Actions; fix any build/test failures; ask Claude/Freecode to review the integration and reconcile their latest work. Do not mark the software build finished until automated CI, browser E2E, target-laptop webcam tests and the remaining AI scope gates are satisfied.
+ 
+- **Portable project packaging follow-up:** Added a bounded `.holo.zip` format containing the validated canonical scene, optional original imported mesh and SHA-256 manifest. Open validates the archive, exact entry set, scene schema, source size and asset hash before replacing the active scene. Added unit and browser round-trip coverage; verification is pending the current GitHub Actions run.
+
+- **Conversational refinement:** Extended the loopback Ollama draft endpoint to accept a schema-validated existing assembly as context. The R&D UI now has a "Refine current assembly" mode; it sends current supported parametric parts and the new instruction to the local model, then presents a complete revised scene for explicit accept/discard. Conversion now retains material and scale metadata. This remains limited primitive concept modeling (frustum, cylinder, box and sphere).
+
+- **Real-estate local vision experiment:** Added an explicit "Suggest rooms with local AI · Gemma 3" action in the floor-plan editor. The selected PNG/JPEG/WebP is sent to the loopback Ollama vision service only after the user clicks. Normalized room polygons are shown as amber overlays and must be reviewed and added by the user; scale calibration and door/window tracing remain manual. This is an experimental room-outline proposal, not full photo/scan reconstruction.
+
+- **Property 3D scan preview:** Added local GLB/glTF/OBJ/STL loading in the real-estate studio with an orbitable inspection view. Closing the scan returns to the floor-plan-derived property draft. This displays an existing scan/model; it does not generate a scan from photos or reconstruct missing geometry.
+
+- **Wearable camera framing:** The active tracker now exposes its existing local stream to a small live preview in the activation panel. This lets the user verify shirt-camera framing and hand visibility without opening a second camera stream. It appears only while tracking is active and disappears in standby.
+
+- **Two-hand scaling:** The MediaPipe tracker can request two hands. After selecting a part, pinching with both hands and moving them apart/together previews a proportional scale change; releasing both hands commits an undoable revision. A setting allows disabling the second-hand pass for lower-power devices. Also corrected the one-hand pinch-drag origin so movement starts from the selected part's actual translation.
+
+- **Editable property outlines:** Accepted room polygons now expose draggable vertex handles. Users can correct local AI-suggested boundaries before scale calibration and 3D draft generation; manual traces are preserved when AI suggestions are added.
+
+### Latest verification — 24 December 2026
+- GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
+- The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
+- See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.

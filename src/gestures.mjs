@@ -148,3 +148,85 @@ export function createGestureSession({
     return null;
   };
 }
+
+
+/**
+ * Two-hand scale gesture: pinch with both hands, then move the hands apart/together.
+ * The factor is relative to the distance at the moment both pinches become active.
+ */
+export function createTwoHandScaleSession({
+  pinchRatioThreshold = 0.25,
+  minHandDistance = 0.06,
+  minScaleFactor = 0.25,
+  maxScaleFactor = 4
+} = {}) {
+  let active = false;
+  let waitingForRelease = false;
+  let startDistance = 0;
+  let lastFactor = 1;
+
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const isPinching = (hand) => {
+    if (!Array.isArray(hand) || hand.length < 10) return false;
+    const points = [hand[0], hand[4], hand[8], hand[9]];
+    if (!points.every(point => point && Number.isFinite(point.x) && Number.isFinite(point.y))) return false;
+    const size = distance(hand[0], hand[9]);
+    return size > 0 && Number.isFinite(size) && distance(hand[4], hand[8]) / size <= pinchRatioThreshold;
+  };
+  const palmCenter = (hand) => ({
+    x: (hand[0].x + hand[9].x) / 2,
+    y: (hand[0].y + hand[9].y) / 2
+  });
+
+  const session = (hands) => {
+    const left = hands?.[0];
+    const right = hands?.[1];
+    const leftPinching = isPinching(left);
+    const rightPinching = isPinching(right);
+    const bothPinching = leftPinching && rightPinching;
+    const anyPinching = leftPinching || rightPinching;
+
+    if (waitingForRelease) {
+      if (!anyPinching) {
+        waitingForRelease = false;
+        return { type: 'scale-ready' };
+      }
+      return { type: 'scale-wait-release' };
+    }
+
+    if (!active && bothPinching) {
+      const currentDistance = distance(palmCenter(left), palmCenter(right));
+      if (!Number.isFinite(currentDistance) || currentDistance < minHandDistance) return null;
+      active = true;
+      startDistance = currentDistance;
+      lastFactor = 1;
+      return { type: 'scale-start', factor: 1, distance: currentDistance };
+    }
+
+    if (active && bothPinching) {
+      const currentDistance = distance(palmCenter(left), palmCenter(right));
+      if (!Number.isFinite(currentDistance) || !(startDistance > 0)) return null;
+      const factor = Math.max(minScaleFactor, Math.min(maxScaleFactor, currentDistance / startDistance));
+      lastFactor = factor;
+      return { type: 'scale-change', factor, distance: currentDistance };
+    }
+
+    if (active) {
+      active = false;
+      waitingForRelease = anyPinching;
+      const factor = lastFactor;
+      startDistance = 0;
+      lastFactor = 1;
+      return { type: 'scale-end', factor };
+    }
+    return null;
+  };
+
+  session.reset = () => {
+    active = false;
+    waitingForRelease = false;
+    startDistance = 0;
+    lastFactor = 1;
+  };
+  return session;
+}

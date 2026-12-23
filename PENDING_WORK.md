@@ -503,3 +503,128 @@ GitHub Actions Verify run #202 passed for the current documented review-branch h
 - [x] Pass TypeScript/Vite production build, scene-schema JSON validation and Python service tests in CI run #523.
 - [ ] Add browser E2E for file preflight, calibration, room tracing, opening placement and first-person navigation.
 - [ ] Validate against rights-cleared real floor plans and measured property dimensions.
+
+
+## 24 December 2026 — Software integration sprint backlog
+
+Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks for Claude's review; founder retains scope and release authority.
+
+### P0 — Verify this integration before extending it
+
+- [ ] Run `npm ci`, `npm test`, `npm run build`, `python -m unittest discover -s service` in GitHub Actions; record exact run URL and fix failures.
+- [ ] Run browser E2E against the integrated workspace; add tests for AI prompt preview/accept/reject, scene save/open, imported asset replacement/disposal, BOM CSV and activation input.
+- [ ] Review PR diff for accidental feature regressions and check dependency/licence/security status.
+- [ ] Confirm repository visibility remains private before any customer-data workflow; no visibility change is authorized.
+
+### P1 — Wearable activation and gesture reliability
+
+- [ ] Build a low-cost USB-HID button proof using the documented Ctrl + Alt + Shift + H double-press event; verify single press, bounce, held button and repeat behavior.
+- [ ] Add a compact activation animation and optional sound cue; keep it skippable and avoid blocking the workspace.
+- [ ] Add a camera preview/calibration view for the shirt-mounted camera. Show both hands' visibility region and warn when the view is clipped or occluded.
+- [ ] Test camera selection, permission denial, device disconnect, GPU fallback, CPU frame rate and shutdown cleanup on the founder's laptop.
+- [ ] Evaluate two-hand landmark handling only after one-hand stability and laptop performance are measured.
+- [ ] Add property-workspace gestures after defining and testing a separate safe gesture mapping; do not silently reuse R&D commands.
+
+### P1 — Manufacturing R&D software completion
+
+- [ ] Add browser E2E for local Ollama generation, malformed responses, timeout/unavailable service, accept, discard and undo.
+- [ ] Expand the local parametric generator beyond frustums to allowlisted boxes, plates, shafts, holes and patterns with schema tests.
+- [ ] Add dimensions/units and explicit constraints to the canonical scene; keep AI estimates marked as inferred and require user approval.
+- [ ] Integrate imported asset component tree, per-node visibility/transform overrides and BOM into the canonical R&D panel.
+- [ ] Add portable project packaging for imported assets and node overrides; verify hash and atomic open behavior.
+- [ ] Add export handoff to specialist CAD/CAE formats only after unit/orientation/mesh validation; never claim engineering certification.
+
+### P1 — Voice and audio
+
+- [ ] Test laptop microphone and earpiece microphone with the local input-level meter; test default output routing to speakers and earpiece.
+- [ ] Select a local speech-to-text engine and hardware baseline before implementing voice command transcription. Do not use browser/cloud speech recognition without explicit privacy review and founder approval.
+- [ ] Add push-to-talk local transcription and explicit transcript preview before any command or AI prompt is submitted.
+- [ ] Add voice-command allowlist, cancel/stop phrase, confidence thresholds and visible microphone status; no always-on recording.
+
+### P2 — Real-estate software completion
+
+- [ ] Add browser E2E for image preflight, scale calibration, room tracing, openings, scene build and first-person navigation.
+- [ ] Add automatic plan segmentation/OCR only behind a replaceable local vision adapter and user-reviewed geometry proposal.
+- [ ] Establish a rights-cleared benchmark of floor plans with known dimensions and report room/wall/opening error.
+- [ ] Add photo/scan reconstruction only after selecting supported input types and a local processing pipeline; label unseen surfaces and AI-suggested finishes.
+- [ ] Improve first-person collision, doorway traversal, floor detection and room navigation; test all routes in reference apartment fixtures.
+- [ ] Add full-colour material/lighting quality controls without implying a photorealistic result from plan-only inputs.
+
+### P2 — Release and target-device validation
+
+- [ ] Measure camera-to-command latency, gesture false-positive rate, FPS/P95 frame time, memory and model-load time on the founder's actual laptop.
+- [ ] Test low light, hand occlusion, camera shake, seated/standing posture and long-duration comfort.
+- [ ] Complete threat model, secret scan, dependency audit, licences and customer-data privacy review before external pilots.
+- [ ] Prepare one reproducible Windows PowerShell setup and run guide with local Ollama prerequisites and troubleshooting.
+- [ ] Obtain Claude/Freecode review and Prajwal approval before merging to `main`.
+
+### Suggested seven-day sequence
+
+- **Day 1:** CI/build repair and browser regression tests.
+- **Day 2:** Activation animation, keyboard/USB-HID event tests and camera calibration UI.
+- **Day 3:** Local AI preview/accept/reject E2E and parametric primitive schema expansion.
+- **Day 4:** Imported-asset component tree, BOM and portable project packaging integration.
+- **Day 5:** Local microphone test on two input devices; select a privacy-reviewed local STT path.
+- **Day 6:** Property tracing/navigation E2E and geometry benchmark harness.
+- **Day 7:** Performance/security review, setup guide, Claude/Freecode review and founder demo checklist.
+
+### Portable project persistence update — 24 December 2026
+- [x] Add canonical scene-only JSON save/open with schema validation and 10 MB bound.
+- [x] Add portable `.holo.zip` packaging for a canonical scene plus optional original mesh asset.
+- [x] Validate archive entry set, size bounds, scene schema and asset SHA-256 before active-state mutation.
+- [x] Add unit and browser E2E round-trip coverage.
+- [ ] Verify new portable-package tests and browser E2E in GitHub Actions; record the exact run and fix failures.
+- [ ] Extend portable package to include future node-level edits, annotations, variants and project metadata only after those data are integrated into the canonical scene.
+
+### Local AI refinement update — 24 December 2026
+- [x] Add optional base-assembly context to the loopback Ollama draft endpoint.
+- [x] Validate existing parts before sending them to the local model; reject unsupported fields/geometry.
+- [x] Add an R&D "Refine current assembly" workflow with preview, accept and discard.
+- [x] Preserve AI material and scale metadata when converting into canonical scene entities.
+- [ ] Validate refinement quality with several real prompts on the founder's installed llama3.1 and gemma3:4b models; inspect IDs, unchanged-part stability and dimensions.
+- [x] Expand the primitive schema to frustum, cylinder, box and sphere with shape-aware rendering and mass estimates.
+- [ ] Add allowlisted mechanical features such as holes, slots, shafts, plates and patterns; do not claim arbitrary CAD generation.
+
+### Local vision / property plan update — 24 December 2026
+- [x] Add a loopback-only vision endpoint for PNG/JPEG/WebP floor plans using the installed Gemma 3 vision model.
+- [x] Validate image type/signature/size and normalized room polygon schema before display.
+- [x] Add explicit user-triggered room suggestions, amber review overlays, and add/discard controls.
+- [x] Add mocked service and browser contract tests; no real image/model quality is claimed.
+- [ ] Validate the model against a rights-cleared floor-plan benchmark with known room boundaries and report polygon IoU / room recall.
+- [ ] Add user editing of AI room polygons, automatic opening suggestions, and confidence/uncertainty localization.
+- [ ] Use reviewed room geometry plus calibrated scale to create the 3D property, then test wall alignment and navigation.
+- [ ] Photo/scan-to-photorealistic reconstruction remains unimplemented; define a separate local vision/3D reconstruction pipeline before claiming this feature.
+
+### Property scan visualization update — 24 December 2026
+- [x] Add local GLB/glTF/OBJ/STL scan preview in the real-estate workspace with orbit and zoom.
+- [x] Return to the floor-plan-derived property scene when the imported scan preview is closed.
+- [ ] Add alignment/scale calibration between a supplied scan and the traced floor-plan coordinate system.
+- [ ] Add multi-file photo ingestion and select a local photogrammetry/NeRF/3D reconstruction pipeline before claiming photo-to-3D.
+- [ ] Validate imported scan units, orientation and scale; current loader centres/fits the display but does not infer physical units.
+
+### Wearable camera framing update — 24 December 2026
+- [x] Expose the active MediaPipe stream to a small live local preview; do not open a duplicate camera stream.
+- [x] Show the preview only while gesture tracking is active and remove it on standby.
+- [ ] Physically test camera placement, angle, hand coverage and occlusion while standing at the display.
+- [ ] Add a calibration guide overlay and optional interaction-zone bounds after real camera framing has been measured.
+
+### Gesture interaction update — 24 December 2026
+- [x] Request two-hand landmarks when two-hand scaling is enabled.
+- [x] Add two-hand pinch distance scaling with a bounded factor and undoable preview/commit.
+- [x] Suppress single-hand commands until both hands release after a scale gesture.
+- [x] Correct pinch-drag start translation so the selected part moves from its actual scene position.
+- [ ] Add unit/browser tests for scene command integration and scale undo; current tests cover the pure gesture session only.
+- [ ] Test both hands in the chest-camera frame, handedness/order changes, occlusion and low-FPS conditions on the founder's laptop.
+- [ ] Tune pinch threshold and scale sensitivity from real camera footage; keep one-hand mode available for low-power hardware.
+
+### Property outline editing update — 24 December 2026
+- [x] Allow selection of a traced/AI-suggested room and direct dragging of its polygon vertices.
+- [x] Preserve existing manual rooms when adding AI proposals; clear stale AI requests on reset/image change.
+- [ ] Add room deletion/rename and polygon validation feedback during editing.
+- [ ] Add E2E coverage for multi-room edits, overlapping boundaries and invalid/self-intersecting polygons.
+
+### Verification snapshot — 24 December 2026
+- [x] CI run #1055: 196 Node tests, 16 Python tests, TypeScript/Vite build and browser E2E all passed.
+- [ ] Run real local Ollama/Gemma inference on the founder's Windows laptop and record latency, memory use and output quality.
+- [ ] Perform physical camera framing, gesture accuracy, double-click button and earpiece tests.
+- [ ] Complete remaining product gaps listed above; CI success does not mean production readiness.

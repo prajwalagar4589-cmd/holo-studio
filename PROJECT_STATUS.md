@@ -315,3 +315,57 @@ GitHub Actions Verify run #202 passed for commit 6e700acbd3344e8534677462e438eba
 
 - GitHub Actions [run #523](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51153089894) passed on the latest property-tracing code: 104/104 Node tests, TypeScript/Vite production build, scene-schema JSON validation and Python service tests.
 - Status: AUTOMATED CI VERIFIED. Browser tracing interactions, real plan accuracy and first-person walkthrough on a real property remain untested.
+
+
+## 24 December 2026 — Integrated software build update (Codex, provisional)
+
+### Implemented on `codex/complete-software-build-2026-12-24`
+
+- Started from Freecode's integrated workspace, retaining its canonical scene, manufacturing R&D inspector, MediaPipe gesture pipeline, local Ollama backend and manual property-plan tracing workflow.
+- Added wearable double-press activation input, visible system state and USB-HID keyboard chord support. Physical module remains a wired USB button design; actual hardware is not connected.
+- Added camera selection for external/chest-mounted USB cameras and improved tracker startup cleanup plus GPU/CPU delegate fallback.
+- Connected local Ollama prompt drafting to the R&D UI with model selection and accept/discard preview.
+- Added local microphone level test and default-output speech feedback. The microphone meter is not a speech recognizer and does not record/transmit audio.
+- Added local GLB/glTF/OBJ/STL import, geometry summary and draft BOM CSV export.
+- Added validated canonical scene JSON export/import.
+
+### Verification status
+
+- New activation and scene-project-I/O tests have been added.
+- **Not yet verified in this session:** Node test suite, TypeScript/Vite build, Python service tests, browser E2E, webcam tracking, actual Ollama inference, mic/earpiece routing and target-laptop performance.
+- Historical Freecode handoff reported 175/175 Node tests, build and 7/7 Python tests on the integrated branch. That is prior evidence for the base branch, not a test result for this new branch.
+- Current branch is a review candidate only. Do not merge or claim completion until CI and review are green.
+
+### Known software gaps
+
+- Gesture tracking currently processes one hand and is mapped only to Manufacturing R&D; property walkthrough remains keyboard/mouse controlled.
+- Local AI drafting currently emits limited frustum-style parametric parts; it is not a general CAD modeler.
+- Floor-plan reconstruction is manual tracing/calibration, not automatic AI interpretation. Photo/scan reconstruction and photorealistic inference remain unimplemented.
+- Voice output is available through OS speech synthesis; local speech-to-text has not been selected or implemented.
+- Imported meshes are session-only during editing, but can be included in a portable .holo.zip package with the canonical scene and SHA-256 verification. Scene-only JSON remains available.
+- No physical camera/button/microphone tests have been performed.
+
+### Next gate
+
+Open a draft PR to `main` for GitHub Actions, resolve failures, then request Claude/Freecode review. Prajwal must perform camera framing and wearable comfort tests when hardware is available.
+
+- Portable project packaging is now implemented on the working branch: scene-only JSON remains available, and `.holo.zip` can include the original GLB/glTF/OBJ/STL asset with SHA-256 verification and atomic restore. Automated unit/browser verification is pending.
+
+- Local Ollama drafting now supports a refinement pass: the current supported parametric assembly is validated and sent as context, and the model returns a complete revised proposal for user acceptance or discard. Material and scale metadata are retained through canonical-scene conversion.
+
+- The local AI generator now supports frustum, cylinder, box and sphere primitives plus schema-validated revision context. It remains concept geometry, not CAD-grade output.
+
+- Added opt-in local Gemma 3 floor-plan room-outline suggestions. Image bytes are size/type checked and sent only to loopback Ollama; returned normalized polygons are validated, overlaid and require user acceptance. Metric calibration and openings remain manual; no photorealistic photo/scan reconstruction is implemented.
+
+- Real-estate studio now has a separate local 3D scan/model preview with orbit/zoom controls. It can display supplied GLB/glTF/OBJ/STL geometry; it is not photogrammetry or photo-to-3D reconstruction.
+
+- Added a live local camera preview while gesture tracking is active, so the chest-mounted camera framing can be checked. Preview disappears when the system returns to standby; actual hand coverage still needs physical testing.
+
+- Gesture support now includes optional two-hand pinch scaling of a selected part, with preview, release-to-commit and a release-both-hands guard before one-hand commands resume. One-hand point/select, pinch-drag and open-hand explode remain. Physical gesture accuracy/performance still needs target-camera testing.
+
+- AI-suggested and manually traced room polygons now support direct vertex dragging in the floor-plan editor, so users can correct boundaries before generating the property geometry.
+
+### Latest CI verification — 24 December 2026
+- Run #1055 passed: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite build and browser E2E.
+- CI uses mocked Ollama and local vision responses; real model inference and physical hardware remain unverified.
+- Draft review PRs: #15 (Freecode integration target) and #16 (main candidate). Neither is merged.

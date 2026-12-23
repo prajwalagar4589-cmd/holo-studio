@@ -34,13 +34,15 @@ export function convertLegacyPartsToScene(parts, sceneId = 'legacy-pen-scene') {
       transform: {
         translation: [...part.position],
         rotation: [0, 0, 0, 1],
-        scale: [1, 1, 1]
+        scale: [...(part.scale ?? [1, 1, 1])]
       },
       materialRefs: [materialId],
       attributes: {
-        primitive: 'cylinder',
+        primitive: part.shape ?? 'frustum',
+        shape: part.shape ?? 'frustum',
         legacySize: [...part.size],
-        sourcePartId: part.id
+        sourcePartId: part.id,
+        material: part.material ?? 'ABS'
       },
       attributeEvidence: {
         legacySize: {

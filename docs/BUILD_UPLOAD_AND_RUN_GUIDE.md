@@ -1,116 +1,143 @@
-# Holo Studio — Repository, Upload, Build and Run Guide
+# Holo Studio — Repository, Build, Upload and Run Guide
 
-**Last updated:** 22 December 2026  
+**Last updated:** 24 December 2026  
 **Audience:** Founder and future contributors  
-**Status:** Current-development instructions plus a release checklist. This is not a claim that Holo Studio is production-ready.
+**Status:** Current integrated prototype instructions. This is not a claim that Holo Studio is production-ready.
 
-This document explains how the repository is organized, how changes reach GitHub, how to run the current prototype on Windows, and what must happen before a finished product can be packaged or deployed.
+This guide describes the current React application, local Ollama services, wearable activation/gesture prototype, property workflow, GitHub review branches and release limitations.
 
-## 1. Understand the repository
+## 1. Repository source of truth
 
-The repository is the source of truth. Do not treat a downloaded ZIP, a local folder, a branch, or an AI assistant's separate copy as the canonical project.
+The private GitHub repository is the source of truth. Do not treat a downloaded ZIP, a local folder or an agent's separate copy as canonical.
 
-| Path | Purpose | Current status |
-|---|---|---|
-| `src/` | React/TypeScript application and browser-side scene logic | Active scaffold; pen assembly prototype |
-| `src/main.tsx` | Current React entry point and main workspace UI | Implemented prototype |
-| `src/scene.mjs` | Small scene data, validation, edits and exploded-view transforms | Prototype; not the future complete scene engine |
-| `service/` | Local Python scene-draft service used by the React app | Deterministic pen template only; no external AI |
-| `claude-build/` | Imported standalone Claude dashboard and its Python server | Preserved reference implementation; not yet integrated into the React app |
-| `tests/` | JavaScript/Node tests | Current automated test suite |
-| `service/test_scene_service.py` | Python service unit tests | Current automated Python tests |
-| `docs/` | Architecture, product, research, audit, safety and operating documents | Project knowledge base |
-| `docs/CLAUDE_BUILD_README_ARCHIVE.md` | Original Claude project notes preserved as an archive | Historical reference; do not use as the current run guide |
-| `plans/`, `pairs/`, model files | Imported floor-plan/training material described in the import manifest | Not all source archive assets are committed; check the manifest |
-| `.github/workflows/ci.yml` | Automated GitHub Actions checks | Runs tests and production build on pushes/PRs |
-| `package.json` / `package-lock.json` | JavaScript dependencies and commands | Use the lockfile with `npm ci` |
-| `.gitignore` | Excludes local dependencies, build output and environment files | Keep secrets and generated data out of Git |
+Current development branch:
 
-### Important distinction between the two Python servers
+`codex/complete-software-build-2026-12-24`
 
-There are two different Python services in the repository:
+Open draft pull requests:
+- [PR #15 — Codex integration onto Freecode's integrated workspace](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15), base `freecode/integrated-workspace`.
+- [PR #16 — Full candidate against main](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16), base `main`.
 
-1. `service/scene_service.py` is the simple local service used by the current React app. It returns an illustrative pen template and does not call an AI model.
-2. `claude-build/server.py` belongs to the imported standalone dashboard. It has separate endpoints and optional NVIDIA API integration. It is not the backend currently wired to the React app.
+Both PRs are deliberately draft and unmerged. PR #14, the earlier standalone activation-only draft, was closed as superseded. Do not merge either active PR without Claude/Freecode review and founder approval.
 
-Do not start both on port 8000 at the same time. Do not assume that starting the simple local service enables blueprint generation, scan reconstruction or AI features.
+### Important paths
 
-## 2. Software required on a Windows development PC
+| Path | Purpose |
+|---|---|
+| `src/main.tsx` | Main React workspace and R&D/property integration |
+| `src/handTracking.ts` | MediaPipe hand tracking, camera selection and stream lifecycle |
+| `src/gestures.mjs` | One-hand and two-hand gesture sessions |
+| `src/domain/scene/` | Canonical scene schema, validation, conversion, commands and portable project support |
+| `src/assetLoader.ts`, `src/meshAnalysis.mjs` | Local GLB/glTF/OBJ/STL import and analysis |
+| `src/property/` and `src/domain/property/` | Floor-plan tracing, scale calibration, property geometry, scan preview and first-person navigation |
+| `service/scene_service.py` | Loopback-only local Ollama text/vision adapter |
+| `tests/` | Node unit tests and browser E2E |
+| `service/test_scene_service.py` | Python service tests |
+| `docs/hardware/prototype-1-wearable-interaction.md` | Low-cost first-build camera and activation module specification |
+| `docs/LOCAL_AI_DRAFTING.md` | Local Ollama drafting and refinement setup |
+| `PROJECT_STATUS.md`, `PENDING_WORK.md` | Current status and remaining work |
+| `docs/AI_AGENT_HANDOFF.md` | Append-only collaboration and handoff log |
+| `claude-build/` | Preserved standalone Claude reference implementation; not the current React app entry point |
+| `.github/workflows/ci.yml` | GitHub Actions verification |
+
+### The current Python service
+
+`service/scene_service.py` is the backend used by the React app. It binds to `127.0.0.1:8000` and calls Ollama on the same computer:
+- `POST /draft`: local text-to-parametric concept drafting and revision.
+- `POST /property/draft`: opt-in local Gemma 3 vision proposal of normalized room polygons from a floor-plan image.
+- `GET /health`: local health check.
+
+The separate `claude-build/server.py` belongs to the archived standalone dashboard. It is not the current React backend. Do not start both services on port 8000.
+
+## 2. Windows prerequisites
 
 Install:
 - Git for Windows.
-- Node.js 20 or newer (npm is included).
+- Node.js 20 or newer (npm included).
 - Python 3.12 or newer.
-- A modern browser with WebGL support (Chrome or Edge recommended for initial testing).
-- A code editor such as VS Code (optional but recommended).
+- Ollama for local AI features.
+- Chrome or Edge with WebGL support.
+- A webcam/USB camera for gesture testing.
 
-Check installations in PowerShell:
+Check in PowerShell:
 
 ```powershell
 git --version
 node --version
 npm --version
 py -3 --version
+ollama --version
 ```
 
-The current React prototype does not require Docker, a paid AI account, an NVIDIA API key or a GPU just to start the local pen workspace. Camera/gesture, hosted AI and scan workflows have separate requirements and are not yet integrated into this runnable path.
+The core React app can run without Ollama, but local AI drafting and floor-plan vision will not work unless Ollama is running with the required models. No Docker, paid API key or cloud AI account is required for the current local prototype.
 
-## 3. Get the project from GitHub
+## 3. Get the current development branch
 
-### After the pull requests are reviewed and merged
-
-The intended release flow is:
-1. Review and merge the import PR into `main`.
-2. Retarget/review the stacked real-estate specification PR after its base is available on `main`; merge only after its review.
-3. Keep `main` as the stable, founder-approved branch.
-4. Clone the repository on the development PC.
-
-PowerShell:
+Because the active work is not merged into `main`, clone the development branch explicitly:
 
 ```powershell
 cd $HOME\Documents
-git clone https://github.com/prajwalagar4589-cmd/holo-studio.git
+git clone --branch codex/complete-software-build-2026-12-24 https://github.com/prajwalagar4589-cmd/holo-studio.git
 cd holo-studio
-git switch main
 ```
 
-Because the repository is private, GitHub will require an authenticated account with repository access. Never paste a GitHub token into a source file or commit it.
+The repository is private; GitHub requires an authenticated account with access. Never paste a GitHub token into a source file or commit it.
 
-### To inspect the current work before it is merged
-
-The current documentation work is on `codex/real-estate-walkthrough-spec`. You can clone that branch explicitly:
+If the folder already exists:
 
 ```powershell
-cd $HOME\Documents
-git clone --branch codex/real-estate-walkthrough-spec https://github.com/prajwalagar4589-cmd/holo-studio.git
-cd holo-studio
+git fetch origin
+git switch codex/complete-software-build-2026-12-24
+git pull --ff-only
+git status
 ```
 
-This branch is a review branch, not a release. It includes the stacked import history. Do not merge it to `main` just to make the commands work.
+Do not force-push the shared branch or overwrite commits from Freecode/Cursor/Claude. Check the current branch and GitHub state before editing.
 
-## 4. Install dependencies
+## 4. Install JavaScript dependencies
 
-From the repository root (the folder containing `package.json`):
+From the repository root:
 
 ```powershell
 npm ci
 ```
 
-Use `npm ci` for a reproducible install from `package-lock.json`. If it reports a dependency or Node version problem, record the exact error before changing package versions or deleting the lockfile.
+Use `npm ci` so the dependency lockfile remains authoritative.
 
-No Python third-party packages are required for the current `service/scene_service.py` pen-template service; it uses Python's standard library.
+The Python service uses only the Python standard library. No `pip install` is required for the current scene/vision adapter.
 
-## 5. Run the current React prototype
+## 5. Prepare Ollama
 
-Use two PowerShell windows. Both commands must be run from the repository root.
+Start Ollama if it is not already running. In a separate PowerShell window:
 
-**Terminal 1 — start the local Python service:**
+```powershell
+ollama list
+```
+
+The UI currently uses:
+- `llama3.1:latest` — local text-based parametric concept drafting/refinement.
+- `gemma3:4b` — local text drafting and image-capable floor-plan room suggestions.
+
+If a model is missing, install it explicitly:
+
+```powershell
+ollama pull llama3.1:latest
+ollama pull gemma3:4b
+```
+
+Model downloads can be several gigabytes. They are not required just to open the React workspace, but they are required for the corresponding AI features. No AI request should be sent to a cloud provider by this service.
+
+## 6. Run the application
+
+Use two PowerShell windows. Run both commands from the repository root.
+
+**Terminal 1 — local Python/Ollama adapter:**
 
 ```powershell
 py -3 service/scene_service.py
 ```
 
-It listens on `127.0.0.1:8000`. Leave this window open. Check it in a browser at:
+Leave this terminal running. Check:
 
 ```text
 http://127.0.0.1:8000/health
@@ -119,28 +146,76 @@ http://127.0.0.1:8000/health
 Expected response:
 
 ```json
-{"status": "ok"}
+{"status":"ok"}
 ```
 
-**Terminal 2 — start the React/Vite development server:**
+**Terminal 2 — React/Vite application:**
 
 ```powershell
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally:
+Open the URL printed by Vite, normally:
 
 ```text
 http://127.0.0.1:5173/
 ```
 
-The current prototype should show the Holo Studio pen assembly. You can select parts, explode/assemble the view, move a selected part, undo, and request the deterministic local pen template.
+The Vite proxy forwards `/api/draft` and `/api/property/draft` to the local Python service. Keep both terminals running while using AI features.
 
-The Vite development proxy forwards the browser's `/api/draft` request to the local Python service. Keep both terminal processes running while using this prototype.
+Stop a service with `Ctrl+C` in its terminal.
 
-To stop either service, focus its terminal and press `Ctrl+C`.
+## 7. Current prototype workflows
 
-## 6. Run checks before uploading changes
+### Manufacturing R&D and wearable activation
+
+1. Launch the app manually. It starts in Standby.
+2. Use the on-screen activation test control (double-click) or press `Ctrl + Alt + Shift + H` twice.
+3. Select the camera input before starting tracking.
+4. Enable/disable two-hand scaling before activation. The setting is locked while tracking is active.
+5. Start gesture tracking and allow camera permission. A live preview uses the same camera stream as MediaPipe; it is removed when tracking stops.
+6. Point/dwell to select, pinch-drag to move, open hand to toggle explode. If two-hand scaling is enabled, select a part first, pinch with both hands and move apart/together; release both hands to commit.
+
+The physical shirt-mounted USB double-click module is not yet connected. A future USB-HID controller can emit the same keyboard chord. The app does not automatically launch from a powered-off laptop.
+
+### Local AI concept drafting and refinement
+
+In Manufacturing R&D:
+- Enter a design prompt and choose an installed local model.
+- The current generator supports frustum, cylinder, box and sphere primitives.
+- Enable **Refine current assembly** to send the current supported parametric parts as context for a revision.
+- Review the full proposal and explicitly Accept or Discard it.
+
+AI dimensions/materials are illustrative proposals, not verified CAD, engineering calculations or manufacturing approval.
+
+### Floor-plan room suggestions and property draft
+
+In the Real-estate Studio:
+1. Load a PNG/JPEG/WebP floor plan in the tracing editor.
+2. Choose **Suggest rooms with local AI · Gemma 3** only if you want local vision assistance. The selected image is sent to the loopback Ollama service on this computer; it is not sent to a cloud model.
+3. Review the amber polygons. Add suggestions to the room list or discard them.
+4. Select a room and drag its amber vertex handles to correct the outline.
+5. Calibrate using a dimension you know in the real world. AI does not infer metric scale.
+6. Trace doors/windows manually and build the 3D property draft.
+7. Use the first-person walkthrough to inspect the generated room geometry.
+
+The floor-plan workflow does not reconstruct unseen surfaces, infer materials or create a photorealistic environment from ordinary photographs.
+
+### Existing 3D scans/models
+
+The property evidence panel can preview existing GLB/glTF/OBJ/STL models locally with orbit/zoom controls. This displays an existing mesh; it does not create a scan from photographs or align it automatically to a floor plan.
+
+### Audio
+
+The first build can use the laptop microphone and speakers. The app includes a local microphone-level test and a speech-output test. Local speech-to-text and voice-command transcription are not implemented yet. An earpiece can be tested later as a selectable input/output device.
+
+### Saving projects
+
+- **Export scene** saves the canonical scene JSON only.
+- **Save portable project** creates a `.holo.zip` containing the canonical scene and, when present, the original imported mesh asset with SHA-256 verification.
+- Open portable projects only from trusted sources. The package parser validates entry names, sizes, schema and asset hash before replacing the current scene.
+
+## 8. Run tests and build
 
 From the repository root:
 
@@ -150,121 +225,83 @@ npm run build
 py -3 -m unittest discover -s service -p "test_*.py"
 ```
 
-What these checks mean:
-- `npm test`: runs the Node test files in `tests/`.
-- `npm run build`: runs TypeScript checking and creates the Vite production bundle in `dist/`.
-- Python unittest command: runs the current local scene-service tests.
+At the latest recorded CI verification (run #1055):
+- 196 Node tests passed.
+- 16 Python tests passed.
+- TypeScript check and Vite production build passed.
+- Browser E2E passed.
 
-A successful build does not prove that webcam tracking, AI generation, blueprint parsing, scan reconstruction, first-person property navigation or real-estate accuracy work. Those capabilities need their own tests and real-device evaluation.
+To run the browser E2E locally, install Playwright temporarily:
 
-## 7. How to upload your work to GitHub safely
+```powershell
+npm install --no-save --no-package-lock playwright@1.55.0
+npx playwright install chromium
+node tests/browser/import.e2e.mjs
+```
 
-For normal development, use Git rather than uploading individual files through the GitHub website.
+The E2E script starts Vite and uses mocked local AI/vision responses. It verifies UI contracts and end-to-end browser workflows; it does not prove real Ollama model accuracy or physical camera behavior.
+
+## 9. Upload changes to GitHub safely
+
+Use feature branches and pull requests:
 
 ```powershell
 git status
 git switch -c feature/short-description
-# Edit files and run the checks above.
+# Edit files, then run tests/build.
 git add .
-git status
+git diff --cached
 git commit -m "Describe the change"
 git push -u origin feature/short-description
 ```
 
-Then open a pull request on GitHub:
-- Base: the agreed integration branch (usually `main`, unless the work is deliberately stacked).
-- Compare: your feature branch.
-- Explain what changed, why, how to test it and what remains unverified.
-- Link relevant screenshots or test output without including private property images or secrets.
-- Wait for review and CI. Merge only with founder approval under the project rules.
-
 Before committing:
-- Confirm `.env`, API keys, access tokens, customer floor plans, scans and private data are not staged.
+- Confirm `.env`, API keys, access tokens, private floor plans, customer scans and personal data are not staged.
 - Review `git status` and the staged diff.
-- Do not commit `node_modules/`, `dist/`, temporary caches, raw customer data or unlicensed datasets.
-- Large datasets/model weights need a deliberate Git LFS or separate storage decision; follow `docs/IMPORT_MANIFEST.md`.
-- Never force-push shared branches or overwrite another agent's work.
+- Do not commit `node_modules/`, `dist/`, caches, raw customer data or unlicensed datasets.
+- Never force-push a shared branch or overwrite another agent's work.
+- Record what changed, what was tested and what remains unverified in `docs/AI_AGENT_HANDOFF.md` and the status/backlog files.
 
-## 8. What "upload and execute the finished project" will mean
+## 10. What is still not finished
 
-There are three separate steps. They must not be confused.
+The current software is a prototype foundation, not a finished customer product.
 
-### A. Upload source code
+- Physical chest/collar camera framing, wearable clip and USB double-click controller have not been tested.
+- Two-hand tracking thresholds, occlusion, latency and target-laptop performance need real-device evaluation.
+- Real Ollama/Gemma inference quality and latency have not been benchmarked on the founder's laptop.
+- Local speech-to-text/voice-command engine is not implemented.
+- Mechanical blueprint-to-CAD reconstruction, holes, threads, joints, constraint solving and engineering validation are not implemented.
+- Photo-to-3D/photogrammetry/NeRF reconstruction is not implemented; the property scan view only displays an existing mesh.
+- Property room polygons, wall dimensions, openings and materials still need validation against real plans and site measurements.
+- Production authentication, multi-user storage, secure deployment, retention/deletion controls, monitoring and backups are not implemented.
 
-Reviewed source changes are merged into the private GitHub repository. GitHub stores version history and acts as the collaboration source of truth. GitHub itself does not automatically make the application runnable for customers.
+Do not deploy the current prototype as a public customer service.
 
-### B. Build a release
+## 11. Release and deployment boundary
 
-Once the product has a stable frontend/backend contract and all required assets, run the test suite and:
+A production release requires more than the Vite `dist/` folder:
+- HTTPS hosting and a production backend.
+- Authentication, project storage and access controls.
+- Secure file storage, deletion and retention policies.
+- Background processing for long-running AI/image/geometry jobs.
+- Monitoring, rate limits, backups and recovery.
+- Licence review for models, datasets, CAD assets, fonts and dependencies.
+- Security review of every file parser and local/remote AI integration.
 
-```powershell
-npm ci
-npm test
-npm run build
-```
+The current Vite proxy and Python service are development tools, not production infrastructure. Do not expose the Python service publicly.
 
-The frontend bundle is written to `dist/`. It is a browser application, not a standalone Windows executable. Users access it through a browser unless a desktop wrapper is deliberately built later.
-
-### C. Deploy the complete application
-
-The final product will include more than the static `dist/` folder:
-- Frontend hosting over HTTPS.
-- A production backend for AI requests, file processing, authentication and saved projects.
-- Secure server-side API credentials (never embedded in browser JavaScript).
-- Private file/object storage for user uploads, with deletion and access controls.
-- Database/project metadata and version history.
-- Background workers/queues for long-running image, scan and geometry jobs.
-- Monitoring, rate limits, backups, cost controls and tenant isolation.
-
-The current Vite proxy is development-only. The current Python scene service is a local demo service, not a secure production backend. The imported Claude server is also a prototype and must undergo security, reliability and API review before any public exposure.
-
-Therefore, **do not deploy the current prototype as a public customer service**. A production hosting provider and deployment workflow should be selected only after the backend, privacy model, authentication, upload limits, data retention and operating costs are designed and tested.
-
-## 9. Final release checklist
-
-Before calling Holo Studio ready for external users, all applicable items must be checked:
-
-- [ ] Founder-approved architecture and requirements.
-- [ ] One integrated frontend; no duplicate competing dashboards.
-- [ ] Reproducible install and clean production build.
-- [ ] JavaScript and Python tests pass in CI.
-- [ ] Manufacturing assembly workflow tested with representative licensed models.
-- [ ] Scene schema versioned, validated and migration-tested.
-- [ ] AI outputs are proposals with preview, accept/reject, undo and provenance.
-- [ ] No API key or private data in client bundles or Git history.
-- [ ] Upload validation, file-size limits and safe parsing tested.
-- [ ] Camera permission, visible camera state, stop control and no-recording default verified.
-- [ ] Real-estate output is full-colour, evidence-labelled and dimensionally benchmarked.
-- [ ] First-person navigation has continuous movement, collision, floor support and room reachability tests.
-- [ ] Target-laptop performance and ergonomics measured.
-- [ ] Export formats tested in the receiving applications.
-- [ ] Privacy notice, retention/deletion process, authentication and access control implemented.
-- [ ] Dataset, model, font, CAD and third-party asset licences reviewed.
-- [ ] Backups, monitoring, rate limits and recovery procedure tested.
-- [ ] Pilot users have tested the workflow and limitations are disclosed.
-
-## 10. Troubleshooting
-
-| Problem | First check |
-|---|---|
-| `npm` is not recognized | Reinstall Node.js LTS, reopen PowerShell and check `node --version` / `npm --version`. |
-| `py` is not recognized | Install Python 3.12+ and enable the launcher/PATH, or use `python --version`. |
-| Port 8000 is already in use | Stop the other server. Check whether another Holo Studio Python process is running. |
-| UI opens but draft request fails | Confirm Terminal 1 is running and `http://127.0.0.1:8000/health` returns status ok. |
-| Blank/slow 3D viewport | Update the browser/GPU driver; check WebGL support and browser console errors. |
-| `npm run build` fails | Read the first TypeScript/build error; do not suppress type checking to force a release. |
-| Git asks for credentials | Authenticate with GitHub using its supported credential flow; never put a token in the repository. |
-
-## 11. Source-of-truth documents
+## 12. Source-of-truth documents
 
 - [Project aim and objectives](../AIM_AND_OBJECTIVES.md)
 - [Rules and regulations](../RULES_AND_REGULATIONS.md)
 - [Pending work and roadmap](../PENDING_WORK.md)
 - [Current project status](../PROJECT_STATUS.md)
-- [Import manifest](IMPORT_MANIFEST.md)
 - [Development quickstart](development.md)
+- [Local AI drafting and refinement](LOCAL_AI_DRAFTING.md)
+- [Prototype 1 hardware specification](hardware/prototype-1-wearable-interaction.md)
+- [Import manifest](IMPORT_MANIFEST.md)
 - [Real-estate walkthrough specification](REAL_ESTATE_WALKTHROUGH_SPEC.md)
 - [First-person navigation specification](FIRST_PERSON_NAVIGATION_SPEC.md)
 - [Property reconstruction pipeline](PROPERTY_RECONSTRUCTION_PIPELINE.md)
 
-Update this guide whenever commands, directory layout, service wiring or release architecture changes. Do not leave obsolete run instructions in the root README.
+Update this guide whenever commands, service wiring, branch strategy or release architecture changes. Do not leave obsolete run instructions in the root README.
