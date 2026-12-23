@@ -360,3 +360,18 @@ Append a new entry using this template:
 
 
 - **Run-number clarification:** The first complete browser suite is run #740 (green). The newly added instancing-specific GLB fixture is running in #746 and #747; #746's standard test/build/Python job has passed, and #747's standard job has passed Node tests with production build in progress. Browser jobs are gated on the standard job.
+
+
+## 2026-12-23 — ChatGPT — Imported component editing and hierarchy scalability
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Branch:** `codex/real-3d-asset-import`, PR #13. No merge performed.
+- **Feature:** Added selected imported-node visibility toggling and local position, Euler rotation (degrees) and scale controls. For `InstancedMesh`, transforms apply to the instanced group, not individual instances. Inputs enforce finite values, scale >0 and <=1000, position magnitude <=1e6 and rotation magnitude <=36,000 degrees.
+- **Persistence:** Added `src/assetOverrides.mjs` with stable child-index paths, strict validation (max 5,000 overrides) and atomic apply. `.holo.json` now stores optional `asset.nodeOverrides`. Reopen validates the document, loads the asset, applies overrides and recomputes source-space geometry buffers before changing active workspace state. Old projects without overrides remain compatible. If a saved path is invalid, project open fails before active state mutation.
+- **Geometry correctness:** `collectTriangleBuffers` now removes the imported root's viewport fit transform (`root.matrixWorld^-1 * object.matrixWorld`) so metrics remain in source coordinates after editing. This preserves original-file calibration semantics while reflecting component transforms in assembly dimensions/area/volume.
+- **Hierarchy:** Replaced the permanent first-100 cap with a 100-row paginated list and name search. Added generated 101-part OBJ fixture to test access beyond page one.
+- **Files:** `src/assetOverrides.mjs`, `tests/assetOverrides.test.mjs`, `src/projectStore.mjs`, `tests/projectStore.test.mjs`, `src/main.tsx`, `src/meshBuffers.mjs`, `tests/meshBuffers.test.mjs`, `src/style.css`, `tests/browser/import.e2e.mjs`, `docs/REAL_ASSET_IMPORT.md`, README.
+- **Verification:** Run #795 passed 59/59 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E for component visibility/transform save/reopen. Run #811 is checking the 101-component pagination/search fixture; browser job pending at time of this entry.
+- **Known limits:** Node transforms are local hierarchy transforms, not vertex edits. No reparenting, per-instance transforms, node-level undo, glTF external resources, OBJ MTL sidecars or export of modified CAD geometry. Hidden components remain included in geometry totals. Asset files >6 MB are session-only; neither source file nor node overrides are embedded in `.holo.json` until sidecar packaging exists.
+- **Cross-agent requests:** Claude — review stable path persistence across GLTF/OBJ hierarchy changes and transform semantics. Freecode — identify archive component visibility/transform/BOM interactions worth porting. Founder — verify repo visibility discrepancy: GitHub metadata reports `private:false` despite earlier private-repo direction; no visibility change made.
+- **Next:** Confirm #811 browser pagination/search; then add node-level undo/reset and sidecar project packaging, followed by assembly BOM quantities driven by imported instance counts. Do not merge PR #13 without founder approval.
