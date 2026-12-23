@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'r
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { BufferGeometry, Line as ThreeLine, LineBasicMaterial, Vector3 } from 'three';
+import { BoxHelper, BufferGeometry, Line as ThreeLine, LineBasicMaterial, Vector3, type Object3D } from 'three';
 import { pen, explodedPosition, applyEdit, validateParts } from './scene.mjs';
 import { MATERIALS, sceneExtent, partMetrics, distanceMm } from './manufacturing.mjs';
 import { checkPrototypeConstraints } from './prototypeChecks.mjs';
@@ -22,6 +22,13 @@ function MeasureLine({ a, b }: { a: V3; b: V3 }) {
   useEffect(() => () => { line.geometry.dispose(); if (Array.isArray(line.material)) line.material.forEach(m => m.dispose()); else line.material.dispose(); }, [line]);
   return <primitive object={line} />;
 }
+function SelectionBounds({ object }: { object: Object3D }) {
+  const helper = useMemo(() => new BoxHelper(object, '#ffce61'), [object]);
+  useEffect(() => () => { helper.geometry.dispose(); (helper.material as LineBasicMaterial).dispose(); }, [helper]);
+  useFrame(() => helper.update());
+  return <primitive object={helper} />;
+}
+
 function fileFromDataUrl(name: string, dataUrl: string): File {
   const comma = dataUrl.indexOf(',');
   if (comma < 0) throw new Error('Saved asset data is malformed');
@@ -194,7 +201,7 @@ function App() {
     <div className="workspace"><section className="work-area">
       <section className="viewport" aria-label="Interactive 3D assembly"><Canvas camera={{position:[3,2,6],fov:42}} onPointerMissed={()=>{if(!measureMode)setSelected('');}}>
         <CameraRig/><ambientLight intensity={1.5}/><directionalLight position={[4,5,5]} intensity={2}/><gridHelper args={[12,12,'#234c66','#183346']} position={[0,-3,0]}/>
-        {importedAsset&&<primitive object={importedAsset.root} onPointerDown={(e:any)=>{e.stopPropagation();setSelectedImportedNode(e.object.uuid);setStatus(`Selected ${e.object.name || e.object.type} in ${importedAsset.name}.`);}}/>}{!importedAsset && parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
+        {importedAsset&&<primitive object={importedAsset.root} onPointerDown={(e:any)=>{e.stopPropagation();setSelectedImportedNode(e.object.uuid);setStatus(`Selected ${e.object.name || e.object.type} in ${importedAsset.name}.`);}}/>}{selectedImportedObject&&<SelectionBounds object={selectedImportedObject}/ >}{!importedAsset && parts.map((p,i)=><mesh key={p.id} position={explodedPosition(p,i,parts.length,exploded) as V3} scale={(p.id===selected?scale:(p.scale??[1,1,1])) as V3} onPointerDown={(e:any)=>pointDown(e,p)} onPointerUp={pointUp} onPointerCancel={pointCancel}>
           <cylinderGeometry args={[p.size[0]/2,p.size[2]/2,p.size[1],32]}/><meshStandardMaterial color={selected===p.id?'#ffce61':p.color} transparent opacity={p.id==='body'?.45:1}/>
         </mesh>)}
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
