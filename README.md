@@ -197,3 +197,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 
 - **Browser E2E result:** GitHub Actions run #740 passed the full Chromium workflow: GLB, OBJ hierarchy, ASCII/binary STL, calibration, material selection and embedded project save/reopen. A second browser fixture now exercises glTF `EXT_mesh_gpu_instancing` through GLTFLoader and the inspector; runs #746/#747 are checking that additional path.
+
+
+### 2026-12-23 — ChatGPT — Imported component editing and large hierarchy navigation
+
+- Added selected-node visibility controls and local position, rotation (degrees) and scale editing for imported GLB/glTF/OBJ/STL hierarchies. Instanced meshes are transformed as a group.
+- Added persistent `.holo.json` node overrides using validated child-index paths. Project restore applies edits to the embedded asset before replacing the active workspace; geometry metrics are recomputed in source space, excluding viewport-fit transforms.
+- Replaced the hard 100-node truncation with searchable, paginated hierarchy navigation (100 rows per page). Hidden components remain included in aggregate geometry metrics.
+- Calibration is anchored to original file dimensions; transforms update assembly measurements under the same source-unit scale.
+- **Verification:** GitHub Actions run #795 passed 59/59 Node tests, TypeScript/Vite production build, Python service tests and Chromium E2E for component visibility/transform persistence across save/reopen. Run #811 is checking pagination/search with a generated 101-component OBJ fixture; browser result is pending.
+- **Limitations:** No vertex editing, reparenting, individual instance editing, mesh booleans, CAD repair or external CAD export. Assets above 6 MB still need sidecar packaging; their geometry and component overrides are not embedded in project files.
