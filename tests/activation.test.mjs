@@ -38,3 +38,11 @@ test('rejects invalid timing configuration and timestamps', () => {
   assert.throws(() => createDoublePressDetector({ minIntervalMs: 500, maxIntervalMs: 400 }));
   assert.throws(() => createDoublePressDetector().press(NaN));
 });
+
+test('bounce after an accepted pair cannot prime a later single press', () => {
+  const detector = createDoublePressDetector();
+  assert.equal(detector.press(1000), false);
+  assert.equal(detector.press(1250), true);
+  assert.equal(detector.press(1260), false);
+  assert.equal(detector.press(1600), false);
+});
