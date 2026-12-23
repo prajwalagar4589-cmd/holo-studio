@@ -7,6 +7,14 @@ import { createHandTracker } from './handTracking';
 import type { HandTracker, Landmark } from './handTracking';
 import { pen } from './scene.mjs';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
+import { loadLocalAsset, type ImportedAsset } from './assetLoader';
+import { disposeImportedAsset } from './assetLifecycle.mjs';
+import { analyzeTriangleMesh } from './meshAnalysis.mjs';
+import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
+import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
+import { createStoredZip, readStoredZip, PROJECT_PACKAGE_LIMITS } from './projectPackage.mjs';
+import { applyNodeOverrides, captureNodeBaseState, getObjectPath } from './assetOverrides.mjs';
+import { validateParts as validateLegacyParts } from './scene.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
@@ -27,6 +35,36 @@ type GestureStatus = 'off' | 'starting' | 'active' | 'error';
 
 function safePartMetrics(part: any, mmPerUnit: number, scale: [number, number, number], material: string) {
   try { return partMetrics(part, mmPerUnit, scale, material); } catch { return null; }
+}
+
+function safeAnalyzeMesh(asset: ImportedAsset, mmPerUnit: number | null, material: string) {
+  try {
+    return analyzeTriangleMesh(asset.meshBuffers as any, {
+      mmPerUnit: mmPerUnit ?? 1,
+      densityGPerCm3: mmPerUnit !== null && material ? (MATERIALS as any)[material]?.density : undefined,
+    } as any);
+  } catch { return null; }
+}
+
+function fileFromDataUrl(name: string, dataUrl: string): File {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) throw new Error('Saved asset data is malformed');
+  const mime = dataUrl.slice(5, dataUrl.indexOf(';')) || 'application/octet-stream';
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], name, { type: mime });
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const clampGesture = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 
@@ -86,6 +124,19 @@ function App() {
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
+  const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
+  const [selectedAssetNode, setSelectedAssetNode] = useState('');
+  const [assetOverrides, setAssetOverrides] = useState<any[]>([]);
+  const [assetRevision, setAssetRevision] = useState(0);
+  const [assetRefMm, setAssetRefMm] = useState('');
+  const [assetMaterial, setAssetMaterial] = useState('');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiModel, setAiModel] = useState('llama3.1:latest');
+  const [aiBusy, setAiBusy] = useState(false);
+  const assetInputRef = useRef<HTMLInputElement | null>(null);
+  const projectInputRef = useRef<HTMLInputElement | null>(null);
+  const importedBaseStateRef = useRef<Map<string, any>>(new Map());
+  const previousAssetRootRef = useRef<any>(null);
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
   const [reticle, setReticle] = useState<[number, number] | null>(null);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
@@ -224,6 +275,16 @@ function App() {
   const selectedLegacy = legacyParts.find((part: any) => part.id === selected) ?? null;
   const selectedMetrics = selectedLegacy && mmPerUnit > 0 ? safePartMetrics(selectedLegacy, mmPerUnit, partScale, partMaterial) : null;
   const originalMetrics = selectedLegacy && mmPerUnit > 0 ? safePartMetrics(selectedLegacy, mmPerUnit, [1, 1, 1], selectedLegacy.material) : null;
+  const assetMmPerUnit = importedAsset && assetRefMm.trim() && Number.isFinite(Number(assetRefMm)) && Number(assetRefMm) > 0 ? Number(assetRefMm) / Math.max(...importedAsset.dimensions) : null;
+  const assetMetrics = useMemo(() => importedAsset ? safeAnalyzeMesh(importedAsset, assetMmPerUnit, assetMaterial) : null, [importedAsset, assetMmPerUnit, assetMaterial, assetRevision]);
+  const assetBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset, assetRevision]);
+  const assetBomSummary = useMemo(() => importedBomTotals(assetBomRows), [assetBomRows]);
+  useEffect(() => {
+    const nextRoot = importedAsset?.root ?? null;
+    const previousRoot = previousAssetRootRef.current;
+    if (previousRoot && previousRoot !== nextRoot) disposeImportedAsset(previousRoot);
+    previousAssetRootRef.current = nextRoot;
+  }, [importedAsset?.root]);
 
   async function inspectEvidence(files: FileList | null, role: 'floor_plan' | 'photo' | 'scan') {
     if (!files || files.length === 0) return;
@@ -308,6 +369,167 @@ function App() {
     }
   }
 
+  async function importAssetFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setStatus(`Validating and loading ${file.name}…`);
+    try {
+      const asset = await loadLocalAsset(file);
+      setImportedAsset(asset);
+      setAssetOverrides([]);
+      importedBaseStateRef.current = captureNodeBaseState(asset.root);
+      setAssetRevision((value) => value + 1);
+      setAssetRefMm('');
+      setAssetMaterial('');
+      setSelectedAssetNode('');
+      setStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? `Import failed: ${error.message}` : 'Import failed.');
+    }
+  }
+
+  function removeImportedAsset() {
+    if (importedAsset) disposeImportedAsset(importedAsset.root);
+    previousAssetRootRef.current = null;
+    setImportedAsset(null);
+    setSelectedAssetNode('');
+    setAssetOverrides([]);
+    setStatus('Removed imported asset from the viewport.');
+  }
+
+  function exportBomCsv() {
+    if (!importedAsset) return;
+    try {
+      const csv = serializeImportedBomCsv(assetBomRows, assetMaterial || 'Unspecified');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${importedAsset.name.replace(/[^a-z0-9._-]+/gi, '-')}-bom.csv`);
+      setStatus(`Draft BOM exported: ${assetBomSummary.quantity} mesh instances across ${assetBomSummary.components} mesh nodes.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not export the BOM.');
+    }
+  }
+
+  async function generateLocalAIDraft() {
+    if (!aiPrompt.trim() || aiBusy) return;
+    setAiBusy(true);
+    setStatus('Sending the design brief to the local service…');
+    try {
+      const response = await fetch('/api/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Local draft service returned HTTP ${response.status}`);
+      const draftedParts = validateLegacyParts(result.parts);
+      const offset = (sceneExtentValue || 0) + 2;
+      const prefix = `ai${Date.now()}`;
+      const additions = draftedParts.map((draft: any) => ({ ...draft, id: `${prefix}-${draft.id}`, position: [draft.position[0] + offset, draft.position[1], draft.position[2]] }));
+      const nextParts = validateLegacyParts([...legacyParts, ...additions]);
+      const nextScene = convertLegacyPartsToScene(nextParts);
+      setHistory([...history, nextScene]);
+      setSelected(`legacy-part-${legacyParts.length}-${additions[0].id}`);
+      setExploded(false);
+      setAiPrompt('');
+      setStatus(`Local draft added ${additions.length} parametric part(s) as a separate assembly. Dimensions are illustrative — verify independently.`);
+    } catch (error) {
+      setStatus(`${error instanceof Error ? error.message : 'Local AI draft failed.'} Start the local scene service (and Ollama if configured) first.`);
+    } finally { setAiBusy(false); }
+  }
+
+  function saveProject() {
+    try {
+      const json = serializeProjectDocument({
+        parts: legacyParts,
+        workspace: { selected, exploded, refMm, variants, measures: [], buildEnvelope: { x: '', y: '', z: '' } },
+        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl, referenceMm: assetRefMm, material: assetMaterial, nodeOverrides: assetOverrides, sourceSha256: importedAsset.sourceSha256 } : null,
+      });
+      downloadBlob(new Blob([json], { type: 'application/json' }), `holo-studio-project-${new Date().toISOString().replace(/[:.]/g, '-')}.holo.json`);
+      setStatus(importedAsset && !importedAsset.projectDataUrl ? 'Project exported without this imported asset (over the 6 MB embed limit). Use Save portable package to include the original file.' : 'Project file exported with the imported asset embedded.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save project.');
+    }
+  }
+
+  async function savePortableProject() {
+    try {
+      const entries: { name: string; data: Uint8Array }[] = [];
+      let assetManifest: any = null;
+      if (importedAsset) {
+        const sourceBytes = new Uint8Array(await importedAsset.sourceFile.arrayBuffer());
+        if (sourceBytes.length > 50 * 1024 * 1024) throw new Error('Imported source exceeds the 50 MB package asset limit.');
+        if (importedAsset.sourceSha256) {
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', sourceBytes);
+          const currentHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+          if (currentHash !== importedAsset.sourceSha256) throw new Error('Source file changed after import; refusing to package mismatched geometry.');
+        }
+        const externalPath = `assets/source.${importedAsset.format}`;
+        assetManifest = { name: importedAsset.name, externalPath, referenceMm: assetRefMm, material: assetMaterial, nodeOverrides: assetOverrides, sourceSha256: importedAsset.sourceSha256 };
+        entries.push({ name: externalPath, data: sourceBytes });
+      }
+      const manifest = serializeProjectDocument({ parts: legacyParts, workspace: { selected, exploded, refMm, variants, measures: [], buildEnvelope: { x: '', y: '', z: '' } }, asset: assetManifest });
+      entries.unshift({ name: 'project.holo.json', data: new TextEncoder().encode(manifest) });
+      const archive = createStoredZip(entries);
+      downloadBlob(new Blob([archive], { type: 'application/zip' }), `holo-studio-portable-${new Date().toISOString().replace(/[:.]/g, '-')}.holo.zip`);
+      setStatus(`Portable project package exported (${(archive.length / 1024 / 1024).toFixed(2)} MB). Original asset and component edits are included.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create portable project package.');
+    }
+  }
+
+  async function openProjectFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    let candidateAsset: ImportedAsset | null = null;
+    try {
+      const isPackage = file.name.toLowerCase().endsWith('.holo.zip');
+      let project: ReturnType<typeof parseProjectDocument>;
+      let restoredFile: File | null = null;
+      if (isPackage) {
+        if (file.size > PROJECT_PACKAGE_LIMITS.maxPackageBytes) throw new Error('Portable project package exceeds the 60 MB limit.');
+        const archive = readStoredZip(new Uint8Array(await file.arrayBuffer()));
+        const manifestBytes = archive.get('project.holo.json');
+        if (!manifestBytes) throw new Error('Portable package is missing project.holo.json');
+        project = parseProjectDocument(new TextDecoder().decode(manifestBytes));
+        const expectedEntries = project.asset?.externalPath ? 2 : 1;
+        if (archive.size !== expectedEntries) throw new Error('Portable package contains unexpected or missing files.');
+        if (project.asset?.externalPath) {
+          const assetBytes = archive.get(project.asset.externalPath);
+          if (!assetBytes) throw new Error('Portable package is missing its referenced source asset.');
+          restoredFile = new File([new Uint8Array(assetBytes)], project.asset.name);
+        } else if (project.asset?.dataUrl) restoredFile = fileFromDataUrl(project.asset.name, project.asset.dataUrl);
+      } else {
+        if (file.size > 10_000_000) throw new Error('Project file exceeds the 10 MB limit. Use a .holo.zip portable package for large assets.');
+        project = parseProjectDocument(await file.text());
+        if (project.asset?.externalPath) throw new Error('This project references a sidecar asset; open the .holo.zip package that contains it.');
+        if (project.asset?.dataUrl) restoredFile = fileFromDataUrl(project.asset.name, project.asset.dataUrl);
+      }
+      const restoredAsset = restoredFile ? await loadLocalAsset(restoredFile) : null;
+      candidateAsset = restoredAsset;
+      if (restoredAsset && project.asset?.sourceSha256 && restoredAsset.sourceSha256 !== project.asset.sourceSha256) throw new Error('Embedded asset SHA-256 does not match the saved project manifest');
+      const restoredBaseState = restoredAsset ? captureNodeBaseState(restoredAsset.root) : new Map<string, any>();
+      if (restoredAsset && project.asset?.nodeOverrides?.length) {
+        applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
+        Object.assign(restoredAsset, { meshBuffers: restoredAsset.meshBuffers });
+      }
+      const nextScene = convertLegacyPartsToScene(project.scene.parts);
+      setHistory([nextScene]);
+      setSelected(project.workspace.selected ? `legacy-part-${project.scene.parts.findIndex((part: any) => part.id === project.workspace.selected)}-${project.workspace.selected}` : '');
+      setExploded(project.workspace.exploded);
+      setRefMm(project.workspace.refMm);
+      setVariants(project.workspace.variants ?? []);
+      setImportedAsset(restoredAsset);
+      setAssetOverrides(project.asset?.nodeOverrides ?? []);
+      importedBaseStateRef.current = restoredBaseState;
+      setAssetRevision((value) => value + 1);
+      setAssetRefMm(project.asset?.referenceMm ?? '');
+      setAssetMaterial(project.asset?.material ?? '');
+      setSelectedAssetNode('');
+      candidateAsset = null;
+      setStatus(`Opened ${file.name}. Scene and workspace settings restored${project.asset ? ' with imported geometry' : ''}.`);
+    } catch (error) {
+      if (candidateAsset && candidateAsset.root !== importedAsset?.root) disposeImportedAsset(candidateAsset.root);
+      setStatus(error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.');
+    }
+  }
+
   async function loadDraft() {
     setStatus('Loading local draft…');
     try {
@@ -378,10 +600,12 @@ function App() {
           <ambientLight intensity={1.5} />
           <directionalLight position={[4, 5, 5]} intensity={2} />
           <gridHelper args={[12, 12, '#234c66', '#183346']} position={[0, -3, 0]} />
-          {parts.map((part: any) => {
+          {importedAsset && <primitive object={importedAsset.root} onPointerDown={(event: any) => { event.stopPropagation(); setSelectedAssetNode(event.object.uuid); setStatus(`Selected imported component ${event.object.name || event.object.type}.`); }} />}
+          {!importedAsset && parts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];
             const position = explodedPositions.get(part.id) ?? part.transform.translation;
             const material = materialsById.get(part.materialRefs?.[0]);
+            const shape = part.attributes.shape ?? 'frustum';
             return <mesh
               key={part.id}
               name={part.id}
@@ -390,7 +614,7 @@ function App() {
               scale={part.transform.scale as [number, number, number]}
               onClick={(event) => { event.stopPropagation(); setSelected(part.id); }}
             >
-              <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />
+              {shape === 'box' ? <boxGeometry args={size} /> : shape === 'sphere' ? <sphereGeometry args={[size[0] / 2, 32, 24]} /> : <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />}
               <meshStandardMaterial
                 color={selected === part.id ? '#ffce61' : material?.baseColor ?? '#aab9c4'}
                 transparent
@@ -444,9 +668,46 @@ function App() {
           ))}
           <p className="muted">Variants are session-only snapshots. Primitive estimates only — not CAD validation.</p>
         </> : <p>Select a component in the model tree or viewport to inspect its properties.</p>}
+        {importedAsset && <section className="panel-section">
+          <div className="section-heading"><h2>Imported asset</h2><button className="secondary small" onClick={removeImportedAsset}>Remove</button></div>
+          <b>{importedAsset.name}</b>
+          <p className="muted">{String(importedAsset.format).toUpperCase()} · {(importedAsset.fileSize / 1024 / 1024).toFixed(2)} MB</p>
+          <p className="muted" title={importedAsset.sourceSha256}>SHA-256 · {importedAsset.sourceSha256 ? importedAsset.sourceSha256.slice(0, 16) + '…' : 'Unavailable in this browser context'}</p>
+          <div className="metric-grid">
+            <div><small>{assetMmPerUnit ? 'Dimensions · mm' : 'Dimensions · source units'}</small><b>{assetMetrics?.dimensionsMm?.map((value: number) => value.toFixed(3)).join(' × ') ?? importedAsset.dimensions.map((value: number) => value.toFixed(3)).join(' × ')}</b></div>
+            <div><small>Meshes / nodes</small><b>{importedAsset.meshCount} / {importedAsset.nodeCount}</b></div>
+            <div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div>
+            <div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div>
+            <div><small>Surface area · {assetMmPerUnit ? 'mm²' : 'source units²'}</small><b>{assetMetrics?.surfaceAreaMm2 != null ? assetMetrics.surfaceAreaMm2.toFixed(3) : 'Unavailable'}</b></div>
+            <div><small>Estimated mass</small><b>{assetMetrics?.massGrams != null ? `${assetMetrics.massGrams.toFixed(2)} g` : 'Unavailable'}</b></div>
+          </div>
+          <label className="field-label" htmlFor="asset-reference">Known longest side of source model (mm) · optional calibration<input id="asset-reference" type="number" min="0.01" max="5000" step="0.01" value={assetRefMm} onChange={(event) => setAssetRefMm(event.target.value)} /></label>
+          <label className="field-label" htmlFor="asset-material">Material density · optional<select id="asset-material" value={assetMaterial} onChange={(event) => setAssetMaterial(event.target.value)}><option value="">Unknown material</option>{Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}</select></label>
+          <p className="muted">Selected node: {selectedAssetNode ? 'component selected in viewport' : 'Click a mesh in the viewport'} · Source units: {assetMmPerUnit ? 'user-calibrated' : 'unspecified'} · visual fit scale: {importedAsset.fitScale.toFixed(5)}×</p>
+          {importedAsset.warnings?.map((warning: string, index: number) => <p className="muted" key={index}>• {warning}</p>)}
+          <h3>Bill of materials · draft</h3>
+          <p className="muted">Mesh-level quantity schedule. Instanced meshes contribute one quantity per instance; hidden components remain included. No cost is inferred.</p>
+          <div className="metric-grid"><div><small>Mesh nodes</small><b>{assetBomSummary.components}</b></div><div><small>Effective quantity</small><b>{assetBomSummary.quantity}</b></div></div>
+          <button className="secondary" disabled={!assetBomRows.length} onClick={exportBomCsv}>Export BOM CSV</button>
+        </section>}
+        <section className="panel-section">
+          <h2>Local AI part draft</h2>
+          <p className="muted">Uses the local draft service (Ollama if configured on this computer). Generates rough parametric parts; no cloud API. Verify all dimensions.</p>
+          <label className="field-label" htmlFor="ai-model">Local model</label>
+          <select id="ai-model" value={aiModel} onChange={(event) => setAiModel(event.target.value)}><option value="llama3.1:latest">llama3.1:latest</option><option value="gemma3:4b">gemma3:4b</option></select>
+          <label className="field-label" htmlFor="ai-prompt">Describe the component or assembly</label>
+          <textarea id="ai-prompt" rows={3} maxLength={1000} placeholder="Example: a two-part shaft coupling with a central spacer and two end collars" value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} />
+          <button disabled={aiBusy || !aiPrompt.trim()} onClick={generateLocalAIDraft}>{aiBusy ? 'Generating locally…' : 'Generate local draft'}</button>
+        </section>
       </aside>
     </div>
     <nav>
+      <button onClick={() => assetInputRef.current?.click()}>Import 3D model</button>
+      <input ref={assetInputRef} type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl" onChange={importAssetFile} hidden />
+      <button onClick={saveProject}>Save project</button>
+      <button className="secondary" onClick={savePortableProject}>Save portable package</button>
+      <button onClick={() => projectInputRef.current?.click()}>Open project</button>
+      <input ref={projectInputRef} type="file" accept=".json,.holo.json,.holo.zip,application/json,application/zip" onChange={openProjectFile} hidden />
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
       <select aria-label="Select part" value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>

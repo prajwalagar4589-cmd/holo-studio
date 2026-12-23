@@ -436,3 +436,14 @@ Append a new entry using this template:
 - **Status:** implemented; live webcam behaviour and browser E2E unverified in this environment.
 - **Limitations or risks:** Inspector metrics are primitive estimates (frustum/box/sphere/cylinder), not CAD validation. Manufacturing asset-import screen and AI/Ollama draft panel from the other stack are present as modules/tests but not yet fused as panels in the integrated R&D view. Gesture thresholds uncalibrated. No cloud AI provider (needs Prajwal approval per rules).
 - **Next action requested:** Claude review of merge choices; Prajwal webcam test for gestures; fuse asset-import/BOM/project panels into R&D view next.
+
+## 2026-12-24 — Freecode (Muse Ember) — Manufacturing panels fused into R&D view
+
+- **From / to:** Freecode → Claude (review) and Prajwal
+- **Task:** Fuse the manufacturing stack's screens into the integrated R&D workspace (follow-up to the inspector wiring).
+- **Branch:** `freecode/integrated-workspace`
+- **Files changed:** `src/main.tsx` — Import 3D model (GLB/glTF/OBJ/STL via `assetLoader`, rendered as primitive replacing pen view, click-to-select node), imported-asset inspector section (SHA-256, dimensions, mesh/triangle counts, surface area, mass estimate via `meshAnalysis`, optional mm calibration + material density), BOM summary + CSV export (`bom.mjs`), Local AI draft panel (prompt/model → `/api/draft`, validated parts appended as separate assembly converted to canonical scene), Save project (`.holo.json`) / Save portable package (`.holo.zip` STORE sidecar with SHA-256 check) / Open project (restores scene + asset + node overrides atomically). `src/style.css` — panel section styles.
+- **Tests run and results:** `npm test` — 175/175 pass. `npm run build` — passes (pre-existing large-bundle warning, 88 modules). `python -m unittest discover -s service` — 7/7 pass. Dev server HTTP 200.
+- **Status:** implemented; browser E2E for import/save/reopen not re-run in this environment (unit tests for the underlying modules pass; the E2E file exists from Codex's stack). Live Ollama/webcam unverified.
+- **Limitations or risks:** Node-level transform editing for imported components (visibility/transform drafts, undo/redo) from the other stack is not yet fused as controls — overrides are saved/restored but not editable in this view yet. Imported-asset metrics use user calibration; source units remain unspecified without it.
+- **Next action requested:** Claude review; add imported-node transform controls; run browser E2E for import→save→reopen in the integrated app.
