@@ -462,4 +462,4 @@ Append a new entry using this template:
 - Extended `service/scene_service.py` with optional `base_parts` context. Existing parts are validated by the same allowlist/geometry validator before being included in the Ollama prompt. The API body is bounded at 16 KB; prompt remains capped at 1,000 characters and assemblies at 30 parts.
 - The R&D panel can now send the current parametric assembly as context for a revision request. It still previews the full revised assembly and requires explicit Accept/Discard. No cloud model was introduced.
 - Updated canonical conversion to retain source material and scale metadata. Added Python and Node tests; browser E2E now checks that refinement sends current part IDs and that a revision can be discarded.
-- Quality still needs manual validation on actual local models; current geometry remains tapered-cylinder/frustum only.
+- Quality still needs manual validation on actual local models; current geometry is limited to frustum, cylinder, box and sphere primitives.
