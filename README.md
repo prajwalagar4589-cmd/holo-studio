@@ -153,3 +153,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Connected imported mesh buffers (including nested node transforms) to the triangle-mesh analyser. The inspector reports source-unit surface area, conservative enclosed volume and edge/winding diagnostics; these are not millimetres or manufacturing-certified results.
 - Not yet done: component-tree selection/editing, units/axis calibration, asset hashes, OBJ MTL/texture support, large-asset sidecar packaging and browser E2E with redistributable real fixtures.
 - See [real asset import contract](docs/REAL_ASSET_IMPORT.md). GitHub Actions must pass before calling this milestone verified.
+
+- **CI verification (23 December 2026):** GitHub Actions [run #620](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51269648318) completed successfully for the import implementation commit: dependency installation, Node tests (47/47), TypeScript/Vite production build and Python service tests all passed. This verifies automated checks, not browser interaction with real uploaded fixtures or Windows/webcam performance.
