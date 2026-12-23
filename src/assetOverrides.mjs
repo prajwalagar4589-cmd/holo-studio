@@ -96,7 +96,14 @@ export function restoreNodeBaseState(root, path, baseState) {
 
 export function restoreAllNodeBaseState(root, baseState) {
   if (!(baseState instanceof Map)) throw new Error('Original imported-node state is unavailable');
-  for (const path of baseState.keys()) restoreNodeBaseState(root, path, baseState);
+  for (const [path, base] of baseState) {
+    const object = getObjectAtPath(root, path);
+    object.visible = base.visible;
+    object.position.set(...base.position);
+    object.rotation.set(base.rotationDeg[0] * Math.PI / 180, base.rotationDeg[1] * Math.PI / 180, base.rotationDeg[2] * Math.PI / 180);
+    object.scale.set(...base.scale);
+    object.updateMatrix();
+  }
   root.updateMatrixWorld(true);
 }
 
