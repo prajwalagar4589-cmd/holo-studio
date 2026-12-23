@@ -238,7 +238,7 @@ function App() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(importedAsset && !importedAsset.projectDataUrl
-        ? 'Project exported, but this imported asset exceeds the 6 MB embedding limit and was not included. Export a smaller model to preserve it.'
+        ? 'Project exported, but this imported asset and its component edits exceed the 6 MB embedding limit and were not included. Export a smaller model to preserve them.'
         : 'Project file exported with the imported asset embedded. Keep the .holo.json file to reopen this workspace later.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save project.');
@@ -253,7 +253,10 @@ function App() {
       const project = parseProjectDocument(await file.text());
       // Validate and parse embedded geometry before mutating the active workspace.
       const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
-      if (restoredAsset && project.asset?.nodeOverrides?.length) applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
+      if (restoredAsset && project.asset?.nodeOverrides?.length) {
+        applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
+        Object.assign(restoredAsset, collectMeshStats(restoredAsset.root), { meshBuffers: collectTriangleBuffers(restoredAsset.root) });
+      }
       const nextParts = project.scene.parts;
       setHistory([nextParts]);
       setExtent(sceneExtent(nextParts));
