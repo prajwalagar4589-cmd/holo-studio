@@ -449,3 +449,10 @@ Append a new entry using this template:
 - **Known limitations:** One-hand MediaPipe tracking only; gestures currently map only to Manufacturing R&D. Property walkthrough remains keyboard/mouse. AI drafts are restricted to the current parametric primitive schema. Imported assets are session-only in this panel and not embedded in canonical scene files. No physical hardware or target laptop has been tested. Local speech-to-text, automatic floor-plan understanding and photo/scan reconstruction remain open.
 - **Tests:** Added six activation tests and three canonical scene I/O tests. **Not run in this environment.** No build, Node suite, Python suite, browser E2E, actual Ollama inference or hardware test is claimed. A draft PR is required to trigger GitHub Actions and report evidence.
 - **Next requested review:** Claude — review branch choice, architecture and UI integration against current operating plan. Freecode — review gesture/camera lifecycle and ensure no overlap with your latest local/unpushed work. Prajwal — later verify chest-camera framing, activation module comfort and audio device selection.
+
+ 
+### Portable project persistence follow-up — 24 December 2026
+- Added `src/domain/scene/portableProject.mjs` using the repository's bounded STORE-only ZIP helper. A portable package contains a canonical scene document, a strict manifest and optionally the original imported GLB/glTF/OBJ/STL source asset.
+- Open validates exact archive entries, size limits, canonical scene schema, source filename/extension and SHA-256 before returning data. The UI parses and loads the candidate asset before mutating active scene state.
+- Added unit tests for scene-only and asset-bearing packages, hash verification, tamper rejection and unexpected-entry rejection. Browser E2E now covers portable export/reopen after the asset import/BOM workflow.
+- Verification for this follow-up is pending the new GitHub Actions run. Existing run #916 validates the preceding commit only; do not attribute that run to these later portable-package commits.
