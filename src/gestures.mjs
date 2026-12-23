@@ -148,3 +148,65 @@ export function createGestureSession({
     return null;
   };
 }
+
+
+/**
+ * Two-hand scale gesture: pinch with both hands, then move the hands apart/together.
+ * The factor is relative to the distance at the moment both pinches become active.
+ */
+export function createTwoHandScaleSession({
+  pinchThreshold = 0.055,
+  minHandDistance = 0.06,
+  minScaleFactor = 0.25,
+  maxScaleFactor = 4
+} = {}) {
+  let active = false;
+  let startDistance = 0;
+  let lastFactor = 1;
+
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const isPinching = (hand) => Array.isArray(hand) && hand.length >= 9
+    && distance(hand[4], hand[8]) <= pinchThreshold;
+  const palmCenter = (hand) => ({
+    x: (hand[0].x + hand[9].x) / 2,
+    y: (hand[0].y + hand[9].y) / 2
+  });
+
+  const session = (hands) => {
+    const left = hands?.[0];
+    const right = hands?.[1];
+    const bothPinching = isPinching(left) && isPinching(right);
+
+    if (!active && bothPinching) {
+      const currentDistance = distance(palmCenter(left), palmCenter(right));
+      if (currentDistance < minHandDistance) return null;
+      active = true;
+      startDistance = currentDistance;
+      lastFactor = 1;
+      return { type: 'scale-start', factor: 1, distance: currentDistance };
+    }
+
+    if (active && bothPinching) {
+      const currentDistance = distance(palmCenter(left), palmCenter(right));
+      const factor = Math.max(minScaleFactor, Math.min(maxScaleFactor, currentDistance / startDistance));
+      lastFactor = factor;
+      return { type: 'scale-change', factor, distance: currentDistance };
+    }
+
+    if (active) {
+      active = false;
+      const factor = lastFactor;
+      startDistance = 0;
+      lastFactor = 1;
+      return { type: 'scale-end', factor };
+    }
+    return null;
+  };
+
+  session.reset = () => {
+    active = false;
+    startDistance = 0;
+    lastFactor = 1;
+  };
+  return session;
+}
