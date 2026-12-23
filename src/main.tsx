@@ -6,8 +6,8 @@ import { createGestureSession, createLandmarkSmoother } from './gestures.mjs';
 import { createHandTracker, listCameraInputs } from './handTracking';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
-import { startSpeechDictation, speakText } from './voice';
-import type { DictationSession } from './voice';
+import { createMicrophoneMonitor, listAudioInputs, speakText } from './voice';
+import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
@@ -98,7 +98,10 @@ function App() {
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
   const [voiceFeedback, setVoiceFeedback] = useState(false);
-  const [voiceStatus, setVoiceStatus] = useState('idle');
+  const [selectedAudioInputId, setSelectedAudioInputId] = useState('');
+  const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
+  const [micLevel, setMicLevel] = useState(0);
+  const [micMonitoring, setMicMonitoring] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiModel, setAiModel] = useState('llama3.1:latest');
   const [aiBusy, setAiBusy] = useState(false);
@@ -108,7 +111,7 @@ function App() {
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
-  const voiceSessionRef = useRef<DictationSession | null>(null);
+  const micMonitorRef = useRef<MicrophoneMonitor | null>(null);
   const importedBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset]);
   const importedBomSummary = useMemo(() => importedBomTotals(importedBomRows), [importedBomRows]);
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
@@ -206,6 +209,34 @@ function App() {
     return devices;
   }
 
+  async function refreshAudioInputs() {
+    const devices = await listAudioInputs();
+    setAudioDevices(devices);
+    return devices;
+  }
+
+  async function startMicrophoneTest() {
+    if (micMonitorRef.current) return;
+    try {
+      const monitor = await createMicrophoneMonitor(selectedAudioInputId || undefined, setMicLevel);
+      micMonitorRef.current = monitor;
+      setMicMonitoring(true);
+      void refreshAudioInputs();
+      setStatus('Microphone test active. Audio is analysed locally for input level only; it is not recorded or transcribed.');
+    } catch (error) {
+      setMicMonitoring(false);
+      setStatus(error instanceof Error ? error.message : 'Could not open the selected microphone.');
+    }
+  }
+
+  function stopMicrophoneTest() {
+    micMonitorRef.current?.stop();
+    micMonitorRef.current = null;
+    setMicMonitoring(false);
+    setMicLevel(0);
+    setStatus('Microphone test stopped.');
+  }
+
   async function toggleGestures() {
     if (gestureStatus === 'active' || gestureStatus === 'starting') {
       trackerRef.current?.stop();
@@ -244,38 +275,16 @@ function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     void refreshCameraDevices();
+    void refreshAudioInputs();
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       trackerRef.current?.stop();
-      voiceSessionRef.current?.abort();
+      micMonitorRef.current?.stop();
     };
   }, []);
 
   function handleActivationTestClick() {
     if (activationDetectorRef.current.press()) void toggleGesturesRef.current();
-  }
-
-  function startDictation() {
-    try {
-      voiceSessionRef.current?.abort();
-      voiceSessionRef.current = startSpeechDictation(
-        (transcript) => setAiPrompt(transcript),
-        (state, detail) => {
-          setVoiceStatus(state);
-          if (detail) setStatus(detail);
-          if (state === 'idle') voiceSessionRef.current = null;
-        }
-      );
-    } catch (error) {
-      setVoiceStatus('error');
-      setStatus(error instanceof Error ? error.message : 'Voice input is unavailable.');
-    }
-  }
-
-  function stopDictation() {
-    voiceSessionRef.current?.stop();
-    voiceSessionRef.current = null;
-    setVoiceStatus('idle');
   }
 
   async function generateLocalAIDraft() {
@@ -386,7 +395,6 @@ function App() {
     }
   }
 
-  useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
   const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
   sceneRef.current = scene;
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
@@ -531,7 +539,18 @@ function App() {
         </select>
         <button className="secondary small" onClick={() => void refreshCameraDevices()}>Refresh</button>
       </div>
-      <small>Screen test: double-click the button. Keyboard test: Ctrl + Alt + Shift + H twice. Single presses are ignored.</small>
+      <div className="audio-source">
+        <label htmlFor="holo-audio-source">Microphone input</label>
+        <select id="holo-audio-source" value={selectedAudioInputId} onChange={(event) => setSelectedAudioInputId(event.target.value)}>
+          <option value="">System default microphone</option>
+          {audioDevices.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `Microphone ${index + 1}`}</option>)}
+        </select>
+        <button className="secondary small" onClick={() => void refreshAudioInputs()}>Refresh</button>
+        <button className="secondary small" onClick={micMonitoring ? stopMicrophoneTest : () => void startMicrophoneTest()}>{micMonitoring ? 'Stop mic test' : 'Test microphone'}</button>
+        <div className="mic-meter" role="meter" aria-label="Microphone input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(micLevel * 100)}><span style={{ width: `${Math.round(micLevel * 100)}%` }} /></div>
+        <button className="secondary small" onClick={() => speakText('Holo Studio audio test. Systems online.')}>Test speaker / earpiece</button>
+      </div>
+      <small>Screen test: double-click the button. Keyboard test: Ctrl + Alt + Shift + H twice. Single presses are ignored. The mic meter does not record or transcribe audio. Speech output uses the system default audio device.</small>
     </section>
     <div className="workspace-tabs" role="tablist" aria-label="Workspace">
       <button role="tab" aria-selected={workspace === 'rnd'} onClick={() => { setWorkspace('rnd'); setWalkMode(false); }}>Manufacturing R&D</button>
@@ -674,10 +693,8 @@ function App() {
           <option value="llama3.1:latest">llama3.1:latest</option>
           <option value="gemma3:4b">gemma3:4b</option>
         </select>
-        <button onClick={startDictation} disabled={voiceStatus === 'listening'}>Dictate prompt</button>
-        <button onClick={stopDictation} disabled={voiceStatus !== 'listening'}>Stop microphone</button>
         <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy}>{aiBusy ? 'Generating locally…' : 'Generate concept'}</button>
-        <span className="muted">{voiceStatus === 'listening' ? 'Microphone listening for this dictation only' : voiceStatus === 'error' ? 'Voice input unavailable' : 'Voice input idle'}</span>
+        <span className="muted">Type your design brief. Local speech-to-text is a later integration; no browser cloud transcription is used.</span>
       </div>
       {aiPreview && <div className="ai-preview">
         <strong>Draft ready for review · {aiPreview.entities.filter((entity: any) => entity.kind === 'part').length} parts</strong>
