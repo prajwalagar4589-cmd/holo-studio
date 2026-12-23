@@ -28,13 +28,18 @@ The source unit is deliberately recorded as **unspecified**. The displayed fit-t
 
 - No source-file hash or cryptographic provenance yet.
 - No automatic units or axis inference.
-- No per-node component tree/selection/editing controls yet; hierarchy is preserved in the underlying GLTF/OBJ object graph.
-- Imported meshes are connected to the triangle-mesh analyser. Before calibration, area and volume are reported in source units. After entering a known longest-side length, area/volume are converted to mm²/mm³; selecting a material enables a rough mass estimate only for closed, consistently wound meshes. These are screening estimates, not CAD validation.
+- A read-only imported component hierarchy navigator is implemented for GLTF/OBJ. It displays up to the first 100 nodes, preserves the complete underlying object graph, and links row selection to the viewport bounds highlight and inspector. Per-node transforms, visibility, rename, drag/reparent and assembly constraints are not implemented.
+- Imported meshes are connected to the triangle-mesh analyser. Before calibration, area and volume are reported in source units. After entering a known longest-side length, area/volume are converted to mm²/mm³; selecting a material enables a rough mass estimate only for closed, consistently wound meshes. Disconnected closed shells are summed independently using absolute per-shell volume so opposite winding conventions do not cancel. Nested cavity relationships are not inferred and may be over-counted. These are screening estimates, not CAD validation.
 - OBJ MTL and texture sidecars are not loaded.
 - External glTF resources are intentionally rejected.
-- No browser E2E with licensed real GLB/OBJ/STL fixtures has yet been run.
+- No browser E2E with generated redistributable GLB/OBJ/STL fixtures has yet been run. Unit tests now cover disconnected closed solids whose winding conventions differ.
 - Parser resource limits are checked after parsing as well as at file-size preflight; hostile-file sandboxing and worker isolation remain future hardening work.
 
 ## Verification
 
 Run `npm test` and `npm run build`. Add browser tests with small redistributable fixtures for all four formats, hierarchy preservation, invalid geometry rejection and save/reopen of an embedded asset before describing the workflow as production-ready.
+
+
+## Current geometry-analysis caveat
+
+Imported assemblies often contain multiple independent closed solids. Their triangle winding conventions can differ even when each solid is internally consistent. Aggregate signed-volume summation would allow opposite orientations to cancel. The analyser now identifies connected triangle components and sums the absolute signed volume per component, while retaining edge-closure and per-edge winding checks. If more than one disconnected shell is present, the inspector warns that nested cavity relationships are not inferred; nested shells can therefore be over-counted. Do not interpret this as certified solid-volume or mass calculation.
