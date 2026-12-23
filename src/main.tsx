@@ -161,13 +161,13 @@ function App() {
       : null;
     if (scaleEvent) {
       if (scaleEvent.type === 'scale-start') {
+        sessionRef.current = createGestureSession();
+        gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
+        previewRef.current = null;
+        setGesturePreview(null);
         const entityId = selectedRef.current;
         const target = sceneRef.current?.entities?.find((entity: any) => entity.id === entityId && entity.kind === 'part');
         if (target) {
-          sessionRef.current = createGestureSession();
-          gestureStateRef.current = { pinchEntity: '', startNDC: null, startTranslation: null };
-          previewRef.current = null;
-          setGesturePreview(null);
           scaleGestureRef.current = { entityId, baseScene: sceneRef.current };
           setStatus(`Two-hand scaling ${entityId}. Move both pinched hands apart or together.`);
         } else {
