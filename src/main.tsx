@@ -64,7 +64,7 @@ function App() {
   const saved = variants.filter(v => v.part === selected);
   const selectedImportedObject = importedAsset && selectedImportedNode ? importedAsset.root.getObjectByProperty('uuid', selectedImportedNode) : null;
   const assetMmPerUnit = importedAsset && assetReferenceMm.trim() && Number.isFinite(Number(assetReferenceMm)) && Number(assetReferenceMm) > 0 ? Number(assetReferenceMm) / Math.max(...importedAsset.dimensions) : null;
-  const importedMetrics = useMemo(() => importedAsset ? analyzeTriangleMesh(importedAsset.meshBuffers as any, { mmPerUnit: assetMmPerUnit ?? 1, densityGPerCm3: assetMaterial ? MATERIALS[assetMaterial]?.density : undefined } as any) : null, [importedAsset, assetMmPerUnit, assetMaterial]);
+  const importedMetrics = useMemo(() => importedAsset ? analyzeTriangleMesh(importedAsset.meshBuffers as any, { mmPerUnit: assetMmPerUnit ?? 1, densityGPerCm3: assetMmPerUnit !== null && assetMaterial ? MATERIALS[assetMaterial]?.density : undefined } as any) : null, [importedAsset, assetMmPerUnit, assetMaterial]);
   useEffect(() => { setPrototypeCheck(null); }, [parts, scale, refMm, buildEnvelope, minFeatureMm]);
   const clearMeasures = () => { setMeasures([]); setFirstPoint(null); };
   function selectPart(id: string) { const p = parts.find(x => x.id === id); setSelected(id); setScale(p?.scale ?? [1,1,1]); setMaterial(p?.material ?? 'ABS'); }
