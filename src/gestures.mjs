@@ -155,7 +155,7 @@ export function createGestureSession({
  * The factor is relative to the distance at the moment both pinches become active.
  */
 export function createTwoHandScaleSession({
-  pinchThreshold = 0.055,
+  pinchRatioThreshold = 0.25,
   minHandDistance = 0.06,
   minScaleFactor = 0.25,
   maxScaleFactor = 4
@@ -166,8 +166,11 @@ export function createTwoHandScaleSession({
   let lastFactor = 1;
 
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const isPinching = (hand) => Array.isArray(hand) && hand.length >= 9
-    && distance(hand[4], hand[8]) <= pinchThreshold;
+  const isPinching = (hand) => {
+    if (!Array.isArray(hand) || hand.length < 10) return false;
+    const size = distance(hand[0], hand[9]);
+    return size > 0 && distance(hand[4], hand[8]) / size <= pinchRatioThreshold;
+  };
   const palmCenter = (hand) => ({
     x: (hand[0].x + hand[9].x) / 2,
     y: (hand[0].y + hand[9].y) / 2
