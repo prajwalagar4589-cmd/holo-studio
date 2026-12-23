@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -76,7 +76,7 @@ async function waitForServer(url) {
 async function importFixture(page, filePath, expectedFormat, expectedTriangles = 1) {
   await page.locator('input[type="file"]').nth(0).setInputFiles(filePath);
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Loaded '));
+  await page.waitForFunction(name => document.querySelector('.status-line')?.textContent?.startsWith('Loaded ' + name + ':'), basename(filePath));
   const panel = page.locator('.panel-section').filter({
     has: page.getByRole('heading', { name: 'Imported asset' })
   });
@@ -129,6 +129,7 @@ try {
   const glbPanel = await importFixture(page, fixtures.glb, 'GLB');
   assert.match(await glbPanel.innerText(), /FixturePart/);
   await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
 
   const objPanel = await importFixture(page, fixtures.obj, 'OBJ', 2);
   const tree = page.locator('.import-tree');
@@ -148,6 +149,7 @@ try {
   const projectPath = join(temp, 'roundtrip.holo.json');
   await download.saveAs(projectPath);
   await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await page.locator('input[type="file"]').nth(1).setInputFiles(projectPath);
   await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.includes('imported geometry restored'));
   const restoredPanel = page.locator('.panel-section').filter({
@@ -157,8 +159,10 @@ try {
   assert.match(await restoredPanel.innerText(), /Dimensions · mm/);
 
   await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await importFixture(page, fixtures.asciiStl, 'STL');
   await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await importFixture(page, fixtures.binaryStl, 'STL');
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
