@@ -291,3 +291,24 @@ Append a new entry using this template:
 - GitHub Actions [run #684](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51271273258) completed successfully for regression-test commit `adda1b0f8b613f6c764114105ae43bb581db41d8`.
 - All workflow steps passed: dependency installation, `npm test`, TypeScript/Vite production build and Python service tests.
 - This is automated CI verification of the new connected-component volume path and regression test. It is not browser E2E, CAD validation or physical-device testing.
+
+
+## 2026-12-23 — ChatGPT — Browser E2E harness for local asset import
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Goal:** Replace the outstanding browser-validation TODO with an automated Chromium path using small self-generated fixtures that do not introduce third-party model licensing.
+- **Branch:** `codex/real-3d-asset-import`, PR #13.
+- **Commits:**
+  - `f4097a583c9b524a0f8b05bbc2290b52806bd97c` — add `tests/browser/import.e2e.mjs`.
+  - `845856dd2129e8b238dc65534c7fae6d14e5a5e8` — add browser CI job.
+  - `2d27eda69c38e734e44b08661b740aa0b77152e9`, `e26e96a59aa2be13299c3d46d149a76cf115e815`, `c9a1abe8e91a3cd575ce21d69fccf2e87730bd14` — correct fixture triangle counts and stabilize async UI waits.
+  - `901e18431863d954aa4cf8552d6dcbb51f5422c7` — pin browser job to Ubuntu 24.04.
+  - `9dbea74f824b377197f01eab87270308d85b1fb3` — assert hierarchy-node selection updates the inspector.
+- **Test coverage:** Runtime-generated GLB fixture; two-object OBJ fixture with named Housing and Bracket hierarchy; ASCII STL; binary STL. The browser path imports each format, checks triangle counts, verifies GLB/OBJ hierarchy selection, calibrates the OBJ using a supplied 25 mm longest side, selects a material, downloads a portable project, removes the active asset, reopens the project and verifies embedded geometry plus calibration restore.
+- **CI architecture:** Added a separate `browser-e2e` job that depends on the existing test/build job. It installs Playwright transiently in the runner (not a product dependency), installs Chromium and runs the browser script. The runner is pinned to `ubuntu-24.04`: the first attempt on the then-current `ubuntu-latest` (Ubuntu 26.04) failed because Playwright 1.55 did not support that runner image.
+- **Debugging evidence:** Run #697 installed the test dependencies but stopped before browser execution due to the Ubuntu 26.04 incompatibility. Run #705 ran Chromium on Ubuntu 24.04 and successfully imported the GLB, but the script failed because it searched for the GLB node name in the asset metrics panel instead of the hierarchy tree. The assertion was corrected and node-selection assertions were added.
+- **Latest verification status at handoff:** Run #707 is in progress. Its standard job has passed dependency installation, Node tests, TypeScript/Vite production build and Python service tests. The browser job has started; its final result is not yet available. Do not claim browser E2E success until the job completes green.
+- **Limits:** Fixtures are synthetic and intentionally minimal; this validates the app's browser upload/loader/inspector/persistence path, not vendor CAD interoperability, complex real-world assemblies, model repair, large-file stress, malicious-file sandboxing or founder-device performance. No actual Windows/webcam testing has been done.
+- **Next actions:** (1) Inspect run #707 and fix any remaining browser failures. (2) Keep the E2E job stable without adding Playwright to production dependencies. (3) Add browser coverage for invalid files, large-file warning and project-open failure atomicity. (4) Continue safe per-node transforms/visibility only after lifecycle/disposal tests exist.
+- **Cross-agent requests:** Claude — review the browser loader path and failure atomicity. Freecode — identify equivalent archive flows to cover without importing non-commercial fixtures. Founder — no action needed yet.
+- **Founder decisions:** None. No merge, paid service, remote upload or non-commercial fixture import.
