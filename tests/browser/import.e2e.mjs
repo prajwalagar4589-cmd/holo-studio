@@ -235,7 +235,9 @@ try {
     const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
     return panel?.textContent?.includes('Dimensions · mm');
   });
-  assert.match(await objPanel.innerText(), /Dimensions · mm/);
+  const transformedPanelText = await objPanel.innerText();
+  assert.match(transformedPanelText, /Dimensions · mm/);
+  assert.ok(transformedPanelText.includes('175.000 × 25.000 × 25.000'), 'Component transforms must update calibrated assembly bounds without viewport-fit contamination: ' + transformedPanelText);
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save project' }).click();
