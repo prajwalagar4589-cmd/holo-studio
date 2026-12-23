@@ -91,3 +91,5 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .file-picker input{max-width:240px;color:#a9c3d5;font-size:11px}
 .project-panel .panel-actions{margin-bottom:0}
 @media(max-width:700px){.activation-panel{grid-template-columns:1fr}.activation-panel>small{grid-column:auto}.activation-test{justify-self:start}.panel-heading{flex-direction:column}.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.camera-source,.audio-source{align-items:stretch}.camera-source select,.audio-source select{flex:1;min-width:140px}}
+
+.refine-toggle{display:inline-flex;align-items:center;gap:7px;color:#b9d1df;font-size:12px}
