@@ -179,3 +179,16 @@ Append a new entry using this template:
 - **Status:** PR published; automated checks pending.
 - **Limitations or risks:** Browser download and file-picker behaviour still needs E2E validation.
 - **Next action requested:** Review CI and the full PR stack before considering integration.
+
+
+## 2026-12-23 — ChatGPT — Project save TypeScript CI correction
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Fix the first GitHub Actions build failure found after publishing PR #11.
+- **Branch:** `codex/project-save-load`.
+- **Commit / PR:** Fix commit 7fb30725b87ce5b28c6fb78986aa2d71c93d7d88; PR #11.
+- **Files changed:** `src/main.tsx` — annotate the restored scene-part lookup callback because the imported JavaScript scene module does not provide a TypeScript inference type.
+- **Tests run and results:** The first CI attempt ran all 35 Node tests successfully (including all 7 new project-file tests) but failed TypeScript build with TS7006 at the untyped lookup callback. This commit addresses that exact diagnostic; rerun is pending.
+- **Status:** CI failure diagnosed and fix pushed; verification pending.
+- **Limitations or risks:** npm audit reported 2 existing dependency vulnerabilities (one moderate, one critical); no dependency upgrades were attempted in this feature patch.
+- **Next action requested:** Confirm the new CI run passes npm test, npm run build and Python tests. If it does, add browser-level save/open tests before product readiness claims.
