@@ -89,3 +89,12 @@ test('refuses to save a project larger than the parser reopen limit', () => {
     /exceeds the 10 MB reopen limit/
   );
 });
+
+test('refuses UTF-8 project bytes above the reopen limit even when JS character count is smaller', () => {
+  const unicodeNote = '😀'.repeat(2_600_000);
+  const measures = [{ ...workspace.measures[0], note: unicodeNote }];
+  assert.throws(
+    () => serializeProjectDocument({ parts: pen, workspace: { ...workspace, measures } }),
+    /exceeds the 10 MB reopen limit/
+  );
+});
