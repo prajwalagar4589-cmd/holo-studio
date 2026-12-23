@@ -18,6 +18,7 @@ export type ImportedAsset = {
   triangleCount: number;
   fileSize: number;
   sourceSha256?: string;
+  sourceFile: File;
   sourceUnits: 'unspecified';
   fitScale: number;
   warnings: string[];
@@ -111,6 +112,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     ...stats,
     fileSize: file.size,
     sourceSha256,
+    sourceFile: file,
     sourceUnits: 'unspecified',
     fitScale,
     warnings,
