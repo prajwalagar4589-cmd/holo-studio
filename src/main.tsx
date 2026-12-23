@@ -106,7 +106,7 @@ function App() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus('Project file exported. Keep the .holo.json file to reopen this workspace later.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save project.');
