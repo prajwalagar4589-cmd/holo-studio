@@ -108,3 +108,11 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .camera-preview{display:flex;flex-direction:column;gap:5px;grid-column:1/-1;width:min(260px,100%);padding:8px;border:1px solid #31546b;border-radius:8px;background:#081621}
 .camera-preview video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:5px;background:#03080c}
 .camera-preview small{color:#82a9c0;font-size:10px;letter-spacing:.06em}
+
+
+.plan-trace-room-list{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;color:#a9c3d5;font-size:12px}
+.plan-trace-room-list button{padding:5px 9px;font-size:11px}
+.plan-trace-room-list button.active{border-color:#ffce61;color:#ffe2a1;background:#3a3019}
+.plan-trace-room-list span{color:#819eaf;font-size:11px}
+.room-vertex-handle{cursor:grab;touch-action:none}
+.room-vertex-handle:active{cursor:grabbing}
