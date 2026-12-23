@@ -98,7 +98,8 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     'Viewport fit scaling is visual only and does not alter reported source dimensions.',
     ...(format === 'obj' ? ['OBJ material libraries and referenced texture files are not imported.'] : []),
     ...(format === 'stl' ? ['STL has no component hierarchy or material metadata.'] : []),
-    ...(preflight.externalResources === 'blocked' ? ['External file references are blocked; the asset must be self-contained.'] : [])
+    ...(preflight.externalResources === 'blocked' ? ['External file references are blocked; the asset must be self-contained.'] : []),
+    ...(!sourceSha256 ? ['Web Crypto is unavailable; a source SHA-256 provenance hash was not recorded.'] : [])
   ];
 
   return {
