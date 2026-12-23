@@ -285,6 +285,8 @@ try {
   const download = await downloadPromise;
   const projectPath = join(temp, 'roundtrip.holo.json');
   await download.saveAs(projectPath);
+  const savedProjectDocument = JSON.parse(await readFile(projectPath, 'utf8'));
+  assert.match(savedProjectDocument.asset.sourceSha256, /^[a-f0-9]{64}$/);
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
   await page.locator('input[type="file"]').nth(1).setInputFiles(projectPath);
@@ -307,11 +309,11 @@ try {
   assert.equal(await page.locator('#node-visibility-toggle').innerText(), 'Hide selected node', 'Reset should restore original component visibility');
 
   const invalidDocument = JSON.parse(await readFile(projectPath, 'utf8'));
-  invalidDocument.schemaVersion = 999;
+  invalidDocument.asset.sourceSha256 = '0'.repeat(64);
   await writeFile(fixtures.invalidProject, JSON.stringify(invalidDocument));
   await page.locator('input[type="file"]').nth(1).setInputFiles(fixtures.invalidProject);
-  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Could not open project:'));
-  assert.match(await restoredPanel.innerText(), /fixture\.obj/, 'Rejected project must not replace the active imported asset');
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.includes('Embedded asset SHA-256'));
+  assert.match(await restoredPanel.innerText(), /fixture\.obj/, 'Hash-mismatched project must not replace the active imported asset');
 
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
