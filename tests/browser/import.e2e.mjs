@@ -224,6 +224,26 @@ try {
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
+  await page.route('http://127.0.0.1:8000/draft', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      schemaVersion: 1,
+      source: 'ollama-local',
+      model: 'gemma3:4b',
+      parts: [
+        { id: 'housing', size: [2, 12, 2], position: [0, 0, 0], color: '#246b9c', material: 'ABS' },
+        { id: 'shaft', size: [0.8, 10, 0.8], position: [0, -11, 0], color: '#b8c1c8', material: 'Stainless steel' }
+      ],
+      warnings: ['Mocked local adapter response for UI contract testing.']
+    })
+  }));
+  await page.locator('#ai-model').selectOption('gemma3:4b');
+  await page.locator('#ai-prompt').fill('Design a two-part shaft coupling');
+  await page.locator('#ai-generate').click();
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.includes('added 2 parametric draft parts'));
+  const aiPartOptions = await page.locator('#part-select option').allTextContents();
+  assert.equal(aiPartOptions.filter(value => value.startsWith('ai')).length, 2, 'Local AI draft should add two validated parts to the assembly');
 
   const glbPanel = await importFixture(page, fixtures.glb, 'GLB');
   const glbTree = page.locator('.import-tree');
