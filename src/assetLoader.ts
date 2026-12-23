@@ -21,6 +21,7 @@ export type ImportedAsset = {
   warnings: string[];
   projectDataUrl?: string;
   geometryAnalysis: ReturnType<typeof analyzeTriangleMesh>;
+  meshBuffers: { positions: number[]; indices: number[] };
 };
 
 function parseGltf(data: ArrayBuffer): Promise<Object3D> {
@@ -142,6 +143,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     fitScale,
     warnings,
     projectDataUrl,
-    geometryAnalysis
+    geometryAnalysis,
+    meshBuffers: buffers
   };
 }
