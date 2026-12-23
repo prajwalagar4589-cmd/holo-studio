@@ -187,3 +187,10 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - **Browser E2E diagnostic update (23 December 2026):** Run #707 passed the standard Node/build/Python checks but exposed a hierarchy-selection-to-inspector assertion failure after GLB import. The test now separately checks that the tree row receives its selected state and then validates the inspector label; import errors are also surfaced directly. Run #715 is checking this revision; browser result remains pending.
 - **Browser E2E assertion correction:** Run #715 confirmed the GLB hierarchy row selection and inspector state were working (`Selected node: FixturePart · parent: Group`); the test regex was over-escaped and incorrectly expected a literal backslash. Corrected the whitespace matcher in commit `05dd421`. Run #721 is queued; no full browser pass is claimed yet.
+
+### 2026-12-23 — Geometry accounting and project-save safety fixes
+
+- Imported GLB/glTF scenes using `EXT_mesh_gpu_instancing` now expand each instance transform into the inspector's geometry buffers and multiply effective mesh, vertex and triangle counts by instance count. Added tests for two transformed box instances, including world-space bounds and combined volume.
+- Project serialization now rejects a formatted `.holo.json` document above the same 10,000,000-character limit enforced by project reopening. The app reports a save-time error instead of downloading a project it cannot reopen.
+- Browser CI exposed Chromium's `application/x-tgif` MIME mapping for local OBJ files. Added it to the OBJ allowlist and a regression test.
+- **Verification:** GitHub Actions run #740 passed 54/54 Node tests, TypeScript/Vite production build and Python service tests. The Chromium browser job is still running; no full browser E2E pass is claimed yet.
