@@ -5,6 +5,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { preflightAsset } from './assetImport.mjs';
 import { analyzeTriangleMesh } from './meshAnalysis.mjs';
+import { disposeImportedAsset } from './assetLifecycle.mjs';
 export { disposeImportedAsset } from './assetLifecycle.mjs';
 
 export type ImportedAsset = {
@@ -69,6 +70,7 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
   const root = new Group();
   root.name = file.name;
   root.add(object);
+  try {
   root.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(root);
   if (bounds.isEmpty()) throw new Error('The file loaded but contains no renderable geometry');
@@ -121,5 +123,9 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     geometryAnalysis,
     meshBuffers: buffers
   };
+  } catch (error) {
+    disposeImportedAsset(root);
+    throw error;
+  }
 }
 
