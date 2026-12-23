@@ -67,12 +67,14 @@ function validateWorkspace(workspace, parts) {
 
 export function createProjectDocument({ parts, workspace, asset = null }) {
   validateParts(parts);
+  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl))) throw new Error('Invalid or oversized embedded asset');
   return {
     format: FORMAT,
     schemaVersion: VERSION,
     savedAt: new Date().toISOString(),
     scene: { parts: structuredClone(parts) },
-    workspace: validateWorkspace(workspace, parts)
+    workspace: validateWorkspace(workspace, parts),
+    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl } : null
   };
 }
 
@@ -88,12 +90,15 @@ export function parseProjectDocument(input) {
   if (!document.scene || typeof document.scene !== 'object') throw new Error('Project is missing its scene');
   validateParts(document.scene.parts);
   const workspace = validateWorkspace(document.workspace, document.scene.parts);
+  const asset = document.asset ?? null;
+  if (asset !== null && (!asset || typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255 || typeof asset.dataUrl !== 'string' || asset.dataUrl.length > 8_500_000 || !/^data:[^,]*;base64,/.test(asset.dataUrl))) throw new Error('Invalid or oversized embedded asset');
   return {
     format: FORMAT,
     schemaVersion: VERSION,
     savedAt: document.savedAt,
     scene: { parts: structuredClone(document.scene.parts) },
-    workspace
+    workspace,
+    asset: asset ? { name: asset.name, dataUrl: asset.dataUrl } : null
   };
 }
 
