@@ -105,6 +105,7 @@ function App() {
   const [micMonitoring, setMicMonitoring] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiModel, setAiModel] = useState('llama3.1:latest');
+  const [refineCurrent, setRefineCurrent] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiPreview, setAiPreview] = useState<any | null>(null);
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
@@ -298,10 +299,20 @@ function App() {
     setAiWarnings([]);
     setStatus('Sending the design brief to local Ollama…');
     try {
+      const baseParts = refineCurrent
+        ? scene.entities.filter((entity: any) => entity.kind === 'part' && Array.isArray(entity.attributes?.legacySize)).map((entity: any, index: number) => ({
+            id: entity.attributes.sourcePartId || `part_${index + 1}`,
+            size: [...entity.attributes.legacySize],
+            position: [...entity.transform.translation],
+            color: scene.materials.find((material: any) => material.id === entity.materialRefs?.[0])?.baseColor ?? '#aab9c4',
+            material: entity.attributes.material ?? 'ABS'
+          }))
+        : null;
+      if (refineCurrent && !baseParts?.length) throw new Error('The current scene has no supported parametric parts to refine yet.');
       const response = await fetch('/api/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel })
+        body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel, base_parts: baseParts })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Local AI draft service is unavailable');
@@ -314,7 +325,7 @@ function App() {
       ]);
       setSelected('');
       setExploded(true);
-      setStatus(`Local model ${data.model || aiModel} returned a reviewable draft. Accept or discard it before changing the saved scene.`);
+      setStatus(`Local model ${data.model || aiModel} returned a reviewable ${refineCurrent ? 'revision' : 'draft'}. Accept or discard it before changing the saved scene.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Local AI draft failed. Start Ollama and the local scene service.');
     } finally {
@@ -749,7 +760,8 @@ function App() {
           <option value="llama3.1:latest">llama3.1:latest</option>
           <option value="gemma3:4b">gemma3:4b</option>
         </select>
-        <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy}>{aiBusy ? 'Generating locally…' : 'Generate concept'}</button>
+        <label className="refine-toggle"><input aria-label="Refine current assembly" type="checkbox" checked={refineCurrent} onChange={(event) => setRefineCurrent(event.target.checked)} /> Refine current assembly</label>
+        <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy}>{aiBusy ? 'Generating locally…' : refineCurrent ? 'Generate revision' : 'Generate concept'}</button>
         <span className="muted">Type your design brief. Local speech-to-text is a later integration; no browser cloud transcription is used.</span>
       </div>
       {aiPreview && <div className="ai-preview">
