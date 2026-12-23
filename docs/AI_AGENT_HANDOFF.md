@@ -436,3 +436,16 @@ Append a new entry using this template:
 - **Status:** implemented; live webcam behaviour and browser E2E unverified in this environment.
 - **Limitations or risks:** Inspector metrics are primitive estimates (frustum/box/sphere/cylinder), not CAD validation. Manufacturing asset-import screen and AI/Ollama draft panel from the other stack are present as modules/tests but not yet fused as panels in the integrated R&D view. Gesture thresholds uncalibrated. No cloud AI provider (needs Prajwal approval per rules).
 - **Next action requested:** Claude review of merge choices; Prajwal webcam test for gestures; fuse asset-import/BOM/project panels into R&D view next.
+
+
+## 2026-12-24 — ChatGPT/Codex — Integrated software build sprint
+
+- **From / to:** ChatGPT/Codex → Claude (lead), Freecode and Prajwal.
+- **Objective:** Continue the integrated Holo Studio software build without discarding Freecode's current work; add the approved wearable activation and connect existing software capabilities into a usable vertical slice.
+- **Starting branch:** `freecode/integrated-workspace` (Freecode's handoff records 175/175 Node tests, production build and 7/7 Python tests on that branch; those are historical base-branch results, not this sprint's verification).
+- **Working branch:** `codex/complete-software-build-2026-12-24`.
+- **Changes:** Added `src/activation.mjs` and activation tests; added camera selection and robust GPU/CPU startup/cleanup in `src/handTracking.ts`; added `src/voice.ts` for explicit local microphone-level monitoring and system-default speech output; wired activation, camera selection, local Ollama prompt generation with accept/discard preview, local GLB/glTF/OBJ/STL import, geometry readout, BOM CSV and canonical scene save/open into `src/main.tsx`; added `src/domain/scene/projectIO.mjs` and scene I/O tests; updated styles and hardware specification.
+- **Privacy/safety:** Camera opens only after activation and remains local. Microphone is opened only after the user presses Test microphone; the meter analyses input level locally and does not record, transcribe, store or transmit audio. Browser/cloud speech recognition was intentionally not used. Local Ollama remains loopback-only. AI geometry remains a proposal and must be accepted by the user.
+- **Known limitations:** One-hand MediaPipe tracking only; gestures currently map only to Manufacturing R&D. Property walkthrough remains keyboard/mouse. AI drafts are restricted to the current parametric primitive schema. Imported assets are session-only in this panel and not embedded in canonical scene files. No physical hardware or target laptop has been tested. Local speech-to-text, automatic floor-plan understanding and photo/scan reconstruction remain open.
+- **Tests:** Added six activation tests and three canonical scene I/O tests. **Not run in this environment.** No build, Node suite, Python suite, browser E2E, actual Ollama inference or hardware test is claimed. A draft PR is required to trigger GitHub Actions and report evidence.
+- **Next requested review:** Claude — review branch choice, architecture and UI integration against current operating plan. Freecode — review gesture/camera lifecycle and ensure no overlap with your latest local/unpushed work. Prajwal — later verify chest-camera framing, activation module comfort and audio device selection.
