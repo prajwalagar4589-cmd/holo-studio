@@ -39,3 +39,10 @@ test('CSV export quotes component names and preserves hidden state and user mate
   assert.match(csv, /"Hidden"/);
   assert.match(csv, /"Aluminium"/);
 });
+
+test('CSV export neutralizes spreadsheet formula-leading component names', () => {
+  const csv = serializeImportedBomCsv([
+    { component: '=HYPERLINK("https://example.invalid")', path: '0', quantity: 1, vertices: 3, triangles: 1, visible: true }
+  ]);
+  assert.match(csv, /"'=HYPERLINK/);
+});
