@@ -156,3 +156,8 @@ The UI must always show the current state. A camera or tracking failure must nev
 ## Live camera framing preview
 
 The integrated R&D activation panel now shows a compact live preview using the same stream opened by MediaPipe. It is visible only while tracking is active and is removed on standby. Use it to check whether the shirt/collar camera sees the full intended hand zone. This does not replace physical framing/comfort tests.
+
+ 
+## Two-hand gesture mode
+
+The software can optionally track two hands. The user selects a part, pinches with both hands and moves them apart/together to scale the part; releasing both hands commits the scale. The setting can be disabled before activation if the target laptop cannot sustain the extra tracking load. Both hands must remain in the camera frame.
