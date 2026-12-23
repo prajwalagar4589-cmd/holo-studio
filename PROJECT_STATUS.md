@@ -354,3 +354,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Local Ollama drafting now supports a refinement pass: the current supported parametric assembly is validated and sent as context, and the model returns a complete revised proposal for user acceptance or discard. Material and scale metadata are retained through canonical-scene conversion.
 
 - The local AI generator now supports frustum, cylinder, box and sphere primitives plus schema-validated revision context. It remains concept geometry, not CAD-grade output.
+
+- Added opt-in local Gemma 3 floor-plan room-outline suggestions. Image bytes are size/type checked and sent only to loopback Ollama; returned normalized polygons are validated, overlaid and require user acceptance. Metric calibration and openings remain manual; no photorealistic photo/scan reconstruction is implemented.
