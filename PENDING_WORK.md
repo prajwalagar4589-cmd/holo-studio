@@ -584,3 +584,13 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Validate refinement quality with several real prompts on the founder's installed llama3.1 and gemma3:4b models; inspect IDs, unchanged-part stability and dimensions.
 - [x] Expand the primitive schema to frustum, cylinder, box and sphere with shape-aware rendering and mass estimates.
 - [ ] Add allowlisted mechanical features such as holes, slots, shafts, plates and patterns; do not claim arbitrary CAD generation.
+
+### Local vision / property plan update — 24 December 2026
+- [x] Add a loopback-only vision endpoint for PNG/JPEG/WebP floor plans using the installed Gemma 3 vision model.
+- [x] Validate image type/signature/size and normalized room polygon schema before display.
+- [x] Add explicit user-triggered room suggestions, amber review overlays, and add/discard controls.
+- [x] Add mocked service and browser contract tests; no real image/model quality is claimed.
+- [ ] Validate the model against a rights-cleared floor-plan benchmark with known room boundaries and report polygon IoU / room recall.
+- [ ] Add user editing of AI room polygons, automatic opening suggestions, and confidence/uncertainty localization.
+- [ ] Use reviewed room geometry plus calibrated scale to create the 3D property, then test wall alignment and navigation.
+- [ ] Photo/scan-to-photorealistic reconstruction remains unimplemented; define a separate local vision/3D reconstruction pipeline before claiming this feature.
