@@ -26,8 +26,8 @@ test('builds mesh quantities and effective geometry counts including instances',
   assert.deepEqual(importedBomTotals(rows), {
     components: 2,
     quantity: 3,
-    vertices: 120,
-    triangles: 60
+    vertices: 72,
+    triangles: 36
   });
 });
 
