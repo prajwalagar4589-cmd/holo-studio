@@ -54,3 +54,82 @@ test('rejects unsafe variant and measurement references', () => {
 test('rejects invalid build envelope values', () => {
   assert.throws(() => createProjectDocument({ parts: pen, workspace: { ...workspace, buildEnvelope: { x: '-1', y: '', z: '' } } }), /build envelope X/);
 });
+
+test('project round-trip preserves a validated embedded local asset', () => {
+  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==', referenceMm: '120', material: 'Aluminium', sourceSha256: 'a'.repeat(64), nodeOverrides: [{ path: '0/1', visible: false, position: [1, 2, 3], rotationDeg: [0, 0, 90], scale: [2, 2, 2] }] };
+  const loaded = parseProjectDocument(serializeProjectDocument({ parts: pen, workspace, asset }));
+  assert.deepEqual(loaded.asset, asset);
+});
+
+test('rejects malformed or oversized embedded assets', () => {
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { name: '../bad.glb', dataUrl: 'https://example.com/model.glb' } }), /embedded asset/);
+  assert.throws(() => parseProjectDocument({ ...createProjectDocument({ parts: pen, workspace }), asset: { name: 'bad.glb', dataUrl: 'data:application/octet-stream;base64,' + 'A'.repeat(8_500_001) } }), /embedded asset/);
+});
+
+test('loads legacy project documents without an asset as asset-free projects', () => {
+  const doc = createProjectDocument({ parts: pen, workspace });
+  delete doc.asset;
+  assert.equal(parseProjectDocument(doc).asset, null);
+});
+
+test('rejects invalid imported asset calibration and material', () => {
+  const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, referenceMm: '-1' } }), /embedded asset/);
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, material: 'Unobtainium' } }), /embedded asset/);
+});
+
+test('refuses to save a project larger than the parser reopen limit', () => {
+  const measures = Array.from({ length: 10000 }, (_, index) => ({
+    ...workspace.measures[0],
+    id: index + 1,
+    note: 'x'.repeat(1100)
+  }));
+  assert.throws(
+    () => serializeProjectDocument({ parts: pen, workspace: { ...workspace, measures } }),
+    /exceeds the 10 MB reopen limit/
+  );
+});
+
+test('refuses UTF-8 project bytes above the reopen limit even when JS character count is smaller', () => {
+  const unicodeNote = '😀'.repeat(2_600_000);
+  const measures = [{ ...workspace.measures[0], note: unicodeNote }];
+  assert.throws(
+    () => serializeProjectDocument({ parts: pen, workspace: { ...workspace, measures } }),
+    /exceeds the 10 MB reopen limit/
+  );
+});
+
+test('rejects invalid imported-node overrides in embedded assets', () => {
+  const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, nodeOverrides: [{ path: '../escape', visible: false }] } }), /path/);
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, nodeOverrides: [{ path: '0', scale: [1, 0, 1] }] } }), /scale/);
+});
+
+test('rejects malformed source SHA-256 provenance hashes', () => {
+  const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, sourceSha256: 'not-a-hash' } }), /SHA-256/);
+});
+
+test('accepts a validated external asset sidecar manifest', () => {
+  const document = createProjectDocument({
+    parts: pen,
+    workspace,
+    asset: {
+      name: 'large-assembly.glb',
+      externalPath: 'assets/source.glb',
+      sourceSha256: 'b'.repeat(64),
+      referenceMm: '100',
+      material: 'ABS',
+      nodeOverrides: []
+    }
+  });
+  assert.equal(document.asset.externalPath, 'assets/source.glb');
+  assert.equal(document.asset.dataUrl, undefined);
+  assert.equal(parseProjectDocument(JSON.stringify(document)).asset.sourceSha256, 'b'.repeat(64));
+});
+
+test('rejects unsafe or ambiguous external asset package paths', () => {
+  const base = { name: 'large-assembly.glb' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, externalPath: '../secret.glb' } }), /external asset package path/);
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, externalPath: 'assets/source.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' } }), /exactly one/);
+});

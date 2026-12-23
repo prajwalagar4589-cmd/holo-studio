@@ -62,3 +62,18 @@ test('recognizes ASCII STL header and requires content', () => {
   assert.throws(() => preflightAsset({ name: 'part.stl', size: 8, text: 'not stl' }), /header/);
   assert.throws(() => preflightAsset({ name: 'part.obj', size: 8 }), /content is required/);
 });
+
+test('accepts generic MIME types commonly assigned to local glTF and STL files', () => {
+  const gltf = JSON.stringify({ asset: { version: '2.0' } });
+  assert.equal(preflightAsset({ name: 'part.gltf', size: gltf.length, mimeType: 'application/octet-stream', text: gltf }).format, 'gltf');
+  assert.equal(preflightAsset({ name: 'part.stl', size: 13, mimeType: 'text/plain', text: 'solid sample\n' }).format, 'stl');
+});
+
+test('accepts the application/x-tgif MIME type Chromium assigns to OBJ files', () => {
+  assert.equal(preflightAsset({
+    name: 'fixture.obj',
+    size: 20,
+    mimeType: 'application/x-tgif',
+    text: 'o Housing\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3'
+  }).format, 'obj');
+});

@@ -99,3 +99,28 @@ test('analysis does not mutate supplied geometry buffers', () => {
   assert.deepEqual([...positions], beforePositions);
   assert.deepEqual([...indices], beforeIndices);
 });
+
+
+test('sums disconnected closed solids even when their winding conventions differ', () => {
+  const offset = 3;
+  const secondCubePositions = cubePositions.map((value, index) => value + (index % 3 === 0 ? offset : 0));
+  const positions = [...cubePositions, ...secondCubePositions];
+  const reversedSecondCube = [];
+  for (let i = 0; i < cubeIndices.length; i += 3) {
+    reversedSecondCube.push(
+      cubeIndices[i] + 8,
+      cubeIndices[i + 2] + 8,
+      cubeIndices[i + 1] + 8
+    );
+  }
+  const result = analyzeTriangleMesh({
+    positions,
+    indices: [...cubeIndices, ...reversedSecondCube]
+  }, { mmPerUnit: 1, densityGPerCm3: 2.7 });
+
+  assert.equal(result.edgeClosed, true);
+  assert.equal(result.consistentWinding, true);
+  assert.ok(Math.abs(result.volumeMm3 - 2) < 1e-9);
+  assert.ok(Math.abs(result.massGrams - 0.0054) < 1e-9);
+  assert.ok(result.warnings.some(warning => /Disconnected closed shells/.test(warning)));
+});

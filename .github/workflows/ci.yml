@@ -1,5 +1,12 @@
 name: Verify
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'docs/**']
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths-ignore: ['README.md', 'docs/**']
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,3 +22,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: python -m unittest discover -s service
+
+  browser-e2e:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/import.e2e.mjs

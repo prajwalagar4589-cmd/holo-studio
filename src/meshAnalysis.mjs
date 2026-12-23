@@ -69,7 +69,22 @@ export function analyzeTriangleMesh({ positions, indices = null }, {
 
   const edges = new Map();
   let areaSceneUnits2 = 0;
-  let signedVolumeSceneUnits3 = 0;
+  const triangleVolumes = [];
+  const componentParent = Array.from({ length: p.length / 3 }, (_, index) => index);
+  const findComponent = index => {
+    let root = index;
+    while (componentParent[root] !== root) root = componentParent[root];
+    while (componentParent[index] !== index) {
+      const next = componentParent[index];
+      componentParent[index] = root;
+      index = next;
+    }
+    return root;
+  };
+  const joinComponents = (a, b) => {
+    const rootA = findComponent(a), rootB = findComponent(b);
+    if (rootA !== rootB) componentParent[rootB] = rootA;
+  };
   let degenerateTriangles = 0;
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -91,18 +106,28 @@ export function analyzeTriangleMesh({ positions, indices = null }, {
     const doubleArea = Math.hypot(...normal);
     if (doubleArea <= 1e-14) { degenerateTriangles++; continue; }
     areaSceneUnits2 += doubleArea / 2;
-    signedVolumeSceneUnits3 += dot(a, cross(b, c)) / 6;
+    triangleVolumes.push({ vertex: ia, signedVolume: dot(a, cross(b, c)) / 6 });
+    joinComponents(ia, ib); joinComponents(ib, ic);
     addEdge(ia, ib); addEdge(ib, ic); addEdge(ic, ia);
   }
 
   const edgeClosed = degenerateTriangles === 0 && edges.size > 0 && [...edges.values()].every(edge => edge.count === 2);
   const consistentWinding = edgeClosed && [...edges.values()].every(edge => edge.directionBalance === 0);
+  const signedVolumeByComponent = new Map();
+  for (const face of triangleVolumes) {
+    const component = findComponent(face.vertex);
+    signedVolumeByComponent.set(component, (signedVolumeByComponent.get(component) ?? 0) + face.signedVolume);
+  }
+  // Separate closed solids may legitimately use opposite winding conventions.
+  // Sum each connected shell's absolute volume instead of allowing cancellation.
+  const enclosedVolumeSceneUnits3 = [...signedVolumeByComponent.values()].reduce((sum, volume) => sum + Math.abs(volume), 0);
   const dimensions = max.map((v, i) => (v - min[i]) * mmPerUnit);
-  const volumeMm3 = consistentWinding ? Math.abs(signedVolumeSceneUnits3) * mmPerUnit ** 3 : null;
+  const volumeMm3 = consistentWinding ? enclosedVolumeSceneUnits3 * mmPerUnit ** 3 : null;
   const surfaceAreaMm2 = areaSceneUnits2 * mmPerUnit ** 2;
   const warnings = [];
   if (!edgeClosed) warnings.push('Mesh is open, has non-manifold edges, or contains degenerate triangles; enclosed volume is unavailable.');
   else if (!consistentWinding) warnings.push('Triangle winding is inconsistent; enclosed volume is unavailable.');
+  if (signedVolumeByComponent.size > 1) warnings.push('Disconnected closed shells are summed as separate solids; nested cavity relationships are not inferred and may be over-counted.');
   warnings.push('Self-intersections, internal cavities, vertex-manifoldness, shell orientation semantics and CAD tolerances are not checked.');
 
   return {

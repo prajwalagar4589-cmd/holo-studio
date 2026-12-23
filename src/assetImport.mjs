@@ -2,9 +2,9 @@ const MAX_ASSET_BYTES = 50 * 1024 * 1024;
 const FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const MIME_BY_FORMAT = {
   glb: new Set(['model/gltf-binary', 'application/octet-stream']),
-  gltf: new Set(['model/gltf+json', 'application/json', 'text/plain']),
-  obj: new Set(['model/obj', 'text/plain', 'application/octet-stream']),
-  stl: new Set(['model/stl', 'application/sla', 'application/octet-stream'])
+  gltf: new Set(['model/gltf+json', 'application/json', 'text/plain', 'application/octet-stream']),
+  obj: new Set(['model/obj', 'text/plain', 'application/octet-stream', 'application/x-tgif']),
+  stl: new Set(['model/stl', 'application/sla', 'application/octet-stream', 'text/plain'])
 };
 
 function extensionOf(name) {
@@ -45,7 +45,7 @@ export function preflightAsset({ name, size, mimeType = '', bytes, text } = {}) 
       ...(Array.isArray(document.buffers) ? document.buffers : []),
       ...(Array.isArray(document.images) ? document.images : [])
     ].map(item => item?.uri).filter(uri => uri !== undefined);
-    if (uris.some(uri => typeof uri !== 'string' || (!uri.startsWith('data:') && !uri.startsWith('blob:')))) {
+    if (uris.some(uri => typeof uri !== 'string' || !uri.startsWith('data:'))) {
       throw new Error('External glTF resources are blocked; use a self-contained file');
     }
   }

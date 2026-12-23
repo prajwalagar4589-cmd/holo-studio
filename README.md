@@ -142,3 +142,108 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - This is deliberately **not** advertised as working model import. Geometry parsing, viewport integration, hierarchy and transform preservation, unit handling, source hashing and topology validation remain to be implemented and tested.
 - Added focused Node tests and [the preflight contract](docs/ASSET_IMPORT_PREFLIGHT.md). GitHub Actions run #584 is currently in progress; no passing result is claimed yet.
 - [PR #12](https://github.com/prajwalagar4589-cmd/holo-studio/pull/12) is stacked on PR #11. No branch has been merged.
+
+
+### 2026-12-23 — ChatGPT — Real local 3D asset loading and project embedding
+
+- Added a browser-side loader path for GLB/glTF 2.0, OBJ and STL using Three.js loaders after local preflight. Imported geometry is displayed in the existing manufacturing viewport; GLTF/OBJ scene hierarchy is retained in the loaded object graph.
+- The import inspector reports source-coordinate bounds and node/mesh/vertex/triangle counts. Source units remain explicitly unspecified; fit-to-viewport scaling is visual only and is not a physical calibration.
+- Embedded local source files up to 6 MB in portable `.holo.json` projects and restore them through the same loader. Larger files remain session-only and trigger a save warning. Project-store tests cover embedded-asset round trips and invalid/oversized assets.
+- Added post-parse limits of 20,000 nodes, 5 million vertices and 2 million triangles. These checks do not replace worker isolation or parser sandboxing.
+- Connected imported mesh buffers (including nested node transforms) to the triangle-mesh analyser. The inspector reports source-unit surface area, conservative enclosed volume and edge/winding diagnostics; these are not millimetres or manufacturing-certified results.
+- Not yet done: component-tree selection/editing, units/axis calibration, asset hashes, OBJ MTL/texture support, large-asset sidecar packaging and browser E2E with redistributable real fixtures.
+- See [real asset import contract](docs/REAL_ASSET_IMPORT.md). GitHub Actions must pass before calling this milestone verified.
+
+- **CI verification (23 December 2026):** GitHub Actions [run #620](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51269648318) completed successfully for the import implementation commit: dependency installation, Node tests (47/47), TypeScript/Vite production build and Python service tests all passed. This verifies automated checks, not browser interaction with real uploaded fixtures or Windows/webcam performance.
+
+- **Per-asset calibration follow-up:** The import inspector now accepts a known longest-side dimension in mm and an optional material density. It recalculates mesh dimensions, surface area, enclosed volume and rough mass. Without a length calibration, results stay in source units and mass is deliberately unavailable. Calibration/material choices are included in saved projects.
+
+- **Calibration CI verification (23 December 2026):** GitHub Actions [run #655](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270383852) completed successfully on the calibrated-import code: Node tests 49/49, TypeScript/Vite production build and Python service tests all passed. Browser E2E with real model fixtures remains outstanding.
+
+- **Imported component selection:** Clicking a mesh node highlights its bounds in the viewport and identifies its node/parent in the inspector. Node-level editing and a navigable full component tree remain future work.
+
+- **Selection-outline verification:** GitHub Actions [run #663](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270616914) passed after adding live bounding-box feedback for clicked imported mesh nodes. Node tests, TypeScript/Vite build and Python service tests all passed.
+
+- **Imported hierarchy navigator:** Added an indented, read-only component tree (first 100 nodes shown) for imported models. Selecting a tree row updates the selected node and viewport bounds highlight; per-node editing/reparenting remains future work.
+
+- **Hierarchy navigator CI:** GitHub Actions [run #674](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270763980) completed successfully after adding the read-only imported component tree. Node tests, TypeScript/Vite production build and Python service tests passed.
+
+
+### 2026-12-23 — ChatGPT — Imported multi-solid volume correctness
+
+- **Bug found:** Imported assemblies can contain multiple disconnected closed solids whose triangle winding conventions differ. The previous aggregate signed-volume sum could cancel their volumes while edge-closure and winding checks still passed, creating a misleadingly low volume and potentially misleading optional mass estimate.
+- **Fix:** The triangle-mesh analyser now identifies connected triangle components and sums each component's absolute signed volume. A regression test builds two disconnected cubes with opposite winding and expects the combined volume and density-based mass to equal the sum of both solids.
+- **Caveat:** Multiple disconnected shells trigger a warning. Nested cavity relationships are not inferred, so nested shells may be over-counted. This remains a screening estimate, not CAD-grade solid validation.
+- **Verification:** Code and regression test have been committed to the PR branch. CI has not yet reported a run for these commits; no pass is claimed.
+
+- **Multi-solid volume correction CI (23 December 2026):** GitHub Actions [run #684](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51271273258) passed for the mixed-winding disconnected-solid regression test. Dependency installation, Node tests, TypeScript/Vite production build and Python service tests all succeeded. This is automated CI only; browser fixture E2E and CAD validation remain outstanding.
+
+### 2026-12-23 — ChatGPT — Browser-level asset import test harness
+
+- Added a Chromium browser test that generates small local GLB, OBJ, ASCII STL and binary STL fixtures. It exercises import, triangle-count reporting, GLB/OBJ hierarchy selection, user calibration, material selection and `.holo.json` asset save/reopen.
+- Added a separate GitHub Actions browser job pinned to Ubuntu 24.04 because the pinned Playwright version did not support the current Ubuntu 26.04 `ubuntu-latest` image. Playwright is installed transiently in CI and is not a production dependency.
+- First browser attempt on Ubuntu 24.04 successfully imported GLB but exposed a mistaken test assertion (node name checked in the metrics panel rather than hierarchy tree). The test has been corrected and expanded to verify hierarchy selection.
+- **Current verification:** Run #707 standard Node/build/Python job passed; browser job is still running at the time of this entry. Do not treat browser E2E as passed until the complete run is green.
+
+- **Browser E2E diagnostic update (23 December 2026):** Run #707 passed the standard Node/build/Python checks but exposed a hierarchy-selection-to-inspector assertion failure after GLB import. The test now separately checks that the tree row receives its selected state and then validates the inspector label; import errors are also surfaced directly. Run #715 is checking this revision; browser result remains pending.
+- **Browser E2E assertion correction:** Run #715 confirmed the GLB hierarchy row selection and inspector state were working (`Selected node: FixturePart · parent: Group`); the test regex was over-escaped and incorrectly expected a literal backslash. Corrected the whitespace matcher in commit `05dd421`. Run #721 is queued; no full browser pass is claimed yet.
+
+### 2026-12-23 — Geometry accounting and project-save safety fixes
+
+- Imported GLB/glTF scenes using `EXT_mesh_gpu_instancing` now expand each instance transform into the inspector's geometry buffers and multiply effective mesh, vertex and triangle counts by instance count. Added tests for two transformed box instances, including world-space bounds and combined volume.
+- Project serialization now rejects a formatted `.holo.json` document above the same 10,000,000-character limit enforced by project reopening. The app reports a save-time error instead of downloading a project it cannot reopen.
+- Browser CI exposed Chromium's `application/x-tgif` MIME mapping for local OBJ files. Added it to the OBJ allowlist and a regression test.
+- **Verification:** GitHub Actions run #740 passed 54/54 Node tests, TypeScript/Vite production build and Python service tests. The Chromium browser job is still running; no full browser E2E pass is claimed yet.
+
+
+- **Browser E2E result:** GitHub Actions run #740 passed the full Chromium workflow: GLB, OBJ hierarchy, ASCII/binary STL, calibration, material selection and embedded project save/reopen. A second browser fixture now exercises glTF `EXT_mesh_gpu_instancing` through GLTFLoader and the inspector; runs #746/#747 are checking that additional path.
+
+
+### 2026-12-23 — ChatGPT — Imported component editing and large hierarchy navigation
+
+- Added selected-node visibility controls and local position, rotation (degrees) and scale editing for imported GLB/glTF/OBJ/STL hierarchies. Instanced meshes are transformed as a group.
+- Added persistent `.holo.json` node overrides using validated child-index paths. Project restore applies edits to the embedded asset before replacing the active workspace; geometry metrics are recomputed in source space, excluding viewport-fit transforms.
+- Replaced the hard 100-node truncation with searchable, paginated hierarchy navigation (100 rows per page). Hidden components remain included in aggregate geometry metrics.
+- Calibration is anchored to original file dimensions; transforms update assembly measurements under the same source-unit scale.
+- **Verification:** GitHub Actions run #795 passed 59/59 Node tests, TypeScript/Vite production build, Python service tests and Chromium E2E for component visibility/transform persistence across save/reopen. Run #811 is checking pagination/search with a generated 101-component OBJ fixture; browser result is pending.
+- **Limitations:** No vertex editing, reparenting, individual instance editing, mesh booleans, CAD repair or external CAD export. Assets above 6 MB still need sidecar packaging; their geometry and component overrides are not embedded in project files.
+
+
+## Current founder direction — 23 December 2026
+
+- **Primary product:** manufacturing R&D workspace for engineering teams, with imported assemblies, editable component hierarchy, geometry inspection, measurements, BOM and AI-assisted design as the core path.
+- **Secondary product track:** realistic real-estate planning and walkthroughs. It remains important, but does not displace manufacturing as the primary product.
+- **Pen model:** a test assembly and interaction fixture, not the product centre.
+- This current direction supersedes the earlier exploratory README wording that described real estate as the initial business focus. Historical entries above are retained for traceability.
+- **Repository visibility warning:** as of this update, GitHub API metadata reports `private: false` (public). The 22 December historical log saying the repository was private reflects the state at that time, not the current state. Founder should change visibility in GitHub settings if public access is unintended. No visibility change was made by this agent.
+- **CI efficiency:** workflow triggers now run on pull-request lifecycle/synchronization and pushes to `main`, with manual `workflow_dispatch`; this avoids duplicate push + pull-request runs for each feature-branch commit.
+
+
+### 2026-12-23 — BOM export and source-asset provenance
+
+- Added an imported mesh-level BOM with per-node quantity, effective vertices/triangles, visibility and user-selected material label. `InstancedMesh` contributes one quantity per instance. CSV export quotes fields and neutralizes formula-leading names, including whitespace-prefixed formulas.
+- Added SHA-256 over original imported file bytes when Web Crypto is available. The inspector shows a short fingerprint; `.holo.json` stores the full optional hash; project restore recomputes and verifies it before replacing active state. Older projects without hashes remain supported. A hash mismatch rejects the open atomically.
+- **Verification:** Run #842 passed 63/63 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E including instanced BOM quantity, hidden-component BOM state and CSV export. Run #851 passed 64/64 Node tests, production build and Python service tests; its browser job is checking SHA-256 manifest verification and mismatch rejection.
+- **Limits:** BOM is a draft quantity schedule, not a cost/procurement engine; duplicate component names are not grouped and material is not inferred per part. SHA-256 is a content fingerprint, not a digital signature or trusted publisher identity.
+
+
+### Portable project packaging for large imported assets — 23 December 2026
+
+- Added **Save portable package** (`.holo.zip`) for imported source files larger than the 6 MB `.holo.json` embedding cap. The archive contains a small project manifest and the original asset binary as a sidecar, retaining calibration, material and component overrides.
+- Added a dependency-free ZIP STORE reader/writer with CRC checks, strict path/entry/size validation and atomic restore. Supports source assets up to 50 MB within a 60 MB package; it intentionally rejects compressed/third-party ZIP variants and does not extract files to disk.
+- **Verification:** Run #863 passed 70/70 Node tests, TypeScript/Vite production build and Python service tests. Chromium E2E is checking a generated >6 MB OBJ export/open round-trip; large-package browser validation remains pending until that job passes.
+
+
+- **Portable package verification update:** GitHub Actions run #863 passed 70/70 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E. The browser imported a generated OBJ larger than 6 MB, exported `.holo.zip`, verified the manifest and exact sidecar byte length, then reopened the package and restored the asset/hash successfully.
+
+
+- **Portable package integrity test update:** Run #872 passed 70/70 Node tests, production build, Python service tests and Chromium E2E. In addition to the >6 MB package round-trip, the browser test flips a byte in the packaged sidecar, confirms CRC rejection, and verifies the active asset remains open. The ZIP reader's strict STORE-profile checks are covered by this run.
+
+
+### Local Ollama parametric draft workflow — 23 December 2026
+
+- Replaced the pen-only Python draft endpoint with a generic local Ollama adapter at `service/scene_service.py`. The frontend now offers `llama3.1:latest` and `gemma3:4b`, accepts a short design brief, validates the model's returned parts and adds them as a separate assembly.
+- The service calls only `127.0.0.1:11434/api/generate`, requests non-streaming JSON, binds to `127.0.0.1:8000`, restricts CORS to local Vite origins and validates 1–30 parts, unique IDs, finite bounded dimensions/positions, hex colours and known material keys before returning them.
+- **Current capability limit:** drafts use tapered-cylinder/frustum primitives only. No arbitrary mesh generation, drawing interpretation, tolerance inference, CAD-grade geometry, engineering certification or manufacturing approval.
+- **Verification boundary:** Python tests mock Ollama responses; Chromium E2E mocks the local HTTP adapter and verifies UI-to-scene wiring. Run #893 passed tests/build/Python/browser. No real Ollama inference, model quality, response latency or founder-laptop performance has been verified.
+- Setup and limitations: `docs/LOCAL_AI_DRAFTING.md`.
