@@ -99,6 +99,8 @@ function App() {
   const [reticle, setReticle] = useState<[number, number] | null>(null);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
+  const [cameraPreviewStream, setCameraPreviewStream] = useState<MediaStream | null>(null);
+  const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [voiceFeedback, setVoiceFeedback] = useState(false);
   const [selectedAudioInputId, setSelectedAudioInputId] = useState('');
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
@@ -262,19 +264,28 @@ function App() {
       const { createHandTracker } = await import('./handTracking');
       const tracker = createHandTracker(selectedCameraId || undefined);
       trackerRef.current = tracker;
-      await tracker.start(handleGestureLandmarks);
+      await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
       void refreshCameraDevices();
       setGestureStatus('active');
       setStatus('Hand tracking active locally. Point to aim, dwell or pinch to select, pinch-drag to move, open hand to toggle explode.');
       if (voiceFeedback) speakText('Holo Studio online');
     } catch {
       trackerRef.current = null;
+      setCameraPreviewStream(null);
       setGestureStatus('error');
       setStatus('Could not start the camera. Check browser permission - mouse and keyboard controls still work.');
     }
   }
 
   toggleGesturesRef.current = toggleGestures;
+
+  useEffect(() => {
+    const element = cameraPreviewRef.current;
+    if (!element) return;
+    element.srcObject = cameraPreviewStream;
+    if (cameraPreviewStream) void element.play().catch(() => setStatus('Camera preview could not start; gesture tracking may still be active.'));
+    return () => { element.srcObject = null; };
+  }, [cameraPreviewStream]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -621,6 +632,10 @@ function App() {
         </select>
         <button className="secondary small" onClick={() => void refreshCameraDevices()}>Refresh</button>
       </div>
+      {cameraPreviewStream && <div className="camera-preview">
+        <video ref={cameraPreviewRef} autoPlay muted playsInline aria-label="Live local gesture camera preview" />
+        <small>LIVE CAMERA PREVIEW · LOCAL ONLY · KEEP BOTH HANDS IN FRAME</small>
+      </div>}
       <div className="audio-source">
         <label htmlFor="holo-audio-source">Microphone input</label>
         <select id="holo-audio-source" value={selectedAudioInputId} onChange={(event) => setSelectedAudioInputId(event.target.value)}>
