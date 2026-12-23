@@ -73,7 +73,7 @@ async function waitForServer(url) {
   throw new Error('Vite development server did not become ready');
 }
 
-async function importFixture(page, filePath, expectedFormat) {
+async function importFixture(page, filePath, expectedFormat, expectedTriangles = 1) {
   await page.locator('input[type="file"]').nth(0).setInputFiles(filePath);
   await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Loaded '));
@@ -130,7 +130,7 @@ try {
   assert.match(await glbPanel.innerText(), /FixturePart/);
   await page.getByRole('button', { name: 'Remove' }).click();
 
-  const objPanel = await importFixture(page, fixtures.obj, 'OBJ');
+  const objPanel = await importFixture(page, fixtures.obj, 'OBJ', 2);
   const tree = page.locator('.import-tree');
   await tree.getByRole('button', { name: /Housing/ }).waitFor();
   await tree.getByRole('button', { name: /Bracket/ }).waitFor();
