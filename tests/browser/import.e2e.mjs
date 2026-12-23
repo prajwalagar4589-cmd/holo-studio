@@ -78,20 +78,24 @@ try {
   const page = await browser.newPage({ acceptDownloads: true });
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  page.route('**/api/draft', route => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({
-      schemaVersion: 1,
-      source: 'ollama-local',
-      model: 'gemma3:4b',
-      parts: [
-        { id: 'housing', size: [2, 12, 2], position: [0, 0, 0], color: '#246b9c', material: 'ABS' },
-        { id: 'shaft', size: [0.8, 10, 0.8], position: [0, -11, 0], color: '#b8c1c8', material: 'Stainless steel' }
-      ],
-      warnings: ['Mocked local adapter response for UI contract testing.']
-    })
-  }));
+  let lastDraftPayload = null;
+  await page.route('**/api/draft', async route => {
+    lastDraftPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schemaVersion: 1,
+        source: 'ollama-local',
+        model: 'gemma3:4b',
+        parts: [
+          { id: 'housing', size: [2, 12, 2], position: [0, 0, 0], color: '#246b9c', material: 'ABS' },
+          { id: 'shaft', size: [0.8, 10, 0.8], position: [0, -11, 0], color: '#b8c1c8', material: 'Stainless steel' }
+        ],
+        warnings: [lastDraftPayload?.base_parts ? 'Mocked local revision response.' : 'Mocked local adapter response for UI contract testing.']
+      })
+    });
+  });
 
   await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
@@ -107,6 +111,16 @@ try {
   assert.match(await page.locator('.ai-preview').innerText(), /Concept geometry only/);
   await page.getByRole('button', { name: 'Accept draft' }).click();
   await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
+
+  // Refinement sends the current validated parts as context and remains discardable.
+  await page.locator('input[aria-label="Refine current assembly"]').check();
+  await page.locator('textarea[aria-label="Design prompt"]').fill('Add a spring between the housing and shaft');
+  await page.getByRole('button', { name: 'Generate revision' }).click();
+  await page.locator('.ai-preview').waitFor({ state: 'visible' });
+  assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
+  assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
+  await page.getByRole('button', { name: 'Discard draft' }).click();
+  await page.getByText(/AI concept discarded/).waitFor();
 
   // Canonical scene save/open is a validated round trip.
   const sceneDownloadPromise = page.waitForEvent('download');
