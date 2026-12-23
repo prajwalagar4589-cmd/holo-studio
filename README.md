@@ -150,5 +150,6 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - The import inspector reports source-coordinate bounds and node/mesh/vertex/triangle counts. Source units remain explicitly unspecified; fit-to-viewport scaling is visual only and is not a physical calibration.
 - Embedded local source files up to 6 MB in portable `.holo.json` projects and restore them through the same loader. Larger files remain session-only and trigger a save warning. Project-store tests cover embedded-asset round trips and invalid/oversized assets.
 - Added post-parse limits of 20,000 nodes, 5 million vertices and 2 million triangles. These checks do not replace worker isolation or parser sandboxing.
-- Not yet done: mesh-analysis integration, component-tree selection/editing, units/axis calibration, asset hashes, OBJ MTL/texture support, large-asset sidecar packaging and browser E2E with redistributable real fixtures.
+- Connected imported mesh buffers (including nested node transforms) to the triangle-mesh analyser. The inspector reports source-unit surface area, conservative enclosed volume and edge/winding diagnostics; these are not millimetres or manufacturing-certified results.
+- Not yet done: component-tree selection/editing, units/axis calibration, asset hashes, OBJ MTL/texture support, large-asset sidecar packaging and browser E2E with redistributable real fixtures.
 - See [real asset import contract](docs/REAL_ASSET_IMPORT.md). GitHub Actions must pass before calling this milestone verified.
