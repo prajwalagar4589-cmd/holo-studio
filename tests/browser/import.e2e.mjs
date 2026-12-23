@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const temp = await mkdtemp(join(tmpdir(), 'holo-studio-e2e-'));
+const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], {
+  cwd: root,
+  stdio: 'ignore',
+  env: { ...process.env, CI: '1' }
+});
+let browser;
+
+function makeGlb() {
+  const json = {
+    asset: { version: '2.0', generator: 'Holo Studio E2E fixture' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'FixturePart', mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: 42 }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+      { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' }
+    ]
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const jsonPadding = (4 - jsonBytes.length % 4) % 4;
+  const jsonChunk = Buffer.concat([jsonBytes, Buffer.alloc(jsonPadding, 0x20)]);
+  const binary = Buffer.alloc(44);
+  [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, i) => binary.writeFloatLE(value, i * 4));
+  [0, 1, 2].forEach((value, i) => binary.writeUInt16LE(value, 36 + i * 2));
+  const total = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(total, 8);
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonChunk.length, 0);
+  jsonHeader.writeUInt32LE(0x4e4f534a, 4);
+  const binHeader = Buffer.alloc(8);
+  binHeader.writeUInt32LE(binary.length, 0);
+  binHeader.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binary]);
+}
+
+function makeBinaryStl() {
+  const bytes = Buffer.alloc(134);
+  bytes.write('Holo Studio E2E binary STL', 0, 'ascii');
+  bytes.writeUInt32LE(1, 80);
+  const values = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0];
+  values.forEach((value, index) => bytes.writeFloatLE(value, 84 + index * 4));
+  bytes.writeUInt16LE(0, 132);
+  return bytes;
+}
+
+async function waitForServer(url) {
+  for (let i = 0; i < 80; i++) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+    } catch {}
+    await delay(250);
+  }
+  throw new Error('Vite development server did not become ready');
+}
+
+async function importFixture(page, filePath, expectedFormat) {
+  await page.locator('input[type="file"]').nth(0).setInputFiles(filePath);
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Loaded '));
+  const panel = page.locator('.panel-section').filter({
+    has: page.getByRole('heading', { name: 'Imported asset' })
+  });
+  const panelText = await panel.innerText();
+  assert.match(panelText, new RegExp(expectedFormat, 'i'));
+  assert.match(panelText, /Triangles\s+1/i);
+  return panel;
+}
+
+try {
+  const fixtures = {
+    glb: join(temp, 'fixture.glb'),
+    obj: join(temp, 'fixture.obj'),
+    asciiStl: join(temp, 'fixture-ascii.stl'),
+    binaryStl: join(temp, 'fixture-binary.stl')
+  };
+  await writeFile(fixtures.glb, makeGlb());
+  await writeFile(fixtures.obj, [
+    'o Housing',
+    'v 0 0 0', 'v 1 0 0', 'v 0 1 0', 'f 1 2 3',
+    'o Bracket',
+    'v 0 0 1', 'v 1 0 1', 'v 0 1 1', 'f 4 5 6',
+    ''
+  ].join('\n'));
+  await writeFile(fixtures.asciiStl, [
+    'solid fixture',
+    'facet normal 0 0 1',
+    'outer loop',
+    'vertex 0 0 0',
+    'vertex 1 0 0',
+    'vertex 0 1 0',
+    'endloop',
+    'endfacet',
+    'endsolid fixture',
+    ''
+  ].join('\n'));
+  await writeFile(fixtures.binaryStl, makeBinaryStl());
+
+  await waitForServer('http://127.0.0.1:5173');
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
+  });
+  const page = await browser.newPage({ acceptDownloads: true });
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
+
+  const glbPanel = await importFixture(page, fixtures.glb, 'GLB');
+  assert.match(await glbPanel.innerText(), /FixturePart/);
+  await page.getByRole('button', { name: 'Remove' }).click();
+
+  const objPanel = await importFixture(page, fixtures.obj, 'OBJ');
+  const tree = page.locator('.import-tree');
+  await tree.getByRole('button', { name: /Housing/ }).waitFor();
+  await tree.getByRole('button', { name: /Bracket/ }).waitFor();
+  await page.locator('#asset-reference').fill('25');
+  await page.locator('#asset-material').selectOption('ABS');
+  await page.waitForFunction(() => {
+    const panel = [...document.querySelectorAll('.panel-section')].find(el => el.querySelector('h2')?.textContent === 'Imported asset');
+    return panel?.textContent?.includes('Dimensions · mm');
+  });
+  assert.match(await objPanel.innerText(), /Dimensions · mm/);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save project' }).click();
+  const download = await downloadPromise;
+  const projectPath = join(temp, 'roundtrip.holo.json');
+  await download.saveAs(projectPath);
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.locator('input[type="file"]').nth(1).setInputFiles(projectPath);
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.includes('imported geometry restored'));
+  const restoredPanel = page.locator('.panel-section').filter({
+    has: page.getByRole('heading', { name: 'Imported asset' })
+  });
+  assert.match(await restoredPanel.innerText(), /fixture\.obj/);
+  assert.match(await restoredPanel.innerText(), /Dimensions · mm/);
+
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await importFixture(page, fixtures.asciiStl, 'STL');
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await importFixture(page, fixtures.binaryStl, 'STL');
+
+  assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
+  process.stdout.write('Browser E2E passed: GLB, OBJ hierarchy, ASCII STL, binary STL, calibration and embedded project save/reopen.\n');
+} finally {
+  if (browser) await browser.close();
+  server.kill('SIGTERM');
+  await rm(temp, { recursive: true, force: true });
+}
