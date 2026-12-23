@@ -69,3 +69,6 @@ The local AI drafting service requires Ollama at `127.0.0.1:11434` and the Pytho
 ### Experimental local floor-plan vision
 
 In the floor-plan trace editor, the user may explicitly request room-outline suggestions from the local `gemma3:4b` vision model. The image is sent only to the loopback Ollama service, with a 6 MB image limit and PNG/JPEG/WebP signature checks. The service returns normalized room polygons; the editor displays them as amber overlays and requires the user to add or discard them. Calibration, wall verification and door/window spans remain manual. This is a room-outline proposal only, not automatic full 3D/photo/scan reconstruction.
+
+ 
+The Real-estate Studio can also load an existing GLB/glTF/OBJ/STL scan/model into a separate orbitable preview. This displays supplied mesh geometry only; it does not reconstruct a scan from photographs, infer physical units or align the scan to the traced floor plan. The preview is session-only.
