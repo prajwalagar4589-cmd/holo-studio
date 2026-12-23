@@ -13,6 +13,10 @@ export function validateParts(parts) {
     ids.add(p.id);
     for (const k of ['size', 'position']) if (!Array.isArray(p[k]) || p[k].length !== 3 || !p[k].every(Number.isFinite)) throw new Error('Invalid vector');
     if (p.size.some(n => n <= 0) || !/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error('Invalid part geometry or color');
+    const shape = p.shape ?? 'frustum';
+    if (!['frustum', 'cylinder', 'box', 'sphere'].includes(shape)) throw new Error('Unknown primitive shape');
+    if (shape === 'cylinder' && Math.abs(p.size[0] - p.size[2]) > 1e-9) throw new Error('Cylinder diameter must match on both ends');
+    if (shape === 'sphere' && (Math.abs(p.size[0] - p.size[1]) > 1e-9 || Math.abs(p.size[1] - p.size[2]) > 1e-9)) throw new Error('Sphere dimensions must use one diameter on all axes');
     if (p.scale !== undefined && (!Array.isArray(p.scale) || p.scale.length !== 3 || !p.scale.every(n => Number.isFinite(n) && n > 0 && n <= 10))) throw new Error('Invalid scale');
     if (p.material !== undefined && !['ABS','Nylon','Polycarbonate','Aluminium','Stainless steel','Brass'].includes(p.material)) throw new Error('Unknown material');
   }
