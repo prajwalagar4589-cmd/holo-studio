@@ -159,3 +159,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Per-asset calibration follow-up:** The import inspector now accepts a known longest-side dimension in mm and an optional material density. It recalculates mesh dimensions, surface area, enclosed volume and rough mass. Without a length calibration, results stay in source units and mass is deliberately unavailable. Calibration/material choices are included in saved projects.
 
 - **Calibration CI verification (23 December 2026):** GitHub Actions [run #655](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270383852) completed successfully on the calibrated-import code: Node tests 49/49, TypeScript/Vite production build and Python service tests all passed. Browser E2E with real model fixtures remains outstanding.
+
+- **Imported component selection:** Clicking a mesh node highlights its bounds in the viewport and identifies its node/parent in the inspector. Node-level editing and a navigable full component tree remain future work.
