@@ -321,3 +321,12 @@ Append a new entry using this template:
 - Commits: `1dbe59fe18edd9923ff64fbb8a3f4c8624edfd56` (surface import error details) and `c0841a67d567093e7fc199c8932fa5829e66b750` (selection assertion diagnostics).
 - GitHub Actions run #715 is now executing the updated browser test. Its standard test/build/Python job has passed; the browser job is in progress. No browser pass is claimed yet.
 - **Next action:** Inspect #715's browser job output. If the selected row becomes selected but inspector text remains stale, fix the app's selected-object resolution or make the intended selection contract explicit; do not weaken the test without understanding the mismatch.
+
+
+### Browser E2E follow-up — selection assertion regex correction
+
+- Run #715 completed with standard checks green and browser test failing only at the final inspector-text assertion after GLB hierarchy selection.
+- The failure output confirms the actual UI state was correct: the hierarchy row had its selected class and the inspector showed `Selected node: FixturePart · parent: Group`. The test regex itself was over-escaped (`\\s` matched a literal backslash-s rather than whitespace).
+- Corrected the assertion to use the intended whitespace matcher. This was a test bug, not an application selection bug.
+- Fix commit: `05dd42147505039b3a2eb8206392b9c695999f21`.
+- GitHub Actions run #721 is queued for this exact revision. Standard tests/build/Python and browser E2E must all pass before recording the browser milestone as verified.
