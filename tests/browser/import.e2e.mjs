@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { readStoredZip } from '../../src/projectPackage.mjs';
 
 const root = process.cwd();
 const temp = await mkdtemp(join(tmpdir(), 'holo-studio-e2e-'));
@@ -114,6 +115,18 @@ function makeManyObj() {
   return lines.join('\n') + '\n';
 }
 
+function makeLargeObj() {
+  const geometry = [
+    'o LargeAssembly',
+    'v 0 0 0',
+    'v 1 0 0',
+    'v 0 1 0',
+    'f 1 2 3',
+    ''
+  ].join('\n');
+  return geometry + '# portable sidecar fixture\n' + 'x'.repeat(6 * 1024 * 1024 + 256 * 1024) + '\n';
+}
+
 function makeBinaryStl() {
   const bytes = Buffer.alloc(134);
   bytes.write('Holo Studio E2E binary STL', 0, 'ascii');
@@ -172,7 +185,8 @@ try {
     binaryStl: join(temp, 'fixture-binary.stl'),
     invalidObj: join(temp, 'invalid.obj'),
     invalidProject: join(temp, 'invalid.holo.json'),
-    manyObj: join(temp, 'many-parts.obj')
+    manyObj: join(temp, 'many-parts.obj'),
+    largeObj: join(temp, 'large-assembly.obj')
   };
   await writeFile(fixtures.glb, makeGlb());
   await writeFile(fixtures.instancedGlb, makeInstancedGlb());
@@ -198,6 +212,7 @@ try {
   await writeFile(fixtures.binaryStl, makeBinaryStl());
   await writeFile(fixtures.invalidObj, 'this is not valid OBJ geometry\\n');
   await writeFile(fixtures.manyObj, makeManyObj());
+  await writeFile(fixtures.largeObj, makeLargeObj());
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -331,8 +346,32 @@ try {
   await page.locator('.import-tree').getByRole('button', { name: /Part100/ }).waitFor();
   assert.equal(await page.locator('.import-tree button').count(), 1, 'Hierarchy search must find components beyond the first 100 rows');
 
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('heading', { name: 'Imported asset' }).waitFor({ state: 'hidden' });
+  await importFixture(page, fixtures.largeObj, 'OBJ', 1);
+  const largeAssetPanel = page.locator('.panel-section').filter({ has: page.getByRole('heading', { name: 'Imported asset' }) });
+  assert.match(await largeAssetPanel.innerText(), /large-assembly\.obj/);
+  const portableDownloadPromise = page.waitForEvent('download');
+  await page.locator('#save-portable-project').click();
+  const portableDownload = await portableDownloadPromise;
+  const portablePath = join(temp, 'large-project.holo.zip');
+  await portableDownload.saveAs(portablePath);
+  const portableBytes = new Uint8Array(await readFile(portablePath));
+  const packageEntries = readStoredZip(portableBytes);
+  assert.equal(packageEntries.has('project.holo.json'), true);
+  assert.equal(packageEntries.has('assets/source.obj'), true);
+  assert.equal(packageEntries.get('assets/source.obj').length, (await readFile(fixtures.largeObj)).length);
+  const packageManifest = JSON.parse(new TextDecoder().decode(packageEntries.get('project.holo.json')));
+  assert.equal(packageManifest.asset.externalPath, 'assets/source.obj');
+  assert.match(packageManifest.asset.sourceSha256, /^[a-f0-9]{64}$/);
+  await page.locator('input[type="file"]').nth(1).setInputFiles(portablePath);
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Opened large-project.holo.zip.'));
+  const packagedAssetPanel = page.locator('.panel-section').filter({ has: page.getByRole('heading', { name: 'Imported asset' }) });
+  assert.match(await packagedAssetPanel.innerText(), /large-assembly\.obj/);
+  assert.match(await packagedAssetPanel.innerText(), /SHA-256/);
+
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
-  process.stdout.write('Browser E2E passed: GLB, instancing, OBJ hierarchy/editing, ASCII/binary STL, invalid-file safety, project round-trip and 100+ node search.\n');
+  process.stdout.write('Browser E2E passed: import/edit/BOM, project JSON integrity, large-asset portable ZIP round-trip and hierarchy search.\n');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
