@@ -73,3 +73,15 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+### 2026-12-24 — Codex, Prototype 1 hardware planning
+
+- Goal: Translate Prajwal's wearable-camera and Iron Man-style activation discussion into a low-cost, buildable first-prototype specification.
+- Completed: Added [Prototype 1 wearable interaction and activation hardware](docs/hardware/prototype-1-wearable-interaction.md). It specifies a shirt/collar clip-on camera, a separate minimalist physical double-click activation control, laptop processing/display, laptop microphone/speakers initially, and optional earpiece later.
+- Cost decisions: Prefer a wired USB button/USB-HID controller; no battery, Bluetooth, projector, depth camera, custom PCB or dedicated workstation for the first build. The physical button remains because the tactile double-click activation experience is a deliberate product requirement.
+- Engineering constraints: App is launched manually and starts in Standby; double-click activates the already-open app. Camera framing must be validated in the real posture before finalizing its mount. Camera and activation control remain independently adjustable.
+- Tests: Documentation and acceptance criteria added; no hardware has been purchased or physically tested. No application code changed in this session.
+- Next steps: Implement the activation state machine and keyboard fallback in the existing workspace; add visible system states; then connect a low-cost USB-HID button and test camera framing. Confirm the exact camera and USB controller before publishing wiring or enclosure dimensions.
+- Branch: codex/prototype-1-wearable-activation. Commit: bbb624ca94ae4b7a1bb7f3b2fe89a9a86a536f6d.
+- Status: Proposed hardware specification; pending Claude review under the repository's collaboration rules.
