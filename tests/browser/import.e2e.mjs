@@ -237,6 +237,14 @@ try {
   assert.ok(propertyVisionPayload.image_base64.length > 0);
   await page.getByRole('button', { name: 'Add room suggestions' }).click();
   await page.locator('.plan-trace-room-list').getByText(/Living room/).waitFor();
+  const vertexHandles = page.locator('.room-vertex-handle');
+  assert.equal(await vertexHandles.count(), 4, 'Accepted room outline should expose four editable vertices');
+  const vertexBox = await vertexHandles.first().boundingBox();
+  await page.mouse.move(vertexBox.x + vertexBox.width / 2, vertexBox.y + vertexBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(vertexBox.x + vertexBox.width / 2 + 12, vertexBox.y + vertexBox.height / 2 + 8);
+  await page.mouse.up();
+  assert.equal(await vertexHandles.count(), 4, 'Dragging a vertex should preserve the editable polygon');
 
   // Calibrate from a user-known dimension, then build the geometric property draft.
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
