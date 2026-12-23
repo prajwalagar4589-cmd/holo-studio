@@ -362,3 +362,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added a live local camera preview while gesture tracking is active, so the chest-mounted camera framing can be checked. Preview disappears when the system returns to standby; actual hand coverage still needs physical testing.
 
 - Gesture support now includes optional two-hand pinch scaling of a selected part, with preview, release-to-commit and a release-both-hands guard before one-hand commands resume. One-hand point/select, pinch-drag and open-hand explode remain. Physical gesture accuracy/performance still needs target-camera testing.
+
+- AI-suggested and manually traced room polygons now support direct vertex dragging in the floor-plan editor, so users can correct boundaries before generating the property geometry.
