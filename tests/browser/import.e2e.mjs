@@ -197,6 +197,7 @@ try {
   ].join('\n'));
   await writeFile(fixtures.binaryStl, makeBinaryStl());
   await writeFile(fixtures.invalidObj, 'this is not valid OBJ geometry\\n');
+  await writeFile(fixtures.manyObj, makeManyObj());
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
