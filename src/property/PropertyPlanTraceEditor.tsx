@@ -235,6 +235,10 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setCalibrationPoints([]);
     setMeasurements([]);
     setRooms([]);
+    setSelectedRoomId('');
+    setDraggingVertex(null);
+    setAiRoomProposals([]);
+    setAiRoomWarnings([]);
     setRoomPoints([]);
     setEntryRoomId('');
     setProperty(null);
