@@ -317,6 +317,10 @@ function App() {
       if (voiceFeedback) speakText('Holo Studio standby');
       return;
     }
+    if (aiPreview) {
+      setStatus('Accept or discard the AI concept preview before activating gesture commands.');
+      return;
+    }
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
     try {
@@ -860,7 +864,7 @@ function App() {
           <option value="gemma3:4b">gemma3:4b</option>
         </select>
         <label className="refine-toggle"><input aria-label="Refine current assembly" type="checkbox" checked={refineCurrent} onChange={(event) => setRefineCurrent(event.target.checked)} /> Refine current assembly</label>
-        <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy}>{aiBusy ? 'Generating locally…' : refineCurrent ? 'Generate revision' : 'Generate concept'}</button>
+        <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy || gestureStatus === 'active' || gestureStatus === 'starting'}>{aiBusy ? 'Generating locally…' : refineCurrent ? 'Generate revision' : 'Generate concept'}</button>
         <span className="muted">Type your design brief. Local speech-to-text is a later integration; no browser cloud transcription is used.</span>
       </div>
       {aiPreview && <div className="ai-preview">
