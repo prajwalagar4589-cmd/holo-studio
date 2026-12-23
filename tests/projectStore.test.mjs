@@ -56,7 +56,7 @@ test('rejects invalid build envelope values', () => {
 });
 
 test('project round-trip preserves a validated embedded local asset', () => {
-  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  const asset = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==', referenceMm: '120', material: 'Aluminium' };
   const loaded = parseProjectDocument(serializeProjectDocument({ parts: pen, workspace, asset }));
   assert.deepEqual(loaded.asset, asset);
 });
@@ -70,4 +70,10 @@ test('loads legacy project documents without an asset as asset-free projects', (
   const doc = createProjectDocument({ parts: pen, workspace });
   delete doc.asset;
   assert.equal(parseProjectDocument(doc).asset, null);
+});
+
+test('rejects invalid imported asset calibration and material', () => {
+  const base = { name: 'bracket.glb', dataUrl: 'data:model/gltf-binary;base64,Z2xURg==' };
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, referenceMm: '-1' } }), /embedded asset/);
+  assert.throws(() => createProjectDocument({ parts: pen, workspace, asset: { ...base, material: 'Unobtainium' } }), /embedded asset/);
 });
