@@ -32,14 +32,25 @@ The source unit is deliberately recorded as **unspecified**. The displayed fit-t
 - Imported meshes are connected to the triangle-mesh analyser. Before calibration, area and volume are reported in source units. After entering a known longest-side length, area/volume are converted to mm²/mm³; selecting a material enables a rough mass estimate only for closed, consistently wound meshes. Disconnected closed shells are summed independently using absolute per-shell volume so opposite winding conventions do not cancel. Nested cavity relationships are not inferred and may be over-counted. These are screening estimates, not CAD validation.
 - OBJ MTL and texture sidecars are not loaded.
 - External glTF resources are intentionally rejected.
-- No browser E2E with generated redistributable GLB/OBJ/STL fixtures has yet been run. Unit tests now cover disconnected closed solids whose winding conventions differ.
+- Chromium browser E2E now exercises generated GLB, instanced GLB (`EXT_mesh_gpu_instancing`), multi-object OBJ, ASCII STL and binary STL fixtures, plus calibration, component editing, project save/reopen and invalid-file failure atomicity. A generated 101-component OBJ fixture exercises hierarchy search beyond the first 100 rows.
 - Parser resource limits are checked after parsing as well as at file-size preflight; hostile-file sandboxing and worker isolation remain future hardening work.
 
 ## Verification
 
-Run `npm test` and `npm run build`. Add browser tests with small redistributable fixtures for all four formats, hierarchy preservation, invalid geometry rejection and save/reopen of an embedded asset before describing the workflow as production-ready.
+Run `npm test`, `npm run build` and the GitHub Actions `browser-e2e` job. Current green CI includes 59 Node tests, TypeScript/Vite production build, Python service tests and Chromium browser E2E. This is still prototype validation, not production or CAD certification.
 
 
 ## Current geometry-analysis caveat
 
 Imported assemblies often contain multiple independent closed solids. Their triangle winding conventions can differ even when each solid is internally consistent. Aggregate signed-volume summation would allow opposite orientations to cancel. The analyser now identifies connected triangle components and sums the absolute signed volume per component, while retaining edge-closure and per-edge winding checks. If more than one disconnected shell is present, the inspector warns that nested cavity relationships are not inferred; nested shells can therefore be over-counted. Do not interpret this as certified solid-volume or mass calculation.
+
+
+## Imported component editing and project persistence
+
+- The hierarchy navigator supports text search and paginated display (100 rows per page), so assemblies larger than 100 nodes remain navigable without mounting every row at once.
+- Selecting a hierarchy node exposes visibility and local transform controls: position, Euler rotation in degrees, and scale. Scale must remain positive and no greater than 1000; positions and rotations have finite safety bounds.
+- For an `InstancedMesh`, the local transform affects the entire instanced group. Individual instance editing is not implemented.
+- Visibility is a viewport presentation setting. Hidden components remain included in aggregate geometry counts and measurements; hiding does not delete or exclude parts from manufacturing analysis.
+- Component overrides are saved as stable child-index paths from the imported asset root. Project restore validates the override data, loads the embedded asset and applies all overrides before replacing active workspace state. A path mismatch or invalid override therefore leaves the active workspace unchanged.
+- Only local node transforms/visibility are editable. Vertex-level CAD editing, re-parenting, mesh boolean operations, external CAD export, and sidecar packaging for assets above 6 MB remain future work.
+- Source-unit calibration remains tied to the original file dimensions. Component transforms update assembly measurements under that same source-unit scale; they do not redefine the calibration reference.
