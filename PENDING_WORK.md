@@ -575,3 +575,11 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add unit and browser E2E round-trip coverage.
 - [ ] Verify new portable-package tests and browser E2E in GitHub Actions; record the exact run and fix failures.
 - [ ] Extend portable package to include future node-level edits, annotations, variants and project metadata only after those data are integrated into the canonical scene.
+
+### Local AI refinement update — 24 December 2026
+- [x] Add optional base-assembly context to the loopback Ollama draft endpoint.
+- [x] Validate existing parts before sending them to the local model; reject unsupported fields/geometry.
+- [x] Add an R&D "Refine current assembly" workflow with preview, accept and discard.
+- [x] Preserve AI material and scale metadata when converting into canonical scene entities.
+- [ ] Validate refinement quality with several real prompts on the founder's installed llama3.1 and gemma3:4b models; inspect IDs, unchanged-part stability and dimensions.
+- [ ] Expand primitive schema beyond frustums before claiming broad conversational CAD refinement.
