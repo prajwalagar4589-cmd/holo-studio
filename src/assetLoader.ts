@@ -121,3 +121,34 @@ export async function loadLocalAsset(file: File): Promise<ImportedAsset> {
     meshBuffers: buffers
   };
 }
+
+
+/** Dispose loader-owned GPU resources once when an imported root is replaced or removed. */
+export function disposeImportedAsset(root: Object3D | null | undefined): void {
+  if (!root || root.userData?.__holoDisposed) return;
+  root.userData.__holoDisposed = true;
+  const geometries = new Set<any>();
+  const materials = new Set<any>();
+  const textures = new Set<any>();
+  const skeletons = new Set<any>();
+
+  root.traverse(object => {
+    const resource = object as any;
+    if (resource.geometry?.dispose) geometries.add(resource.geometry);
+    if (resource.material) {
+      const list = Array.isArray(resource.material) ? resource.material : [resource.material];
+      for (const material of list) if (material?.dispose) materials.add(material);
+    }
+    if (resource.skeleton?.dispose) skeletons.add(resource.skeleton);
+  });
+
+  for (const material of materials) {
+    for (const value of Object.values(material)) {
+      if (value && (value as any).isTexture && typeof (value as any).dispose === 'function') textures.add(value);
+    }
+  }
+  for (const texture of textures) texture.dispose();
+  for (const material of materials) material.dispose();
+  for (const geometry of geometries) geometry.dispose();
+  for (const skeleton of skeletons) skeleton.dispose();
+}
