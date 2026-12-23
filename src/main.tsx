@@ -129,7 +129,7 @@ function App() {
   const secondarySmootherRef = useRef(createLandmarkSmoother());
   const sessionRef = useRef(createGestureSession());
   const twoHandScaleSessionRef = useRef(createTwoHandScaleSession());
-  const scaleGestureRef = useRef<{ entityId: string } | null>(null);
+  const scaleGestureRef = useRef<{ entityId: string; baseScene: any } | null>(null);
   const selectedRef = useRef(selected);
   const twoHandScaleEnabledRef = useRef(twoHandScaleEnabled);
   selectedRef.current = selected;
@@ -163,7 +163,7 @@ function App() {
         const entityId = selectedRef.current;
         const target = sceneRef.current?.entities?.find((entity: any) => entity.id === entityId && entity.kind === 'part');
         if (target) {
-          scaleGestureRef.current = { entityId };
+          scaleGestureRef.current = { entityId, baseScene: sceneRef.current };
           setStatus(`Two-hand scaling ${entityId}. Move both pinched hands apart or together.`);
         } else {
           scaleGestureRef.current = null;
@@ -171,7 +171,7 @@ function App() {
         }
       } else if (scaleEvent.type === 'scale-change' && scaleGestureRef.current && sceneRef.current) {
         try {
-          const next = applySceneCommand(sceneRef.current, {
+          const next = applySceneCommand(scaleGestureRef.current.baseScene, {
             type: 'entity.scale',
             entityId: scaleGestureRef.current.entityId,
             factors: [scaleEvent.factor, scaleEvent.factor, scaleEvent.factor]
