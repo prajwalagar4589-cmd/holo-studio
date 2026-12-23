@@ -207,3 +207,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Calibration is anchored to original file dimensions; transforms update assembly measurements under the same source-unit scale.
 - **Verification:** GitHub Actions run #795 passed 59/59 Node tests, TypeScript/Vite production build, Python service tests and Chromium E2E for component visibility/transform persistence across save/reopen. Run #811 is checking pagination/search with a generated 101-component OBJ fixture; browser result is pending.
 - **Limitations:** No vertex editing, reparenting, individual instance editing, mesh booleans, CAD repair or external CAD export. Assets above 6 MB still need sidecar packaging; their geometry and component overrides are not embedded in project files.
+
+
+## Current founder direction — 23 December 2026
+
+- **Primary product:** manufacturing R&D workspace for engineering teams, with imported assemblies, editable component hierarchy, geometry inspection, measurements, BOM and AI-assisted design as the core path.
+- **Secondary product track:** realistic real-estate planning and walkthroughs. It remains important, but does not displace manufacturing as the primary product.
+- **Pen model:** a test assembly and interaction fixture, not the product centre.
+- This current direction supersedes the earlier exploratory README wording that described real estate as the initial business focus. Historical entries above are retained for traceability.
+- **Repository visibility warning:** as of this update, GitHub API metadata reports `private: false` (public). The 22 December historical log saying the repository was private reflects the state at that time, not the current state. Founder should change visibility in GitHub settings if public access is unintended. No visibility change was made by this agent.
+- **CI efficiency:** workflow triggers now run on pull-request lifecycle/synchronization and pushes to `main`, with manual `workflow_dispatch`; this avoids duplicate push + pull-request runs for each feature-branch commit.
