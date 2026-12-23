@@ -123,7 +123,7 @@ function App() {
       setHistory([nextParts]);
       setExtent(sceneExtent(nextParts));
       setSelected(project.workspace.selected);
-      const selectedPart = nextParts.find(p => p.id === project.workspace.selected);
+      const selectedPart = nextParts.find((p: any) => p.id === project.workspace.selected);
       setScale(selectedPart?.scale ?? [1, 1, 1]);
       setMaterial(selectedPart?.material ?? 'ABS');
       setExploded(project.workspace.exploded);
