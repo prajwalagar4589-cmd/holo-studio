@@ -479,3 +479,5 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - **Real-estate local vision experiment:** Added an explicit "Suggest rooms with local AI · Gemma 3" action in the floor-plan editor. The selected PNG/JPEG/WebP is sent to the loopback Ollama vision service only after the user clicks. Normalized room polygons are shown as amber overlays and must be reviewed and added by the user; scale calibration and door/window tracing remain manual. This is an experimental room-outline proposal, not full photo/scan reconstruction.
 
 - **Property 3D scan preview:** Added local GLB/glTF/OBJ/STL loading in the real-estate studio with an orbitable inspection view. Closing the scan returns to the floor-plan-derived property draft. This displays an existing scan/model; it does not generate a scan from photos or reconstruct missing geometry.
+
+- **Wearable camera framing:** The active tracker now exposes its existing local stream to a small live preview in the activation panel. This lets the user verify shirt-camera framing and hand visibility without opening a second camera stream. It appears only while tracking is active and disappears in standby.
