@@ -44,9 +44,8 @@ export function createStoredZip(entries) {
     throw new Error('Project package must contain between 1 and 10 files');
   }
   const seen = new Set();
-  const localParts = [];
-  const centralParts = [];
-  let localOffset = 0;
+  const prepared = [];
+  let localSize = 0;
   let centralSize = 0;
   let totalUncompressed = 0;
 
@@ -60,63 +59,68 @@ export function createStoredZip(entries) {
     if (totalUncompressed > MAX_PACKAGE_BYTES) throw new Error('Project package exceeds the 60 MB limit');
     const nameBytes = encoder.encode(name);
     const checksum = crc32(data);
-
-    const localHeader = new Uint8Array(30);
-    const localView = new DataView(localHeader.buffer);
-    localView.setUint32(0, 0x04034b50, true);
-    localView.setUint16(4, 20, true);
-    localView.setUint16(6, UTF8_FLAG, true);
-    localView.setUint16(8, 0, true);
-    localView.setUint16(10, 0, true);
-    localView.setUint16(12, 0x21, true);
-    localView.setUint32(14, checksum, true);
-    localView.setUint32(18, data.length, true);
-    localView.setUint32(22, data.length, true);
-    localView.setUint16(26, nameBytes.length, true);
-    localView.setUint16(28, 0, true);
-    const localRecord = concatBytes([localHeader, nameBytes, data]);
-    localParts.push(localRecord);
-
-    const centralHeader = new Uint8Array(46);
-    const centralView = new DataView(centralHeader.buffer);
-    centralView.setUint32(0, 0x02014b50, true);
-    centralView.setUint16(4, 20, true);
-    centralView.setUint16(6, 20, true);
-    centralView.setUint16(8, UTF8_FLAG, true);
-    centralView.setUint16(10, 0, true);
-    centralView.setUint16(12, 0, true);
-    centralView.setUint16(14, 0x21, true);
-    centralView.setUint32(16, checksum, true);
-    centralView.setUint32(20, data.length, true);
-    centralView.setUint32(24, data.length, true);
-    centralView.setUint16(28, nameBytes.length, true);
-    centralView.setUint16(30, 0, true);
-    centralView.setUint16(32, 0, true);
-    centralView.setUint16(34, 0, true);
-    centralView.setUint16(36, 0, true);
-    centralView.setUint32(38, 0, true);
-    centralView.setUint32(42, localOffset, true);
-    const centralRecord = concatBytes([centralHeader, nameBytes]);
-    centralParts.push(centralRecord);
-    centralSize += centralRecord.length;
-    localOffset += localRecord.length;
+    prepared.push({ name, nameBytes, data, checksum, localOffset: localSize });
+    localSize += 30 + nameBytes.length + data.length;
+    centralSize += 46 + nameBytes.length;
   }
 
-  const centralOffset = localOffset;
-  const centralDirectory = concatBytes(centralParts);
-  const end = new Uint8Array(22);
-  const endView = new DataView(end.buffer);
-  endView.setUint32(0, 0x06054b50, true);
-  endView.setUint16(4, 0, true);
-  endView.setUint16(6, 0, true);
-  endView.setUint16(8, entries.length, true);
-  endView.setUint16(10, entries.length, true);
-  endView.setUint32(12, centralSize, true);
-  endView.setUint32(16, centralOffset, true);
-  endView.setUint16(20, 0, true);
+  const centralOffset = localSize;
+  const archiveSize = localSize + centralSize + 22;
+  if (archiveSize > MAX_PACKAGE_BYTES) throw new Error('Project package exceeds the 60 MB limit');
+  const archive = new Uint8Array(archiveSize);
+  const view = new DataView(archive.buffer);
+  let offset = 0;
 
-  const archive = concatBytes([...localParts, centralDirectory, end]);
-  if (archive.length > MAX_PACKAGE_BYTES) throw new Error('Project package exceeds the 60 MB limit');
+  for (const entry of prepared) {
+    view.setUint32(offset, 0x04034b50, true);
+    view.setUint16(offset + 4, 20, true);
+    view.setUint16(offset + 6, UTF8_FLAG, true);
+    view.setUint16(offset + 8, 0, true);
+    view.setUint16(offset + 10, 0, true);
+    view.setUint16(offset + 12, 0x21, true);
+    view.setUint32(offset + 14, entry.checksum, true);
+    view.setUint32(offset + 18, entry.data.length, true);
+    view.setUint32(offset + 22, entry.data.length, true);
+    view.setUint16(offset + 26, entry.nameBytes.length, true);
+    view.setUint16(offset + 28, 0, true);
+    offset += 30;
+    archive.set(entry.nameBytes, offset);
+    offset += entry.nameBytes.length;
+    archive.set(entry.data, offset);
+    offset += entry.data.length;
+  }
+
+  for (const entry of prepared) {
+    view.setUint32(offset, 0x02014b50, true);
+    view.setUint16(offset + 4, 20, true);
+    view.setUint16(offset + 6, 20, true);
+    view.setUint16(offset + 8, UTF8_FLAG, true);
+    view.setUint16(offset + 10, 0, true);
+    view.setUint16(offset + 12, 0, true);
+    view.setUint16(offset + 14, 0x21, true);
+    view.setUint32(offset + 16, entry.checksum, true);
+    view.setUint32(offset + 20, entry.data.length, true);
+    view.setUint32(offset + 24, entry.data.length, true);
+    view.setUint16(offset + 28, entry.nameBytes.length, true);
+    view.setUint16(offset + 30, 0, true);
+    view.setUint16(offset + 32, 0, true);
+    view.setUint16(offset + 34, 0, true);
+    view.setUint16(offset + 36, 0, true);
+    view.setUint32(offset + 38, 0, true);
+    view.setUint32(offset + 42, entry.localOffset, true);
+    offset += 46;
+    archive.set(entry.nameBytes, offset);
+    offset += entry.nameBytes.length;
+  }
+
+  view.setUint32(offset, 0x06054b50, true);
+  view.setUint16(offset + 4, 0, true);
+  view.setUint16(offset + 6, 0, true);
+  view.setUint16(offset + 8, prepared.length, true);
+  view.setUint16(offset + 10, prepared.length, true);
+  view.setUint32(offset + 12, centralSize, true);
+  view.setUint32(offset + 16, centralOffset, true);
+  view.setUint16(offset + 20, 0, true);
   return archive;
 }
 
@@ -196,7 +200,7 @@ export function readStoredZip(input) {
         dataOffset + compressedSize > centralOffset) {
       throw new Error('Project-package local and central headers do not match');
     }
-    const data = bytes.slice(dataOffset, dataOffset + compressedSize);
+    const data = bytes.subarray(dataOffset, dataOffset + compressedSize);
     if (crc32(data) !== checksum) throw new Error('Project-package asset checksum failed');
     totalUncompressed += data.length;
     if (totalUncompressed > MAX_PACKAGE_BYTES) throw new Error('Project package expands beyond the 60 MB limit');
