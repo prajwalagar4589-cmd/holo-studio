@@ -13,6 +13,7 @@ import { analyzeTriangleMesh } from './meshAnalysis.mjs';
 import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState, restoreNodeBaseState } from './assetOverrides.mjs';
 import { collectMeshStats, collectTriangleBuffers } from './meshBuffers.mjs';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
+import { createStoredZip, PROJECT_PACKAGE_LIMITS, readStoredZip } from './projectPackage.mjs';
 import './style.css';
 
 type V3 = [number, number, number];
@@ -324,15 +325,82 @@ function App() {
       setStatus(error instanceof Error ? error.message : 'Could not save project.');
     }
   }
+  async function savePortableProject() {
+    try {
+      const entries: { name: string; data: Uint8Array }[] = [];
+      let assetManifest: any = null;
+      if (importedAsset) {
+        const sourceBytes = new Uint8Array(await importedAsset.sourceFile.arrayBuffer());
+        if (sourceBytes.length > 50 * 1024 * 1024) throw new Error('Imported source exceeds the 50 MB package asset limit.');
+        if (importedAsset.sourceSha256) {
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', sourceBytes);
+          const currentHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          if (currentHash !== importedAsset.sourceSha256) throw new Error('Source file changed after import; refusing to package mismatched geometry.');
+        }
+        const externalPath = `assets/source.${importedAsset.format}`;
+        assetManifest = {
+          name: importedAsset.name,
+          externalPath,
+          referenceMm: assetReferenceMm,
+          material: assetMaterial,
+          nodeOverrides: assetNodeOverrides,
+          sourceSha256: importedAsset.sourceSha256
+        };
+        entries.push({ name: externalPath, data: sourceBytes });
+      }
+      const manifest = serializeProjectDocument({
+        parts,
+        workspace: { selected, exploded, refMm, variants, measures, buildEnvelope },
+        asset: assetManifest
+      });
+      entries.unshift({ name: 'project.holo.json', data: new TextEncoder().encode(manifest) });
+      const archive = createStoredZip(entries);
+      const blob = new Blob([archive], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `holo-studio-portable-${new Date().toISOString().replace(/[:.]/g, '-')}.holo.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Portable project package exported (${(archive.length / 1024 / 1024).toFixed(2)} MB). Original asset and component edits are included.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create portable project package.');
+    }
+  }
   async function openProjectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     try {
-      if (file.size > 10_000_000) throw new Error('Project file exceeds the 10 MB limit.');
-      const project = parseProjectDocument(await file.text());
-      // Validate and parse embedded geometry before mutating the active workspace.
-      const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
+      const isPackage = file.name.toLowerCase().endsWith('.holo.zip');
+      let project: any;
+      let restoredFile: File | null = null;
+      if (isPackage) {
+        if (file.size > PROJECT_PACKAGE_LIMITS.maxPackageBytes) throw new Error('Portable project package exceeds the 60 MB limit.');
+        const archive = readStoredZip(new Uint8Array(await file.arrayBuffer()));
+        const manifestBytes = archive.get('project.holo.json');
+        if (!manifestBytes) throw new Error('Portable package is missing project.holo.json');
+        project = parseProjectDocument(new TextDecoder().decode(manifestBytes));
+        const expectedEntries = project.asset?.externalPath ? 2 : 1;
+        if (archive.size !== expectedEntries) throw new Error('Portable package contains unexpected or missing files.');
+        if (project.asset?.externalPath) {
+          const assetBytes = archive.get(project.asset.externalPath);
+          if (!assetBytes) throw new Error('Portable package is missing its referenced source asset.');
+          restoredFile = new File([assetBytes], project.asset.name);
+        } else if (project.asset?.dataUrl) {
+          restoredFile = fileFromDataUrl(project.asset.name, project.asset.dataUrl);
+        }
+      } else {
+        if (file.size > 10_000_000) throw new Error('Project file exceeds the 10 MB limit. Use a .holo.zip portable package for large assets.');
+        project = parseProjectDocument(await file.text());
+        if (project.asset?.externalPath) throw new Error('This project references a sidecar asset; open the .holo.zip package that contains it.');
+        if (project.asset?.dataUrl) restoredFile = fileFromDataUrl(project.asset.name, project.asset.dataUrl);
+      }
+
+      // Validate and parse source geometry, hashes and node overrides before mutating the active workspace.
+      const restoredAsset = restoredFile ? await loadLocalAsset(restoredFile) : null;
       if (restoredAsset && project.asset?.sourceSha256 && restoredAsset.sourceSha256 !== project.asset.sourceSha256) {
         throw new Error('Embedded asset SHA-256 does not match the saved project manifest');
       }
@@ -385,7 +453,7 @@ function App() {
         {firstPoint&&<mesh position={firstPoint}><sphereGeometry args={[.05,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh>}
         {measures.map(m=><group key={m.id}><MeasureLine a={m.a} b={m.b}/><mesh position={m.a}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh><mesh position={m.b}><sphereGeometry args={[.04,10,8]}/><meshBasicMaterial color="#ffce61"/></mesh></group>)}
       </Canvas><div className="viewport-label">{measureMode?'MEASURE · CLICK TWO POINTS':exploded?'EXPLODED ASSEMBLY':'ASSEMBLED VIEW'} · DRAG TO ORBIT</div></section>
-      <nav className="toolbar"><button onClick={()=>assetFileInput.current?.click()}>Import 3D model</button><input ref={assetFileInput} type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl" onChange={importAssetFile} hidden/><button onClick={saveProject}>Save project</button><button onClick={()=>projectFileInput.current?.click()}>Open project</button><input ref={projectFileInput} type="file" accept=".json,.holo.json,application/json" onChange={openProjectFile} hidden/><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
+      <nav className="toolbar"><button onClick={()=>assetFileInput.current?.click()}>Import 3D model</button><input ref={assetFileInput} type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl" onChange={importAssetFile} hidden/><button onClick={saveProject}>Save project</button><button className="secondary" id="save-portable-project" onClick={savePortableProject}>Save portable package</button><button onClick={()=>projectFileInput.current?.click()}>Open project</button><input ref={projectFileInput} type="file" accept=".json,.holo.json,.holo.zip,application/json,application/zip" onChange={openProjectFile} hidden/><button disabled={measureMode} onClick={()=>{setExploded(!exploded);clearMeasures();}}>{exploded?'Assemble':'Explode'}</button><button className={measureMode?'active':''} onClick={()=>{setMeasureMode(!measureMode);setFirstPoint(null);if(!measureMode){setExploded(false);setStatus('Click two surface points on the assembled model.');}}}>{measureMode?'Stop measuring':'Measure'}</button><button disabled={!selected||measureMode} onClick={()=>{const p=parts.find(x=>x.id===selected);if(!p)return;const pos=[...p.position];pos[0]+=.25;setHistory([...history,applyEdit(parts,{type:'move',id:selected,position:pos})]);clearMeasures();}}>Move selected</button><button disabled={history.length<2||measureMode} onClick={undo}>Undo</button><button onClick={loadDraft}>Load local draft</button></nav>
       <div className="status-line" role="status">{status}</div>
     </section>
     <aside className="side-panel">
