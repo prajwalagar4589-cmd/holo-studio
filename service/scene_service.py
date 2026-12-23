@@ -93,14 +93,14 @@ def validate_parts(parts):
 
 def call_ollama(prompt, model, base_parts=None):
     if base_parts is None:
-        user_prompt = f"Draft a parametric assembly for this request:\\n{prompt}\\nReturn only the required JSON object."
+        user_prompt = f"Draft a parametric assembly for this request:\n{prompt}\nReturn only the required JSON object."
     else:
         current = json.dumps(base_parts, separators=(",", ":"))
         user_prompt = (
             "Revise the existing parametric assembly below according to the user's request. "
             "Return the complete revised assembly, preserve IDs and geometry for unchanged parts, "
-            "and change/add/remove only what is necessary. Existing parts JSON:\\n"
-            f"{current}\\nUser revision request:\\n{prompt}\\n"
+            "and change/add/remove only what is necessary. Existing parts JSON:\n"
+            f"{current}\nUser revision request:\n{prompt}\n"
             "Return only the required JSON object."
         )
     request_body = json.dumps({
