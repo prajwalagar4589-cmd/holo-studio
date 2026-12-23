@@ -114,3 +114,23 @@ class RevisionDraftTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             draft("Refine the housing", "gemma3:4b", invalid)
         ollama.assert_not_called()
+
+    @patch("scene_service.urlopen")
+    def test_revision_prompt_contains_existing_assembly_context(self, urlopen):
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, _limit):
+                return json.dumps({"response": VALID_MODEL_JSON}).encode("utf-8")
+
+        urlopen.return_value = Response()
+        base_parts = [
+            {"id": "housing", "size": [2, 20, 2], "position": [0, 0, 0], "color": "#246b9c", "material": "ABS"}
+        ]
+        call_ollama("Add a spring", "gemma3:4b", base_parts)
+        body = json.loads(urlopen.call_args.args[0].data)
+        self.assertIn("Existing parts JSON", body["prompt"])
+        self.assertIn('"id":"housing"', body["prompt"])
+        self.assertIn("Add a spring", body["prompt"])
