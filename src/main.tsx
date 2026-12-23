@@ -10,6 +10,8 @@ import { isClickMovement } from './pointerIntent.mjs';
 import { parseProjectDocument, serializeProjectDocument } from './projectStore.mjs';
 import { loadLocalAsset, type ImportedAsset } from './assetLoader';
 import { analyzeTriangleMesh } from './meshAnalysis.mjs';
+import { applyNodeOverrides, getObjectPath } from './assetOverrides.mjs';
+import { collectMeshStats, collectTriangleBuffers } from './meshBuffers.mjs';
 import './style.css';
 
 type V3 = [number, number, number];
@@ -63,6 +65,9 @@ function App() {
   const assetFileInput = useRef<HTMLInputElement | null>(null);
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const [selectedImportedNode, setSelectedImportedNode] = useState('');
+  const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
+  const [importedRevision, setImportedRevision] = useState(0);
+  const [nodeTransformDraft, setNodeTransformDraft] = useState<{ position: V3; rotationDeg: V3; scale: V3 }>({ position: [0,0,0], rotationDeg: [0,0,0], scale: [1,1,1] });
   const [assetReferenceMm, setAssetReferenceMm] = useState('');
   const [assetMaterial, setAssetMaterial] = useState('');
   const parts = history[history.length-1], part = parts.find(p => p.id === selected), factor = refMm/extent;
@@ -72,19 +77,84 @@ function App() {
   const selectedImportedObject = importedAsset && selectedImportedNode ? importedAsset.root.getObjectByProperty('uuid', selectedImportedNode) : null;
   const importedNodeRows = useMemo(() => {
     if (!importedAsset) return [];
-    const rows: { uuid: string; label: string; depth: number; mesh: boolean }[] = [];
+    const rows: { uuid: string; path: string; label: string; depth: number; mesh: boolean; visible: boolean; instanced: boolean }[] = [];
     importedAsset.root.traverse(object => {
       if (object === importedAsset.root) return;
       let depth = 0;
       for (let parent = object.parent; parent && parent !== importedAsset.root; parent = parent.parent) depth++;
-      rows.push({ uuid: object.uuid, label: object.name || object.type, depth, mesh: object instanceof Mesh });
+      rows.push({ uuid: object.uuid, path: getObjectPath(importedAsset.root, object), label: object.name || object.type, depth, mesh: object instanceof Mesh, visible: object.visible, instanced: object.type === 'InstancedMesh' });
     });
     return rows;
-  }, [importedAsset]);
+  }, [importedAsset, importedRevision]);
   const assetMmPerUnit = importedAsset && assetReferenceMm.trim() && Number.isFinite(Number(assetReferenceMm)) && Number(assetReferenceMm) > 0 ? Number(assetReferenceMm) / Math.max(...importedAsset.dimensions) : null;
   const importedMetrics = useMemo(() => importedAsset ? analyzeTriangleMesh(importedAsset.meshBuffers as any, { mmPerUnit: assetMmPerUnit ?? 1, densityGPerCm3: assetMmPerUnit !== null && assetMaterial ? MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density : undefined } as any) : null, [importedAsset, assetMmPerUnit, assetMaterial]);
+  useEffect(() => {
+    if (!selectedImportedObject) return;
+    setNodeTransformDraft({
+      position: selectedImportedObject.position.toArray() as V3,
+      rotationDeg: [selectedImportedObject.rotation.x, selectedImportedObject.rotation.y, selectedImportedObject.rotation.z].map(value => value * 180 / Math.PI) as V3,
+      scale: selectedImportedObject.scale.toArray() as V3
+    });
+  }, [selectedImportedObject, importedRevision]);
   useEffect(() => { setPrototypeCheck(null); }, [parts, scale, refMm, buildEnvelope, minFeatureMm]);
   const clearMeasures = () => { setMeasures([]); setFirstPoint(null); };
+  function persistSelectedNodeOverride(patch: Record<string, unknown>) {
+    if (!importedAsset || !selectedImportedObject) throw new Error('Select an imported component first');
+    const path = getObjectPath(importedAsset.root, selectedImportedObject);
+    const existing = assetNodeOverrides.find(override => override.path === path);
+    const nextOverride = { ...existing, path, ...patch };
+    const nextOverrides = [...assetNodeOverrides.filter(override => override.path !== path), nextOverride];
+    if (nextOverrides.length > 5000) throw new Error('This project has reached the 5,000 edited-component limit');
+    setAssetNodeOverrides(nextOverrides);
+    return nextOverrides;
+  }
+  function toggleSelectedNodeVisibility() {
+    if (!selectedImportedObject) return;
+    try {
+      const visible = !selectedImportedObject.visible;
+      persistSelectedNodeOverride({ visible });
+      selectedImportedObject.visible = visible;
+      setImportedRevision(value => value + 1);
+      setStatus(`${selectedImportedObject.name || selectedImportedObject.type} is now ${visible ? 'visible' : 'hidden'}.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not change component visibility.');
+    }
+  }
+  function updateNodeTransformDraft(field: 'position' | 'rotationDeg' | 'scale', axis: number, value: string) {
+    setNodeTransformDraft(current => ({
+      ...current,
+      [field]: current[field].map((number, index) => index === axis ? Number(value) : number) as V3
+    }));
+  }
+  function applySelectedNodeTransform() {
+    if (!importedAsset || !selectedImportedObject) return;
+    const { position, rotationDeg, scale } = nodeTransformDraft;
+    if (![...position, ...rotationDeg, ...scale].every(Number.isFinite)) {
+      setStatus('Component transform values must be finite numbers.');
+      return;
+    }
+    if (position.some(value => Math.abs(value) > 1_000_000) || rotationDeg.some(value => Math.abs(value) > 36_000) || scale.some(value => value <= 0 || value > 1000)) {
+      setStatus('Component transform is outside safe limits. Scale must be greater than zero and no more than 1000.');
+      return;
+    }
+    try {
+      persistSelectedNodeOverride({ position: [...position], rotationDeg: [...rotationDeg], scale: [...scale] });
+      selectedImportedObject.position.set(...position);
+      selectedImportedObject.rotation.set(...rotationDeg.map(value => value * Math.PI / 180));
+      selectedImportedObject.scale.set(...scale);
+      selectedImportedObject.updateMatrix();
+      importedAsset.root.updateMatrixWorld(true);
+      setImportedAsset({
+        ...importedAsset,
+        ...collectMeshStats(importedAsset.root),
+        meshBuffers: collectTriangleBuffers(importedAsset.root)
+      });
+      setImportedRevision(value => value + 1);
+      setStatus(`Applied transform to ${selectedImportedObject.name || selectedImportedObject.type}.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not apply component transform.');
+    }
+  }
   function selectPart(id: string) { const p = parts.find(x => x.id === id); setSelected(id); setScale(p?.scale ?? [1,1,1]); setMaterial(p?.material ?? 'ABS'); }
   function commit() { if (!part) return; setHistory([...history, applyEdit(parts,{type:'configure',id:selected,scale,material})]); clearMeasures(); setStatus(`Applied ${selected} design changes. Undo restores the previous revision.`); }
   function reset() { if (!part) return; setScale([1,1,1]); setMaterial(part.material ?? 'ABS'); setHistory([...history,applyEdit(parts,{type:'configure',id:selected,scale:[1,1,1],material:part.material ?? 'ABS'})]); clearMeasures(); }
@@ -154,7 +224,7 @@ function App() {
       const json = serializeProjectDocument({
         parts,
         workspace: { selected, exploded, refMm, variants, measures, buildEnvelope },
-        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl, referenceMm: assetReferenceMm, material: assetMaterial } : null
+        asset: importedAsset?.projectDataUrl ? { name: importedAsset.name, dataUrl: importedAsset.projectDataUrl, referenceMm: assetReferenceMm, material: assetMaterial, nodeOverrides: assetNodeOverrides } : null
       });
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -181,6 +251,7 @@ function App() {
       const project = parseProjectDocument(await file.text());
       // Validate and parse embedded geometry before mutating the active workspace.
       const restoredAsset = project.asset ? await loadLocalAsset(fileFromDataUrl(project.asset.name, project.asset.dataUrl)) : null;
+      if (restoredAsset && project.asset?.nodeOverrides?.length) applyNodeOverrides(restoredAsset.root, project.asset.nodeOverrides);
       const nextParts = project.scene.parts;
       setHistory([nextParts]);
       setExtent(sceneExtent(nextParts));
@@ -199,6 +270,8 @@ function App() {
       setFirstPoint(null);
       setPrototypeCheck(null);
       setImportedAsset(restoredAsset);
+      setAssetNodeOverrides(project.asset?.nodeOverrides ?? []);
+      setImportedRevision(value => value + 1);
       setAssetReferenceMm(project.asset?.referenceMm ?? '');
       setAssetMaterial(project.asset?.material ?? '');
       setSelectedImportedNode('');
@@ -222,8 +295,8 @@ function App() {
       <div className="status-line" role="status">{status}</div>
     </section>
     <aside className="side-panel">
-      {importedAsset&&<section className="panel-section"><div className="section-heading"><h2>Imported asset</h2><button className="secondary small" onClick={()=>{setImportedAsset(null);setSelectedImportedNode('');setStatus('Removed imported asset from the viewport.');}}>Remove</button></div><b>{importedAsset.name}</b><p className="muted">{importedAsset.format.toUpperCase()} · {(importedAsset.fileSize/1024/1024).toFixed(2)} MB</p><div className="metric-grid"><div><small>{assetMmPerUnit ? 'Dimensions · mm' : 'Dimensions · source units'}</small><b>{importedMetrics?.dimensionsMm.map(v=>v.toFixed(3)).join(' × ')}</b></div><div><small>Meshes / nodes</small><b>{importedAsset.meshCount} / {importedAsset.nodeCount}</b></div><div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div><div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div><div><small>Surface area · {assetMmPerUnit ? 'mm²' : 'source units²'}</small><b>{importedMetrics?.surfaceAreaMm2.toFixed(3)}</b></div><div><small>Enclosed volume · {assetMmPerUnit ? 'mm³' : 'source units³'}</small><b>{importedMetrics?.volumeMm3 === null ? 'Unavailable' : importedMetrics?.volumeMm3.toFixed(3)}</b></div><div><small>Estimated mass</small><b>{importedMetrics?.massGrams === null ? 'Unavailable' : importedMetrics?.massGrams?.toFixed(2) + ' g'}</b></div></div><label className="field-label" htmlFor="asset-reference">Known longest side (mm) · optional calibration<input id="asset-reference" type="number" min="0.01" max="5000" step="0.01" value={assetReferenceMm} onChange={e=>setAssetReferenceMm(e.target.value)} /></label><label className="field-label" htmlFor="asset-material">Material density · optional<select id="asset-material" value={assetMaterial} onChange={e=>setAssetMaterial(e.target.value)}><option value="">Unknown material</option>{Object.entries(MATERIALS).map(([key,value])=><option key={key} value={key}>{key} · {value.density} g/cm³</option>)}</select></label><p className="muted">Selected node: {selectedImportedObject ? (selectedImportedObject.name || selectedImportedObject.type) : 'Click a mesh in the viewport'}{selectedImportedObject?.parent ? ` · parent: ${selectedImportedObject.parent.name || selectedImportedObject.parent.type}` : ''}</p><p className="muted">Topology: {importedMetrics?.edgeClosed ? 'closed edges' : 'open/non-manifold edges'} · {importedMetrics?.consistentWinding ? 'consistent winding' : 'winding not verified'}</p><p className="muted">Source units: {assetMmPerUnit ? 'user-calibrated to the supplied reference' : 'unspecified'} · visual fit scale: {importedAsset.fitScale.toFixed(5)}×</p>{importedMetrics?.warnings.map((warning,i)=><p className="muted" key={i}>• {warning}</p>)}{importedAsset.warnings.map((warning,i)=><p className="muted" key={`import-${i}`}>• {warning}</p>)}</section>}
-      {importedAsset&&<section className="panel-section"><h2>Component hierarchy</h2><p className="muted">Select a node here or click it in the viewport. The source hierarchy is preserved; this tree is read-only for now.</p><div className="import-tree">{importedNodeRows.slice(0,100).map(node=><button key={node.uuid} className={selectedImportedNode===node.uuid?'selected':''} style={{paddingLeft:8+node.depth*12}} onClick={()=>setSelectedImportedNode(node.uuid)} title={node.label}>{node.mesh?'◈':'▸'} {node.label}</button>)}</div>{importedNodeRows.length>100&&<p className="muted">Showing first 100 of {importedNodeRows.length} nodes to keep the inspector responsive.</p>}</section>}
+      {importedAsset&&<section className="panel-section"><div className="section-heading"><h2>Imported asset</h2><button className="secondary small" onClick={()=>{setImportedAsset(null);setSelectedImportedNode('');setAssetNodeOverrides([]);setImportedRevision(value=>value+1);setStatus('Removed imported asset from the viewport.');}}>Remove</button></div><b>{importedAsset.name}</b><p className="muted">{importedAsset.format.toUpperCase()} · {(importedAsset.fileSize/1024/1024).toFixed(2)} MB</p><div className="metric-grid"><div><small>{assetMmPerUnit ? 'Dimensions · mm' : 'Dimensions · source units'}</small><b>{importedMetrics?.dimensionsMm.map(v=>v.toFixed(3)).join(' × ')}</b></div><div><small>Meshes / nodes</small><b>{importedAsset.meshCount} / {importedAsset.nodeCount}</b></div><div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div><div><small>Triangles</small><b>{importedAsset.triangleCount.toLocaleString()}</b></div><div><small>Surface area · {assetMmPerUnit ? 'mm²' : 'source units²'}</small><b>{importedMetrics?.surfaceAreaMm2.toFixed(3)}</b></div><div><small>Enclosed volume · {assetMmPerUnit ? 'mm³' : 'source units³'}</small><b>{importedMetrics?.volumeMm3 === null ? 'Unavailable' : importedMetrics?.volumeMm3.toFixed(3)}</b></div><div><small>Estimated mass</small><b>{importedMetrics?.massGrams === null ? 'Unavailable' : importedMetrics?.massGrams?.toFixed(2) + ' g'}</b></div></div><label className="field-label" htmlFor="asset-reference">Known longest side (mm) · optional calibration<input id="asset-reference" type="number" min="0.01" max="5000" step="0.01" value={assetReferenceMm} onChange={e=>setAssetReferenceMm(e.target.value)} /></label><label className="field-label" htmlFor="asset-material">Material density · optional<select id="asset-material" value={assetMaterial} onChange={e=>setAssetMaterial(e.target.value)}><option value="">Unknown material</option>{Object.entries(MATERIALS).map(([key,value])=><option key={key} value={key}>{key} · {value.density} g/cm³</option>)}</select></label><p className="muted">Selected node: {selectedImportedObject ? (selectedImportedObject.name || selectedImportedObject.type) : 'Click a mesh in the viewport'}{selectedImportedObject?.parent ? ` · parent: ${selectedImportedObject.parent.name || selectedImportedObject.parent.type}` : ''}</p><p className="muted">Topology: {importedMetrics?.edgeClosed ? 'closed edges' : 'open/non-manifold edges'} · {importedMetrics?.consistentWinding ? 'consistent winding' : 'winding not verified'}</p><p className="muted">Source units: {assetMmPerUnit ? 'user-calibrated to the supplied reference' : 'unspecified'} · visual fit scale: {importedAsset.fitScale.toFixed(5)}×</p>{importedMetrics?.warnings.map((warning,i)=><p className="muted" key={i}>• {warning}</p>)}{importedAsset.warnings.map((warning,i)=><p className="muted" key={`import-${i}`}>• {warning}</p>)}</section>}
+      {importedAsset&&<section className="panel-section"><h2>Component hierarchy</h2><p className="muted">Select a node here or click it in the viewport. The source hierarchy is preserved; this tree is read-only for now.</p><div className="import-tree">{importedNodeRows.slice(0,100).map(node=><button key={node.uuid} data-node-path={node.path} data-visible={node.visible} className={selectedImportedNode===node.uuid?'selected':''} style={{paddingLeft:8+node.depth*12}} onClick={()=>setSelectedImportedNode(node.uuid)} title={node.label}>{node.mesh?'◈':'▸'} {node.visible?'':'[hidden] '}{node.label}</button>)}</div>{importedNodeRows.length>100&&<p className="muted">Showing first 100 of {importedNodeRows.length} nodes to keep the inspector responsive.</p>}</section>}{selectedImportedObject&&<section className="panel-section"><h2>Selected component controls</h2><p className="muted">{selectedImportedObject.name || selectedImportedObject.type}{selectedImportedObject.type==='InstancedMesh'?' · transforms affect all instances':''}</p><button id="node-visibility-toggle" className="secondary" onClick={toggleSelectedNodeVisibility}>{selectedImportedObject.visible?'Hide selected node':'Show selected node'}</button><div className="node-transform-grid"><div><b>Position</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-position-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.position[index]} onChange={event=>updateNodeTransformDraft('position',index,event.target.value)}/></label>)}</div><div><b>Rotation · degrees</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-rotation-${axis.toLowerCase()}`} type="number" value={nodeTransformDraft.rotationDeg[index]} onChange={event=>updateNodeTransformDraft('rotationDeg',index,event.target.value)}/></label>)}</div><div><b>Scale</b>{(['X','Y','Z'] as const).map((axis,index)=><label className="field-label" key={axis}>{axis}<input id={`node-scale-${axis.toLowerCase()}`} type="number" min="0.001" max="1000" step="0.1" value={nodeTransformDraft.scale[index]} onChange={event=>updateNodeTransformDraft('scale',index,event.target.value)}/></label>)}</div></div><button id="node-transform-apply" onClick={applySelectedNodeTransform}>Apply component transform</button></section>}
       <section className="panel-section"><h2>Assembly</h2><label className="field-label" htmlFor="part-select">Selected component</label><select id="part-select" value={selected} onChange={(e:ChangeEvent<HTMLSelectElement>)=>selectPart(e.target.value)}><option value="">Select a component</option>{parts.map(p=><option key={p.id}>{p.id}</option>)}</select>
         <label className="field-label" htmlFor="ref-mm">Known longest side (mm)</label><input id="ref-mm" type="number" min="1" max="5000" value={refMm} onChange={(e:ChangeEvent<HTMLInputElement>)=>{setRefMm(Math.min(5000,Math.max(1,Number(e.target.value)||1)));clearMeasures();}}/><p className="muted">Calibration: {factor.toFixed(2)} mm per scene unit. Enter a real dimension.</p></section>
       {part&&metrics&&original?<section className="panel-section"><h2>Part inspector · {selected}</h2><div className="metric-grid"><div><small>Dimensions</small><b>{metrics.dimensions.map(v=>v.toFixed(1)).join(' × ')} mm</b></div><div><small>Volume</small><b>{(metrics.volume/1000).toFixed(2)} cm³</b></div><div><small>Estimated mass</small><b>{metrics.mass.toFixed(2)} g</b></div><div><small>Density</small><b>{metrics.density.toFixed(2)} g/cm³</b></div></div>
