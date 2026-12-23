@@ -225,3 +225,10 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - Added SHA-256 over original imported file bytes when Web Crypto is available. The inspector shows a short fingerprint; `.holo.json` stores the full optional hash; project restore recomputes and verifies it before replacing active state. Older projects without hashes remain supported. A hash mismatch rejects the open atomically.
 - **Verification:** Run #842 passed 63/63 Node tests, TypeScript/Vite build, Python service tests and Chromium E2E including instanced BOM quantity, hidden-component BOM state and CSV export. Run #851 passed 64/64 Node tests, production build and Python service tests; its browser job is checking SHA-256 manifest verification and mismatch rejection.
 - **Limits:** BOM is a draft quantity schedule, not a cost/procurement engine; duplicate component names are not grouped and material is not inferred per part. SHA-256 is a content fingerprint, not a digital signature or trusted publisher identity.
+
+
+### Portable project packaging for large imported assets — 23 December 2026
+
+- Added **Save portable package** (`.holo.zip`) for imported source files larger than the 6 MB `.holo.json` embedding cap. The archive contains a small project manifest and the original asset binary as a sidecar, retaining calibration, material and component overrides.
+- Added a dependency-free ZIP STORE reader/writer with CRC checks, strict path/entry/size validation and atomic restore. Supports source assets up to 50 MB within a 60 MB package; it intentionally rejects compressed/third-party ZIP variants and does not extract files to disk.
+- **Verification:** Run #863 passed 70/70 Node tests, TypeScript/Vite production build and Python service tests. Chromium E2E is checking a generated >6 MB OBJ export/open round-trip; large-package browser validation remains pending until that job passes.
