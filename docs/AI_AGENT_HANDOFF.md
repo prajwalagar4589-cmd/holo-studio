@@ -248,3 +248,6 @@ Append a new entry using this template:
 
 
 - **Calibration verification:** GitHub Actions [run #655](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270383852) completed successfully after correcting embedded-asset validation syntax and a TypeScript material-key narrowing error. Final run: Node tests 49/49, TypeScript/Vite production build passed, Python service tests passed. This run covers the per-asset calibration/material persistence code and generic MIME acceptance.
+
+
+- **Visual selection follow-up:** Clicking an imported mesh node now draws a live yellow bounding-box helper around the selected object in the viewport, while the inspector shows its name and parent. This is selection feedback only; per-node editing/transforms and full hierarchy tree controls remain future work.
