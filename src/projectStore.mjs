@@ -118,5 +118,9 @@ export function parseProjectDocument(input) {
 }
 
 export function serializeProjectDocument(state) {
-  return JSON.stringify(createProjectDocument(state), null, 2);
+  const serialized = JSON.stringify(createProjectDocument(state), null, 2);
+  if (serialized.length > MAX_FILE_CHARS) {
+    throw new Error('Project exceeds the 10 MB reopen limit. Reduce embedded asset size or remove measurements before saving.');
+  }
+  return serialized;
 }
