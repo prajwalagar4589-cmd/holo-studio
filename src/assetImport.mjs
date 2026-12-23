@@ -45,7 +45,7 @@ export function preflightAsset({ name, size, mimeType = '', bytes, text } = {}) 
       ...(Array.isArray(document.buffers) ? document.buffers : []),
       ...(Array.isArray(document.images) ? document.images : [])
     ].map(item => item?.uri).filter(uri => uri !== undefined);
-    if (uris.some(uri => typeof uri !== 'string' || (!uri.startsWith('data:') && !uri.startsWith('blob:')))) {
+    if (uris.some(uri => typeof uri !== 'string' || !uri.startsWith('data:'))) {
       throw new Error('External glTF resources are blocked; use a self-contained file');
     }
   }
