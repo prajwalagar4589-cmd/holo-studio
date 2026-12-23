@@ -9,6 +9,7 @@ export function collectTriangleBuffers(root) {
   const positions = [];
   const indices = [];
   root.updateMatrixWorld(true);
+  const rootInverse = root.matrixWorld.clone().invert();
   const point = new Vector3();
   const instanceMatrix = new Matrix4();
   root.traverse(object => {
@@ -19,7 +20,7 @@ export function collectTriangleBuffers(root) {
     const instanceCount = object instanceof InstancedMesh ? object.count : 1;
     const baseOffset = positions.length / 3;
     for (let instance = 0; instance < instanceCount; instance++) {
-      const transform = object.matrixWorld.clone();
+      const transform = rootInverse.clone().multiply(object.matrixWorld);
       if (object instanceof InstancedMesh) {
         object.getMatrixAt(instance, instanceMatrix);
         transform.multiply(instanceMatrix);
