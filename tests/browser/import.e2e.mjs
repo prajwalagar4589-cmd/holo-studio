@@ -364,11 +364,21 @@ try {
   const packageManifest = JSON.parse(new TextDecoder().decode(packageEntries.get('project.holo.json')));
   assert.equal(packageManifest.asset.externalPath, 'assets/source.obj');
   assert.match(packageManifest.asset.sourceSha256, /^[a-f0-9]{64}$/);
+  const corruptedPortableBytes = portableBytes.slice();
+  const sidecarLocalOffset = 30 + 'project.holo.json'.length + packageEntries.get('project.holo.json').length;
+  const sidecarDataOffset = sidecarLocalOffset + 30 + 'assets/source.obj'.length;
+  corruptedPortableBytes[sidecarDataOffset + 5] ^= 0xff;
+  assert.throws(() => readStoredZip(corruptedPortableBytes), /checksum/);
+  const corruptedPortablePath = join(temp, 'corrupted-large-project.holo.zip');
+  await writeFile(corruptedPortablePath, corruptedPortableBytes);
   await page.locator('input[type="file"]').nth(1).setInputFiles(portablePath);
   await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.startsWith('Opened large-project.holo.zip.'));
   const packagedAssetPanel = page.locator('.panel-section').filter({ has: page.getByRole('heading', { name: 'Imported asset' }) });
   assert.match(await packagedAssetPanel.innerText(), /large-assembly\.obj/);
   assert.match(await packagedAssetPanel.innerText(), /SHA-256/);
+  await page.locator('input[type="file"]').nth(1).setInputFiles(corruptedPortablePath);
+  await page.waitForFunction(() => document.querySelector('.status-line')?.textContent?.includes('checksum failed'));
+  assert.match(await packagedAssetPanel.innerText(), /large-assembly\.obj/, 'Corrupted package must not replace the active asset');
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
   process.stdout.write('Browser E2E passed: import/edit/BOM, project JSON integrity, large-asset portable ZIP round-trip and hierarchy search.\n');
