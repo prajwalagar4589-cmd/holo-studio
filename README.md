@@ -163,3 +163,5 @@ The proposed business advantage and pilot scorecard are in [business validation]
 - **Imported component selection:** Clicking a mesh node highlights its bounds in the viewport and identifies its node/parent in the inspector. Node-level editing and a navigable full component tree remain future work.
 
 - **Selection-outline verification:** GitHub Actions [run #663](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51270616914) passed after adding live bounding-box feedback for clicked imported mesh nodes. Node tests, TypeScript/Vite build and Python service tests all passed.
+
+- **Imported hierarchy navigator:** Added an indented, read-only component tree (first 100 nodes shown) for imported models. Selecting a tree row updates the selected node and viewport bounds highlight; per-node editing/reparenting remains future work.
