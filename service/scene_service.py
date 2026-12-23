@@ -24,11 +24,12 @@ MAX_OLLAMA_RESPONSE_BYTES = 2 * 1024 * 1024
 SYSTEM_PROMPT = """You are a mechanical concept-design assistant for Holo Studio.
 Create a preliminary parametric assembly made only from tapered-cylinder/frustum parts.
 Return a single JSON object with this exact top-level shape:
-{"parts":[{"id":"body","size":[top_diameter,height,bottom_diameter],"position":[x,y,z],"color":"#336699","material":"ABS"}],"warnings":[]}
+{"parts":[{"id":"body","shape":"frustum","size":[top_diameter,height,bottom_diameter],"position":[x,y,z],"color":"#336699","material":"ABS"}],"warnings":[]}
 Rules:
 - Use 1 to 30 parts. IDs must be unique snake_case identifiers.
+- shape must be one of frustum, cylinder, box or sphere; default to frustum when omitted.
 - size and position are three finite numbers. All size values must be positive.
-- size means [top diameter, height, bottom diameter], in consistent source units (not automatically millimetres).
+- frustum size means [top diameter, height, bottom diameter]; cylinder means [diameter, height, diameter]; box means [width, height, depth]; sphere means [diameter, diameter, diameter]. Use consistent source units (not automatically millimetres).
 - position is the part centre in an assembled state. Use a sensible common origin and avoid unnecessary overlaps.
 - color must be a six-digit hex color. material must be one of ABS, Nylon, Polycarbonate, Aluminium, Stainless steel, Brass.
 - You may include scale as three positive numbers no greater than 10.
@@ -61,7 +62,7 @@ def validate_parts(parts):
     for part in parts:
         if not isinstance(part, dict):
             raise ValueError("Each part must be a JSON object")
-        allowed_keys = {"id", "size", "position", "color", "material", "scale"}
+        allowed_keys = {"id", "shape", "size", "position", "color", "material", "scale"}
         if set(part) - allowed_keys:
             raise ValueError("Part contains unsupported fields")
         part_id = part.get("id")
@@ -70,7 +71,14 @@ def validate_parts(parts):
         if part_id in ids:
             raise ValueError("Part IDs must be unique")
         ids.add(part_id)
+        shape = part.get("shape", "frustum")
+        if not isinstance(shape, str) or shape not in {"frustum", "cylinder", "box", "sphere"}:
+            raise ValueError("Unknown primitive shape")
         size = _finite_vector(part.get("size"), "size", positive=True)
+        if shape == "cylinder" and abs(size[0] - size[2]) > 1e-9:
+            raise ValueError("Cylinder diameter must match on both ends")
+        if shape == "sphere" and (abs(size[0] - size[1]) > 1e-9 or abs(size[1] - size[2]) > 1e-9):
+            raise ValueError("Sphere dimensions must use one diameter on all axes")
         position = _finite_vector(part.get("position"), "position")
         color = part.get("color")
         if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
@@ -80,6 +88,7 @@ def validate_parts(parts):
             raise ValueError("Unknown material")
         item = {
             "id": part_id,
+            "shape": shape,
             "size": size,
             "position": position,
             "color": color.lower(),
@@ -162,7 +171,7 @@ def draft(prompt, model=None, base_parts=None):
         warnings.append("This revision was generated from an existing concept draft; review every changed and unchanged component.")
     warnings.extend([
         "AI-generated parametric draft; independently verify every dimension and interface.",
-        "Current generator uses tapered-cylinder/frustum primitives only; this is not a CAD-grade model or manufacturing approval."
+        "Current generator uses simple frustum, cylinder, box and sphere primitives only; this is not a CAD-grade model or manufacturing approval."
     ])
     return {
         "schemaVersion": 1,
