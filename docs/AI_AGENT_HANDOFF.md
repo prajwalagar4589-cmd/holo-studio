@@ -357,3 +357,6 @@ Append a new entry using this template:
 - The earlier OBJ browser failure was correctly traced to Chromium's `application/x-tgif` MIME mapping and fixed in preflight. The full flow now passes with that browser-provided MIME.
 - This is the first complete automated browser-level validation for this import workflow. It does not validate Windows hardware, large commercial assemblies, CAD interoperability, webcam or human usability.
 - **Next:** Added a generated GLB browser fixture using `EXT_mesh_gpu_instancing` to validate that the instance-aware helper is wired through the real Three.js GLTFLoader and inspector, not just isolated unit tests. Commit `043d466`. Run #? is queued/in progress; check Actions before claiming this extension path passes.
+
+
+- **Run-number clarification:** The first complete browser suite is run #740 (green). The newly added instancing-specific GLB fixture is running in #746 and #747; #746's standard test/build/Python job has passed, and #747's standard job has passed Node tests with production build in progress. Browser jobs are gated on the standard job.
