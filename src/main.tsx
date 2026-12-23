@@ -77,7 +77,9 @@ function App() {
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
   const [floorPlanName, setFloorPlanName] = useState('');
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
+  const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
   useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
+  useEffect(() => () => { if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root); }, [propertyScanAsset]);
   const handlePropertyChange = useCallback((property: any | null) => {
     setPropertyDraft(property);
     setOpenDoorIds([]);
@@ -513,6 +515,17 @@ function App() {
     setEvidenceStatus(next.length ? 'Evidence list updated locally.' : 'Local evidence list cleared.');
   }
 
+  async function openPropertyScan(file: File) {
+    try {
+      const asset = await loadLocalAsset(file);
+      setPropertyScanAsset(asset);
+      setWalkMode(false);
+      setEvidenceStatus(`Loaded local 3D scan preview: ${asset.name} · ${asset.meshCount} meshes · ${asset.triangleCount.toLocaleString()} triangles. Use mouse drag to orbit and scroll to zoom.`);
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not load this 3D scan preview.');
+    }
+  }
+
   async function openFloorPlanForTracing(file: File) {
     try {
       const inspected = await inspectPropertyEvidenceFile(file, {
@@ -627,11 +640,11 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport property={propertyDraft ?? undefined} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
-        <div className="property-hud">{walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
+        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <div className="property-hud">{propertyScanAsset ? 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
-        <button onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
+        <button disabled={!!propertyScanAsset} onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
       <section className="evidence-panel">
@@ -640,6 +653,11 @@ function App() {
         <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; if (file) await openFloorPlanForTracing(file); input.value = ''; }} /></label>
         <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
         <label>3D scan/model <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'scan'); input.value = ''; }} /></label>
+        <label className="property-scan-picker">Preview a 3D scan locally <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) await openPropertyScan(file); }} /></label>
+        {propertyScanAsset && <div className="evidence-item">
+          <span>{propertyScanAsset.name} · {propertyScanAsset.meshCount} meshes · {propertyScanAsset.triangleCount.toLocaleString()} triangles</span>
+          <button onClick={() => { disposeImportedAsset(propertyScanAsset.root); setPropertyScanAsset(null); setEvidenceStatus('3D scan preview closed.'); }}>Close scan preview</button>
+        </div>}
         {evidenceItems.length > 0 ? <div className="evidence-list">
           <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
           {evidenceItems.map((item) => <div className="evidence-item" key={item.id}><span>{item.name} · {item.role} · {item.mimeType}</span><button onClick={() => removeEvidence(item.id)}>Remove</button></div>)}
