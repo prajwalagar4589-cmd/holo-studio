@@ -319,7 +319,7 @@ function App() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(importedAsset && !importedAsset.projectDataUrl
-        ? 'Project exported, but this imported asset and its component edits exceed the 6 MB embedding limit and were not included. Export a smaller model to preserve them.'
+        ? 'Project exported without this imported asset or its component edits because the 6 MB JSON embedding limit was exceeded. Use Save portable package to include the original file and edits.'
         : 'Project file exported with the imported asset embedded. Keep the .holo.json file to reopen this workspace later.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save project.');
