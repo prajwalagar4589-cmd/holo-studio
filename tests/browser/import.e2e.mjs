@@ -251,8 +251,10 @@ try {
   const restoredPanel = page.locator('.panel-section').filter({
     has: page.getByRole('heading', { name: 'Imported asset' })
   });
-  assert.match(await restoredPanel.innerText(), /fixture\.obj/);
-  assert.match(await restoredPanel.innerText(), /Dimensions · mm/);
+  const restoredPanelText = await restoredPanel.innerText();
+  assert.match(restoredPanelText, /fixture\.obj/);
+  assert.match(restoredPanelText, /Dimensions · mm/);
+  assert.ok(restoredPanelText.includes('175.000 × 25.000 × 25.000'), 'Reopened project should restore edited geometry metrics: ' + restoredPanelText);
   const restoredHousing = page.locator('.import-tree').getByRole('button', { name: /Housing/ });
   await restoredHousing.click();
   await page.waitForFunction(() => document.querySelector('#node-position-x')?.value === '5');
