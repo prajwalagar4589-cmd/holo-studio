@@ -6,6 +6,9 @@ import { analyzeTriangleMesh } from '../src/meshAnalysis.mjs';
 
 test('expands each InstancedMesh transform into geometry metrics', () => {
   const root = new Group();
+  // Imported root transforms are visual viewport fitting, not source geometry units.
+  root.position.set(100, -20, 7);
+  root.scale.setScalar(3);
   const assembly = new Group();
   assembly.position.set(10, 0, 0);
   const geometry = new BoxGeometry(1, 1, 1);
