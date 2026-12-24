@@ -190,7 +190,7 @@ try {
   await sourceDownload.saveAs(openedSourcePath);
   assert.deepEqual(await readFile(openedSourcePath), sourceDocumentBytes);
   await page.getByLabel('Part number evidence').selectOption('measured');
-  await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
+  await page.getByRole('textbox', { name: 'Part number' }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Physical material evidence').selectOption('observed');
