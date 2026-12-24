@@ -27,10 +27,31 @@ test('property project package round-trips metadata and original evidence bytes'
     project: { id: 'house-01', name: 'Demo House' },
     propertyDraft: null,
     evidence: items,
-    assets: [{ id: 'plan-1', bytes }]
+    assets: [{ id: 'plan-1', bytes }],
+    traceSession: {
+      schemaVersion: 1,
+      imageName: 'floor-plan.png',
+      imageSize: { width: 100, height: 100 },
+      mode: 'rooms',
+      knownLength: '5',
+      calibrationPoints: [[0, 0], [100, 0]],
+      measurements: [{ pixelStart: [0, 0], pixelEnd: [100, 0], pixelDistance: 100, knownLengthMeters: 5 }],
+      roomName: 'Living',
+      rooms: [{ id: 'room-1', name: 'Living', pixelBoundary: [[0, 0], [100, 0], [100, 100], [0, 100]] }],
+      selectedRoomId: 'room-1',
+      roomPoints: [],
+      entryRoomId: 'room-1',
+      transform: null,
+      selectedWallId: '',
+      openingType: 'door',
+      openingPoints: [],
+      openingNumber: 1
+    }
   });
   const parsed = await parsePropertyProjectPackage(archive);
   assert.equal(parsed.project.name, 'Demo House');
+  assert.equal(parsed.traceSession.rooms[0].name, 'Living');
+  assert.equal(parsed.traceSession.measurements.length, 1);
   assert.equal(parsed.evidence[0].sha256, items[0].sha256);
   assert.deepEqual([...parsed.assets[0].bytes], [...bytes]);
 });

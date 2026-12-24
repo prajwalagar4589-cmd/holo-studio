@@ -494,3 +494,21 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed unit tests, production build, schema validation, Python service tests and browser E2E.
 - Browser E2E verified Save/Open round-trip for the generated property draft, original floor-plan and GLB scan evidence bytes, and scan alignment.
 - Real-user files and incomplete trace-editor session persistence still require validation/implementation.
+
+
+## 24 December 2026 — Floor-plan trace-session persistence (CI pending)
+
+- **Implemented:** Property package optionally stores the floor-plan editor session as well as the generated 3D draft.
+- **Restored state:** image dimensions, calibration points/measurements, room polygons, entry/selected room, current room polygon, editor mode, transform, selected wall and in-progress opening.
+- **Integrity:** Snapshot is strictly validated and image dimensions are checked after the source floor-plan loads.
+- **Not saved:** Pending AI suggestions/warnings, active pointer drag, viewport camera; autosave remains outstanding.
+- **Verification:** Unit and browser E2E coverage added; CI pending.
+
+
+## 25 December 2026 — Property trace-session save reliability fix
+
+- PR #29 now publishes a validated scale-measurement snapshot synchronously from the add-measurement interaction. This closes a race where an immediate Save could capture an older parent snapshot before the passive React effect mirrored the editor state.
+- Browser E2E now waits for the visible scale-observation count before moving to the next editor mode.
+- Verification run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): Node unit tests, TypeScript/Vite production build, JSON schema validation and Python service tests passed. Browser E2E was in progress at the time of this update.
+- PR #29 remains draft and unmerged. No real customer floor plan has been validated yet; saved AI proposals, pointer-drag state, viewport camera state and autosave/recovery remain out of scope.
+- Product priority reaffirmed: manufacturing R&D remains primary; real estate is a substantial secondary vertical.
