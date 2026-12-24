@@ -381,6 +381,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - PR #19 is open/draft and stacked on the integrated candidate. Run #1156 passed the current functional slice; a terminology-only follow-up run is pending.
 
 
+### Imported mesh inspector verification — 24 December 2026
+- Run #1166 passed 201/201 Node tests, 16/16 Python tests, TypeScript/Vite production build, schema validation and browser E2E.
+- The browser E2E verifies calibrated surface area and volume/mass withholding for an open GLB mesh.
+- PR #19 remains open/draft and unmerged pending review.
+
+
 ## 24 December 2026 — Imported assembly visibility and portable package v2
 
 - Added per-mesh Hide/Show, Isolate and Show all/reset controls.
