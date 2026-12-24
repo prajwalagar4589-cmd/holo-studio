@@ -381,6 +381,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - PR #19 is open/draft and stacked on the integrated candidate. Run #1156 passed the current functional slice; a terminology-only follow-up run is pending.
 
 
+### Imported mesh inspector verification — 24 December 2026
+- Run #1166 passed 201/201 Node tests, 16/16 Python tests, TypeScript/Vite production build, schema validation and browser E2E.
+- The browser E2E verifies calibrated surface area and volume/mass withholding for an open GLB mesh.
+- PR #19 remains open/draft and unmerged pending review.
+
+
 ## 24 December 2026 — Imported assembly visibility and portable package v2
 
 - Added per-mesh Hide/Show, Isolate and Show all/reset controls.
@@ -395,10 +401,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added reversible X/Y/Z visual half-space clipping in the manufacturing imported-model viewport.
 - Material clipping state is preserved/restored; source asset bytes are unchanged.
 - No cap generation, section drawing, cross-sectional area or CAD validation.
-- PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16. Corrected CI run is pending after fixing the renderer factory type.
-
-
-### Visual section-cut verification — 24 December 2026
-- Corrected renderer factory typing for HTMLCanvasElement and OffscreenCanvas.
 - Run #1172 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
-- PR #21 remains draft/open and unmerged.
+- PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16; not merged.
