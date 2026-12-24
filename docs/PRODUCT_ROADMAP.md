@@ -8,7 +8,7 @@
 - [x] Estimated BOM with CSV export and scene JSON import/export.
 - [x] Centre-to-centre measurement and A/B snapshots.
 - [x] Preliminary printer-envelope and thin-feature screening.
-- [ ] Real STL, OBJ and GLB intake in the modular app, including units and assembly hierarchy.
+- [x] STL, OBJ and binary GLB triangle-mesh intake, explicit units, assembly paths and provenance.\n- [x] Replace/add assembly import modes, dynamic camera framing and orbit controls.\n- [ ] GLB texture/material fidelity, skinned/morph geometry handling and native-format export.\n- [ ] Mesh-aware volume estimation and reliable solid checks.
 - [ ] True point-to-point measurement, hide/isolate, section analysis and transform controls.
 - [ ] STEP import/export via a selected, tested CAD kernel.
 - [ ] Supplier/part-number catalogue and validated material/process cost tables.
