@@ -826,3 +826,11 @@ Append a new entry using this template:
 - Scene validation also caps total embedded source bytes at 4 MB. BOM CSV now includes separate part-number source and material source columns using linked document names, preserving provenance in spreadsheet exports.
 
 - Added safe source-document removal. The command rejects deletion while entity, material or relationship evidence references the asset; after unlinking/saving, removal is undoable. BOM CSV exports the names of linked sources in separate evidence columns.
+
+## 25 December 2026 — Component inspection annotations
+- Added undoable create/update/delete scene commands for component inspection notes. Notes have bounded text, info/warning/critical severity and open/resolved status.
+- Each annotation must reference exactly one part or fastener; scene validation rejects missing/multiple/non-component targets and malformed note fields.
+- Inspector displays notes for the selected component and supports add, resolve/reopen and delete. Annotations are omitted from the physical assembly tree.
+- Added command/schema unit tests and browser UI lifecycle coverage. CI/build/E2E execution remains pending.
+
+- Added a separate inspection-report CSV export. It includes component identity, hierarchy path, part number/material, severity, status, timestamp and note text; CSV formula injection is neutralized. Keep it separate from the BOM and do not present it as a compliance certificate.

@@ -888,4 +888,11 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 
 - Keep BOM source-name columns stable and review grouped-component cases where several source documents support one grouped row; do not imply that linked sources prove correctness.
 
-- Add browser E2E for unlink → save → remove → Undo source document lifecycle, including a blocked removal while linked. Keep the reference guard across entity, material and relationship evidence.
+- Run the added browser E2E for unlink → save → remove → Undo source document lifecycle, including the blocked-removal case. Confirm CI exercises entity, material and relationship evidence reference guards.
+
+### Manufacturing R&D — inspection note workflow
+- Run browser E2E and verify notes persist across scene export/open, Undo/Redo, and selection changes.
+- Add note filtering by severity/status and an exportable inspection report after confirming the initial note workflow with a pilot user.
+- Keep notes distinct from verified engineering approvals, compliance checks or automatic safety judgments.
+
+- Run the new inspection-report CSV E2E and add export/open persistence coverage for inspection annotations. Keep the inspection report separate from the manufacturing BOM and any formal quality certificate.

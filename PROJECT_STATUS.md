@@ -596,3 +596,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Unit and browser regression coverage added; execution/CI pending.
 
 - Added safe source removal with reference guards and Undo. BOM CSV now exports part-number and material source document names separately.
+
+## 25 December 2026 — Component inspection notes
+- Implemented component-linked inspection annotations with severity and resolution state, undoable lifecycle and strict scene validation.
+- Added selected-component inspector controls and browser E2E coverage for add → resolve → delete plus scene-export persistence. Execution/CI pending.
+
+- Added a dedicated inspection-report CSV export with component/hierarchy context and spreadsheet-safe text handling.

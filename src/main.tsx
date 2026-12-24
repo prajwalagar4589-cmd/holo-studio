@@ -13,6 +13,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
+import { buildInspectionReport, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
@@ -146,6 +147,8 @@ function App() {
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [partNumberSourceRefs, setPartNumberSourceRefs] = useState<string[]>([]);
   const [materialSourceRefs, setMaterialSourceRefs] = useState<string[]>([]);
+  const [annotationDraft, setAnnotationDraft] = useState('');
+  const [annotationSeverity, setAnnotationSeverity] = useState('info');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
   const [variants, setVariants] = useState<any[]>([]);
@@ -746,6 +749,28 @@ function App() {
     }
   }
 
+  function exportInspectionReport() {
+    try {
+      const rows = buildInspectionReport(scene);
+      if (rows.length === 0) {
+        setStatus('The current scene has no inspection notes to export.');
+        return;
+      }
+      const csv = serializeInspectionReportCsv(rows);
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${scene.name.replace(/[^a-z0-9._-]+/gi, '-')}-inspection-report.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Inspection report exported: ${rows.length} component note(s). Notes are not engineering approvals.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not export the inspection report.');
+    }
+  }
+
   async function exportCalibratedGlb() {
     if (!importedAsset || !importedAssetAnalysis) {
       setAssetStatus('Enter a known longest bounding-box extent before exporting a calibrated GLB.');
@@ -883,7 +908,7 @@ function App() {
 
   const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
   sceneRef.current = scene;
-  const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities), [scene.entities]);
+  const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities.filter((entity: any) => entity.kind !== 'annotation')), [scene.entities]);
   const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
     const entity = node.entity;
     return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
@@ -891,7 +916,7 @@ function App() {
         ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
         : entity.kind === 'part' || entity.kind === 'fastener'
           ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}</button>
-          : <div className="tree-group">{entity.name} · {entity.kind}</div>
+          : <div className="tree-group">{entity.name} · {entity.kind}</div>}
       {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
     </div>;
   };
@@ -899,6 +924,7 @@ function App() {
   const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
   const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
   const selectedSourceDocuments = scene.assets.filter((asset: any) => asset.kind === 'source_document');
+  const selectedAnnotations = selectedPart ? scene.entities.filter((entity: any) => entity.kind === 'annotation' && scene.relationships.some((relationship: any) => relationship.kind === 'references' && relationship.from === entity.id && relationship.to === selectedPart.id)) : [];
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
@@ -906,6 +932,8 @@ function App() {
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
     setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
     setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
+    setAnnotationDraft('');
+    setAnnotationSeverity('info');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
@@ -1238,6 +1266,49 @@ function App() {
     }
   }
 
+  function addInspectionAnnotation() {
+    if (!selectedPart || !annotationDraft.trim()) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'annotation.create',
+        annotationId: `annotation-${crypto.randomUUID()}`,
+        targetEntityId: selectedPart.id,
+        text: annotationDraft,
+        severity: annotationSeverity,
+        createdAt: new Date().toISOString()
+      });
+      setHistory(current => [...current, next]);
+      setAnnotationDraft('');
+      setStatus(`Added ${annotationSeverity} inspection note to ${selectedPart.name}. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not add the inspection note.');
+    }
+  }
+
+  function updateInspectionAnnotation(annotation: any, updates: any) {
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'annotation.update',
+        annotationId: annotation.id,
+        ...updates
+      });
+      setHistory(current => [...current, next]);
+      setStatus(`Updated inspection note for ${selectedPart?.name ?? 'component'}. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update the inspection note.');
+    }
+  }
+
+  function deleteInspectionAnnotation(annotation: any) {
+    try {
+      const next = applySceneCommand(scene, { type: 'annotation.delete', annotationId: annotation.id });
+      setHistory(current => [...current, next]);
+      setStatus('Deleted inspection note. Undo is available.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete the inspection note.');
+    }
+  }
+
   function saveVariant() {
     if (!selectedMetrics || !selected) return;
     const name = variantName.trim() || `Variant ${variants.length + 1}`;
@@ -1559,6 +1630,28 @@ function App() {
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
+          <section className="metadata-form" aria-label="Inspection annotations">
+            <h4>Inspection notes</h4>
+            <label className="field-label" htmlFor="inspection-note">Add a finding or design question</label>
+            <textarea id="inspection-note" maxLength={1000} value={annotationDraft} onChange={(event) => setAnnotationDraft(event.target.value)} placeholder="e.g. Check clearance around the shaft before release" />
+            <label className="field-label" htmlFor="inspection-severity">Severity</label>
+            <select id="inspection-severity" value={annotationSeverity} onChange={(event) => setAnnotationSeverity(event.target.value)}>
+              <option value="info">Information</option>
+              <option value="warning">Warning</option>
+              <option value="critical">Critical</option>
+            </select>
+            <button className="secondary small" onClick={addInspectionAnnotation} disabled={!annotationDraft.trim()}>Add inspection note</button>
+            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : selectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
+              <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
+              <p>{annotation.attributes.text}</p>
+              <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
+              <div className="button-row">
+                <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
+                <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+              </div>
+            </article>)}
+            <p className="muted">Notes are attached to this component in the scene and remain separate from engineering certification or automated safety decisions.</p>
+          </section>
           <dl>
             <dt>Entity ID</dt><dd>{selectedPart.id}</dd>
             <dt>Position</dt><dd>{selectedPart.transform.translation.map((value: number) => value.toFixed(2)).join(', ')}</dd>
@@ -1596,6 +1689,7 @@ function App() {
     <nav>
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
       <button onClick={exportSceneBom}>Export manufacturing BOM</button>
+      <button onClick={exportInspectionReport} disabled={!scene.entities.some((entity: any) => entity.kind === 'annotation')}>Export inspection report</button>
       <select aria-label="Select part" value={selectedPart?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}

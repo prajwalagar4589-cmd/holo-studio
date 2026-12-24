@@ -109,6 +109,14 @@ export function validateScene(scene) {
     }
     checkTransform(entity.transform, `${field}.transform`);
     if (!isObject(entity.attributes)) fail(`${field}.attributes must be an object`);
+    if (entity.kind === 'annotation') {
+      if (entity.parentId !== undefined) fail(`${field}.annotation cannot be part of the physical assembly hierarchy`);
+      const note = entity.attributes;
+      if (typeof note.text !== 'string' || !note.text.trim() || note.text.length > 1000) fail(`${field}.annotation text is invalid`);
+      if (!['info', 'warning', 'critical'].includes(note.severity)) fail(`${field}.annotation severity is invalid`);
+      if (!['open', 'resolved'].includes(note.status)) fail(`${field}.annotation status is invalid`);
+      if (typeof note.createdAt !== 'string' || Number.isNaN(Date.parse(note.createdAt))) fail(`${field}.annotation createdAt is invalid`);
+    }
     if (entity.parentId !== undefined) checkId(entity.parentId, `${field}.parentId`);
     for (const key of ['geometryRef', 'collisionGeometryRef']) {
       if (entity[key] !== undefined) checkId(entity[key], `${field}.${key}`);
@@ -125,6 +133,9 @@ export function validateScene(scene) {
     }
   }
 
+  const entityById = new Map(scene.entities.map(entity => [entity.id, entity]));
+  const annotationIds = new Set(scene.entities.filter(entity => entity.kind === 'annotation').map(entity => entity.id));
+
   for (const [index, relationship] of scene.relationships.entries()) {
     const field = `relationships[${index}]`;
     if (!isObject(relationship)) fail(`${field} must be an object`);
@@ -133,6 +144,7 @@ export function validateScene(scene) {
     checkId(relationship.from, `${field}.from`);
     checkId(relationship.to, `${field}.to`);
     if (relationship.from === relationship.to) fail(`${field} cannot relate an entity to itself`);
+    if (relationship.kind === 'contains' && (annotationIds.has(relationship.from) || annotationIds.has(relationship.to))) fail(`${field} cannot contain an inspection annotation`);
     if (relationship.evidence !== undefined) checkEvidence(relationship.evidence, `${field}.evidence`);
   }
 
@@ -189,6 +201,20 @@ export function validateScene(scene) {
     }
     if (typeof revision.operation !== 'string' || !revision.operation.trim()) fail(`${field}.operation is required`);
     if (revision.parentRevisionId !== undefined) checkId(revision.parentRevisionId, `${field}.parentRevisionId`);
+  }
+
+  const annotationTargets = new Map();
+  for (const relationship of scene.relationships) {
+    if (relationship.kind !== 'references' || !annotationIds.has(relationship.from)) continue;
+    const targets = annotationTargets.get(relationship.from) ?? [];
+    targets.push(relationship.to);
+    annotationTargets.set(relationship.from, targets);
+  }
+  for (const annotationId of annotationIds) {
+    const targets = annotationTargets.get(annotationId) ?? [];
+    if (targets.length !== 1) fail(`annotation ${annotationId} must reference exactly one target component`);
+    const target = entityById.get(targets[0]);
+    if (!target || !['part', 'fastener'].includes(target.kind)) fail(`annotation ${annotationId} must reference a part or fastener`);
   }
 
   const entityIds = new Set(scene.entities.map((entity) => entity.id));

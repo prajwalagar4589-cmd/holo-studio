@@ -454,3 +454,80 @@ test('scene validation enforces per-document and total embedded source byte limi
   overTotal.assets.push(makeAsset('source-a', twoMbBase64), makeAsset('source-b', twoMbBase64), makeAsset('source-c', 'AQ=='));
   assert.throws(() => validateScene(overTotal), /4 MB total scene limit/);
 });
+
+test('inspection annotations are target-linked, editable, resolvable and undoable', () => {
+  const created = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-clearance',
+    targetEntityId: 'pen-body',
+    text: 'Check clearance around refill',
+    severity: 'warning',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const note = created.entities.find(item => item.id === 'annotation-clearance');
+  assert.equal(note.attributes.text, 'Check clearance around refill');
+  assert.equal(note.attributes.severity, 'warning');
+  assert.equal(note.attributes.status, 'open');
+  assert.ok(created.relationships.some(item => item.kind === 'references' && item.from === note.id && item.to === 'pen-body'));
+  const resolved = applySceneCommand(created, {
+    type: 'annotation.update', annotationId: note.id, status: 'resolved', severity: 'critical'
+  });
+  const updated = resolved.entities.find(item => item.id === note.id);
+  assert.equal(updated.attributes.status, 'resolved');
+  assert.equal(updated.attributes.severity, 'critical');
+  const removed = applySceneCommand(resolved, { type: 'annotation.delete', annotationId: note.id });
+  assert.equal(removed.entities.some(item => item.id === note.id), false);
+  assert.equal(removed.relationships.some(item => item.from === note.id || item.to === note.id), false);
+  assert.equal(created.entities.some(item => item.id === note.id), true);
+});
+
+test('inspection annotations reject invalid targets, text, severity and status', () => {
+  const base = { annotationId: 'annotation-invalid', targetEntityId: 'pen-body', text: 'A note', severity: 'info', createdAt: '2026-12-25T12:00:00.000Z' };
+  assert.throws(() => applySceneCommand(scene, { type: 'annotation.create', ...base, targetEntityId: 'pen-assembly' }), /must target a part or fastener/);
+  assert.throws(() => applySceneCommand(scene, { type: 'annotation.create', ...base, text: '   ' }), /1 to 1000 characters/);
+  assert.throws(() => applySceneCommand(scene, { type: 'annotation.create', ...base, severity: 'approved' }), /Unsupported annotation severity/);
+  const created = applySceneCommand(scene, { type: 'annotation.create', ...base });
+  assert.throws(() => applySceneCommand(created, { type: 'annotation.update', annotationId: base.annotationId, status: 'closed' }), /open or resolved/);
+});
+
+test('scene validation requires every annotation to have one valid component target', () => {
+  const valid = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-validation',
+    targetEntityId: 'pen-body',
+    text: 'Inspect edge finish',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const noLink = structuredClone(valid);
+  noLink.relationships = noLink.relationships.filter(item => item.from !== 'annotation-validation');
+  assert.throws(() => validateScene(noLink), /must reference exactly one target component/);
+  const badTarget = structuredClone(valid);
+  badTarget.relationships.find(item => item.from === 'annotation-validation').to = 'pen-assembly';
+  assert.throws(() => validateScene(badTarget), /must reference a part or fastener/);
+  const badText = structuredClone(valid);
+  badText.entities.find(item => item.id === 'annotation-validation').attributes.text = '';
+  assert.throws(() => validateScene(badText), /annotation text is invalid/);
+});
+
+test('scene validation keeps inspection annotations outside physical containment', () => {
+  const valid = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-not-in-tree',
+    targetEntityId: 'pen-body',
+    text: 'Check surface finish',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const nested = structuredClone(valid);
+  nested.entities.find(item => item.id === 'annotation-not-in-tree').parentId = 'pen-assembly';
+  assert.throws(() => validateScene(nested), /cannot be part of the physical assembly hierarchy/);
+  const contained = structuredClone(valid);
+  contained.relationships.push({
+    id: 'rel-invalid-annotation-containment',
+    kind: 'contains',
+    from: 'pen-assembly',
+    to: 'annotation-not-in-tree'
+  });
+  assert.throws(() => validateScene(contained), /cannot contain an inspection annotation/);
+});
