@@ -743,3 +743,9 @@ Append a new entry using this template:
 - **Status:** Partial until the new CI run completes.
 - **Limitations or risks:** This guards coordinate validity but does not prove the user has selected the correct measurement endpoints or that the image itself has correct scale. User-provided known dimensions remain necessary.
 - **Next action requested:** Check run #51648669323. Then return to manufacturing-first work; add validated, undoable subassembly/reparent operations before attempting mates or constraints.
+
+
+## 25 December 2026 — Safe assembly reparenting increment
+- Added matrix-based world-transform-preserving `entity.reparent` to `src/domain/scene/commands.mjs` using Three.js transforms. It validates parent type, rejects descendant cycles, supports detaching to scene root and rejects sheared local transforms.
+- Added inspector dropdown and Apply parent change action; commits through scene history so Undo restores the previous parent and transform.
+- Added unit tests for world matrix preservation, root detachment, invalid/missing parents, cycles and shear. Browser E2E loads a nested assembly fixture, reparents the barrel into a subassembly, checks the tree link and undoes the operation. CI pending.
