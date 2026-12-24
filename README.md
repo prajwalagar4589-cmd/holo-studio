@@ -648,3 +648,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Assembly groups can now be selected in the model tree. The toolbar enables Delete empty assembly only when the selected group is empty; deletion is undoable through the existing scene history.
 - Added unit tests for successful deletion, non-empty/non-assembly/unknown targets and relationship safety. Browser E2E covers create → reparent → undo → delete empty group → undo deletion → undo creation.
 - Branch: `codex/assembly-delete-undo`, stacked on PR #38. CI pending.
+
+
+### 2026-12-25 — Codex — Nested assembly reparenting
+
+- Generalized the manufacturing reparent control to move either a selected part or a selected assembly node to another assembly or top level.
+- The existing scene command rejects self/ancestor cycles; moving an assembly preserves its descendants as a subtree. Undo restores the prior hierarchy.
+- Browser E2E now covers moving a subassembly beneath another assembly and undoing that move, in addition to part reparenting and empty-assembly deletion.
+- Branch: `codex/assembly-node-reparent`, stacked on PR #39. CI pending.
+- Constraints and mechanical mates are still not implemented; this feature changes only the assembly tree structure.
