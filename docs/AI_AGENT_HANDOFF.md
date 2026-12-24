@@ -544,3 +544,10 @@ Append a new entry using this template:
 - **Verification:** GitHub Actions run for the first implementation exposed a React Three Fiber renderer callback type mismatch; it was corrected to accept both HTMLCanvasElement and OffscreenCanvas. The corrected run is pending.
 - **Limitations:** Visual half-space clipping only; no cap generation, section drawing, cross-sectional area, geometry rewrite or CAD tolerance validation.
 - **Next:** Verify the corrected CI run; then consider capped section geometry only with robust topology handling and tests.
+
+
+### Verification follow-up — 24 December 2026
+- The initial R3F renderer factory signature failed TypeScript; corrected to accept both `HTMLCanvasElement` and `OffscreenCanvas`.
+- GitHub Actions run [#1172](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558020860) passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- Browser E2E toggled the section cut, changed axis and offset, then continued through assembly visibility and portable save/restore checks.
+- PR #21 remains draft/open, stacked on PR #20 → PR #19 → PR #16.
