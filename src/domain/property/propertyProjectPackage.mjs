@@ -2,6 +2,7 @@ import { createStoredZip, readStoredZip, PROJECT_PACKAGE_LIMITS } from '../../pr
 import { createPropertyEvidenceManifest } from './evidenceManifest.mjs';
 import { validatePropertyGeometry } from './validatePropertyGeometry.mjs';
 import { parsePropertyScanAlignmentDocument } from './scanAlignmentDocument.mjs';
+import { createPropertyTraceSession } from './propertyTraceSession.mjs';
 
 const FORMAT = 'holo-studio-property-project';
 const VERSION = 1;
@@ -39,11 +40,12 @@ function validateEvidence(evidence) {
 /**
  * Build a portable property-project ZIP containing validated project state and original evidence bytes.
  * All evidence bytes must be supplied; metadata-only placeholders are rejected rather than silently omitted.
- * @param {{project:{id:string,name:string},propertyDraft?:any,evidence?:any[],assets?:Array<{id:string,bytes:Uint8Array}>,scanAlignment?:any|null}} input
+ * @param {{project:{id:string,name:string},propertyDraft?:any,evidence?:any[],assets?:Array<{id:string,bytes:Uint8Array}>,scanAlignment?:any|null,traceSession?:any|null}} input
  */
-export async function createPropertyProjectPackage({ project, propertyDraft = null, evidence = [], assets = [], scanAlignment = null }) {
+export async function createPropertyProjectPackage({ project, propertyDraft = null, evidence = [], assets = [], scanAlignment = null, traceSession = null }) {
   const identity = validateProjectIdentity(project);
   const property = validatePropertyDraft(propertyDraft);
+  const validatedTraceSession = createPropertyTraceSession(traceSession);
   const manifestEvidence = validateEvidence(evidence);
   if (!Array.isArray(assets) || assets.length !== manifestEvidence.length || assets.length > MAX_ASSETS) {
     throw new RangeError(`A portable package requires original bytes for every evidence item and supports at most ${MAX_ASSETS} evidence assets`);
@@ -82,6 +84,7 @@ export async function createPropertyProjectPackage({ project, propertyDraft = nu
     savedAt: new Date().toISOString(),
     project: identity,
     propertyDraft: property,
+    traceSession: validatedTraceSession,
     evidence: manifestEvidence,
     assets: assetRecords,
     scanAlignment: validatedAlignment
@@ -105,6 +108,7 @@ export async function parsePropertyProjectPackage(input) {
 
   const project = validateProjectIdentity(manifest.project);
   const propertyDraft = validatePropertyDraft(manifest.propertyDraft ?? null);
+  const traceSession = createPropertyTraceSession(manifest.traceSession ?? null);
   const evidence = validateEvidence(manifest.evidence ?? []);
   if (!Array.isArray(manifest.assets) || manifest.assets.length !== evidence.length || manifest.assets.length > MAX_ASSETS) {
     throw new Error('Property project asset index does not match its evidence manifest');
@@ -143,6 +147,7 @@ export async function parsePropertyProjectPackage(input) {
     savedAt: manifest.savedAt,
     project,
     propertyDraft,
+    traceSession,
     evidence,
     assets,
     scanAlignment
