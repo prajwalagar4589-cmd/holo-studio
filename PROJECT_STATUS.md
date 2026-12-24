@@ -601,3 +601,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added validated `entity.updateAssemblyQuantity` for assembly entities; positive whole numbers 1–1,000,000, default 1.
 - BOM quantity now multiplies a part/fastener's own quantity by all ancestor assembly quantities. Nested assembly multipliers compose; invalid values and unsafe-integer results are rejected.
 - Browser E2E verifies 3 units inside a quantity-2 subassembly become 6 BOM units and that scene export persists the assembly quantity. CI pending.
+
+
+## 25 December 2026 — Embedded source documents for BOM evidence
+- Added bounded embedded `source_document` assets with SHA-256 integrity, signature/type validation and scene persistence.
+- Supported: PDF, PNG/JPEG/WebP, TXT/CSV/JSON, STEP and DXF. 2 MB per file, 4 MB total embedded source data per scene.
+- Metadata editor can link documents independently to part-number and material evidence. BOM CSV exports source filenames. Removal is blocked while a source is referenced.
+- Browser E2E covers attach/open/download, saved scene round-trip, BOM provenance and reference-safe removal. CI pending.
