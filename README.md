@@ -673,3 +673,9 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Part-number and material evidence statuses are tracked independently (`observed`, `inferred`, `ai_suggested`, `unknown`, or `measured`). Measured status requires a linked source asset for that field.
 - BOM CSV now includes separate part-number and material evidence columns. Grouped rows report `mixed` when provenance differs.
 - User-entered or linked evidence is not independently verified by Holo Studio. Browser E2E edits a component, downloads the BOM and checks the CSV contents. CI pending.
+
+
+### Per-component BOM quantities — 25 December 2026
+- The selected-part metadata editor now accepts a positive whole-number quantity per modeled part/fastener (default 1; maximum 1,000,000).
+- BOM rows sum quantity overrides across grouped identical entities, and the summary reports total required units rather than only counting scene entities.
+- Scene export persists the quantity; browser E2E checks a three-unit component becomes quantity 3 in the saved scene and BOM CSV. Assembly-level multipliers are not yet supported. CI pending.
