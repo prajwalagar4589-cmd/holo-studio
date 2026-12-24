@@ -675,3 +675,15 @@ Append a new entry using this template:
 - GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed Node tests, TypeScript/Vite build, scene schema validation, Python service tests and browser E2E.
 - Browser E2E exported a sidecar, reset scan alignment, reopened the sidecar against the same imported GLB and verified translation/rotation restoration.
 - This verifies the sidecar and UI round-trip only. It does not save the floor plan, room geometry, scan bytes or complete property project.
+
+
+## 2026-12-24 — ChatGPT — Portable property project package
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Give Real-estate Studio a real portable local project save/open workflow.
+- **Branch:** `codex/property-project-package`, stacked on PR #27 → #26 → #25 → #24 → #23.
+- **Changes:** Added a bounded ZIP package format with project identity, validated property draft, evidence manifest, original evidence bytes, SHA-256 verification and optional source-bound scan alignment. Wired Save/Open controls into the property workspace; opening restores evidence files, floor-plan image, generated property draft, scan preview and alignment when present.
+- **Files:** `src/domain/property/propertyProjectPackage.mjs`, `tests/propertyProjectPackage.test.mjs`, `src/main.tsx`, property reconstruction docs, README/status/backlog.
+- **Limits:** 60 MB archive, 50 MB per entry, 10 entries total (manifest + at most 9 evidence files), 10 MB manifest. Unfinished trace-editor state is not saved yet; users should build the 3D draft before saving.
+- **Verification:** Unit tests added; CI pending.
+- **Next:** Persist trace-editor session state (scale observations, room polygons, entry room, opening annotations, AI suggestions only if accepted); then add project autosave/recovery and asset-version history.
