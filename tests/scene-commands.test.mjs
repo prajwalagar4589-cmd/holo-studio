@@ -128,7 +128,9 @@ test('reparenting rejects transforms that would require shear', () => {
 });
 
 test('reparenting a top-level part creates a unique containment relationship', () => {
-  const source = sceneWithSubassembly();
+  const source = structuredClone(scene);
+  source.entities.push(subassembly('pen-subassembly', 'pen-assembly'));
+  source.relationships.push({ id: 'rel-assembly-subassembly', kind: 'contains', from: 'pen-assembly', to: 'pen-subassembly' });
   const body = source.entities.find(entity => entity.id === 'pen-body');
   delete body.parentId;
   source.relationships = source.relationships.filter(item => item.to !== 'pen-body');
