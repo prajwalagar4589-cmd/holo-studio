@@ -11,8 +11,10 @@ export function buildInspectionReport(scene) {
   validateScene(scene);
   const entityById = new Map(scene.entities.map(entity => [entity.id, entity]));
   const annotations = scene.entities.filter(entity => entity.kind === 'annotation');
+  const targetByAnnotationId = new Map(scene.relationships.filter(relationship => relationship.kind === 'references')
+    .map(relationship => [relationship.from, relationship.to]));
   const rows = annotations.map(annotation => {
-    const targetId = scene.relationships.find(relationship => relationship.kind === 'references' && relationship.from === annotation.id)?.to;
+    const targetId = targetByAnnotationId.get(annotation.id);
     const target = entityById.get(targetId);
     const hierarchy = [];
     const seen = new Set();
@@ -29,8 +31,8 @@ export function buildInspectionReport(scene) {
       component: target.name,
       componentId: target.id,
       hierarchyPath: hierarchy.join(' / '),
-      partNumber: target.attributes.partNumber ?? '',
-      material: target.attributes.material ?? '',
+      partNumber: typeof target.attributes.partNumber === 'string' ? target.attributes.partNumber : '',
+      material: typeof target.attributes.material === 'string' ? target.attributes.material : '',
       severity: annotation.attributes.severity,
       status: annotation.attributes.status,
       createdAt: annotation.attributes.createdAt,
