@@ -809,3 +809,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Re-run the full CI pipeline. Preserve the assertion that exactly one scale measurement survives package export and reopen. Then test with a non-square, real floor-plan image and confirm dimension mismatch handling.
 
 - If the SVG-targeted synthetic clicks still do not enable Add scale measurement, inspect the editor's mode/state and React event delegation. Keep the enabled-state assertion; do not weaken the package assertion.
+
+- Browser fixture diagnosis: 64×64 image coordinates plus 4 px minimum vertex handles meant bottom-margin clicks near x=12.5%/87.5% were still intercepted by bottom-corner handles. New clicks use the clear top margin (25%/75% x, 2% y) and wait for the observation counter. Keep the explicit counter and package assertions.
