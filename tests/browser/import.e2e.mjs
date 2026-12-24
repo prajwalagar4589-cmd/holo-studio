@@ -431,7 +431,8 @@ try {
   const reparentPageErrors = [];
   reparentPage.on('pageerror', error => reparentPageErrors.push(error.message));
   await reparentPage.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
-  await reparentPage.locator('.project-panel input[type="file"]').first().setInputFiles(nestedScenePath);
+  await reparentPage.getByRole('tab', { name: 'Manufacturing R&D' }).click();
+  await reparentPage.getByLabel('Open scene').setInputFiles(nestedScenePath);
   const reparentImportStatus = reparentPage.locator('[role="status"]').last();
   await reparentImportStatus.waitFor();
   const reparentImportStatusText = await reparentImportStatus.innerText();
