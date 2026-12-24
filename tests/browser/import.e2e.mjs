@@ -347,6 +347,15 @@ try {
   // A supplied 3D scan can be previewed with orbit controls, then closed to return to the property draft.
   await page.locator('.evidence-panel input[type="file"]').nth(4).setInputFiles(fixturePath);
   await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/).waitFor();
+  const scanAlignment = page.getByTestId('scan-alignment-controls');
+  await scanAlignment.getByLabel('Known longest scan extent (mm)').fill('1000');
+  await scanAlignment.getByLabel('Scan offset X (m)').fill('1.5');
+  await scanAlignment.getByLabel('Scan rotation Y (degrees)').fill('30');
+  await page.locator('.property-hud').getByText(/SCAN-TO-PLAN ALIGNMENT/).waitFor();
+  assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
+  assert.match(await scanAlignment.innerText(), /Calibrated at 1\.000000 m per source unit/);
+  await scanAlignment.getByRole('button', { name: 'Reset alignment' }).click();
+  assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '0');
   await page.getByRole('button', { name: 'Close scan preview' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
