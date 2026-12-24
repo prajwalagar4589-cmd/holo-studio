@@ -206,3 +206,5 @@ The Real-estate Studio can export and reopen a small `.json` alignment sidecar c
 - Y-axis rotation in degrees.
 
 Opening the sidecar requires the original scan to be loaded first and verifies its SHA-256 before applying any alignment. The sidecar is capped at 64 KB and does not embed the scan, floor-plan image, property draft, room geometry or evidence manifest. It is alignment metadata only, not a complete property project file.
+
+**Verification:** GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed the sidecar unit/browser tests. The sidecar persists only scan alignment metadata; it is not a complete property project.
