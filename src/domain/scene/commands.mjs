@@ -30,10 +30,11 @@ function reparentEntity(scene, entity, command) {
   if (!['assembly', 'part', 'fastener'].includes(entity.kind)) {
     throw new Error('Only assembly, part and fastener entities can be reparented');
   }
-  const previousContains = scene.relationships.find(relationship => relationship.kind === 'contains' && relationship.to === entity.id);
+  const existingContains = scene.relationships.filter(relationship => relationship.kind === 'contains' && relationship.to === entity.id);
+  const previousContains = existingContains[0];
   const containmentAlreadyMatches = parentId === null
-    ? !previousContains
-    : previousContains?.from === parentId;
+    ? existingContains.length === 0
+    : existingContains.length === 1 && previousContains?.from === parentId;
   if (parentId === (entity.parentId ?? null) && containmentAlreadyMatches) return;
 
   const entitiesById = new Map(scene.entities.map(item => [item.id, item]));
