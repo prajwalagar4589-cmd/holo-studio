@@ -505,10 +505,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Verification:** Unit and browser E2E coverage added; CI pending.
 
 
-## 25 December 2026 — Property trace-session save reliability fix
+## 25 December 2026 — Trace-session browser test correction
 
-- PR #29 now publishes a validated scale-measurement snapshot synchronously from the add-measurement interaction. This closes a race where an immediate Save could capture an older parent snapshot before the passive React effect mirrored the editor state.
-- Browser E2E now waits for the visible scale-observation count before moving to the next editor mode.
-- Verification run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): Node unit tests, TypeScript/Vite production build, JSON schema validation and Python service tests passed. Browser E2E was in progress at the time of this update.
-- PR #29 remains draft and unmerged. No real customer floor plan has been validated yet; saved AI proposals, pointer-drag state, viewport camera state and autosave/recovery remain out of scope.
-- Product priority reaffirmed: manufacturing R&D remains primary; real estate is a substantial secondary vertical.
+- PR #29's unit suite and production build passed, but browser E2E exposed a fixture issue: its calibration clicks landed inside the accepted room polygon, whose click handler deliberately stops propagation.
+- Opened follow-up PR #30 to move those calibration clicks to an unobstructed part of the floor-plan SVG. The test still verifies that a scale measurement is saved in the package and restored with the trace session.
+- Status: FIX PROPOSED / CI NOT YET VERIFIED. Do not mark trace-session persistence complete until the updated browser E2E passes and a real floor plan is exercised.
+
+- Follow-up diagnostic: moving pointer clicks outside the polygon did not resolve the missing measurement. The E2E now dispatches two bubbling click events directly on the SVG surface and asserts the Add scale measurement control becomes enabled before saving. This narrows the failure to the React/SVG event path rather than silently accepting an empty trace session. Awaiting CI.
+
+- Final fixture diagnosis: the floor-plan PNG is only 64×64 px and selected room vertex handles have a 4 px minimum radius. The previous bottom-margin clicks at x=12.5%/87.5%, y=95% landed on those bottom-corner handles, which stop propagation. The fixture now clicks at x=25%/75%, y=2% in the clear top margin and waits for the visible one-observation counter. CI must confirm this.
