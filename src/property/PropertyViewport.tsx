@@ -13,9 +13,12 @@ type PropertyViewportProps = {
   onRoomChange?: (roomId: string) => void;
   property?: any;
   scanAsset?: any | null;
+  scanRegistration?: { scaleMetersPerSourceUnit: number; position: [number, number, number]; rotationYRadians: number } | null;
+  scanPosition?: [number, number, number];
+  scanRotationY?: number;
 };
 
-type PropertySceneProps = PropertyViewportProps & { property: any };
+type PropertySceneProps = PropertyViewportProps & { property: any; showCamera?: boolean };
 
 const referenceProperty = createReferenceApartment();
 
@@ -35,7 +38,7 @@ function Surface({ surface, color }: { surface: any; color: string }) {
   );
 }
 
-function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property }: PropertySceneProps) {
+function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property, showCamera = true }: PropertySceneProps) {
   const data = useMemo(() => buildPropertyRenderData(property), [property]);
   const materials = useMemo(() => new Map(data.materials.map((material: any) => [material.id, material])), [data]);
   const lastRoom = useRef('');
@@ -81,7 +84,7 @@ function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange,
           <meshStandardMaterial color={item.materialColor ?? '#9b8874'} roughness={0.82} />
         </mesh>
       ))}
-      <PropertyCamera walkMode={walkMode} onRoomChange={onRoomChange} property={property} />
+      {showCamera ? <PropertyCamera walkMode={walkMode} onRoomChange={onRoomChange} property={property} /> : null}
     </>
   );
 }
@@ -200,7 +203,7 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   return null;
 }
 
-export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty, scanAsset }: PropertyViewportProps) {
+export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange, property: sourceProperty, scanAsset, scanRegistration }: PropertyViewportProps) {
   const property = useMemo(() => {
     const copy: any = structuredClone(sourceProperty ?? referenceProperty);
     for (const wall of copy.walls) {
@@ -210,14 +213,29 @@ export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onR
     }
     return copy;
   }, [sourceProperty, openDoorIds]);
+  const calibratedScanObject = useMemo(() => {
+    if (!scanAsset?.root || !scanRegistration) return null;
+    const clone = scanAsset.root.clone(true);
+    // Replace the viewport-only fit/centering transform with calibrated glTF-style metres.
+    clone.position.set(0, 0, 0);
+    clone.scale.setScalar(scanRegistration.scaleMetersPerSourceUnit);
+    clone.updateMatrixWorld(true);
+    return clone;
+  }, [scanAsset, scanRegistration]);
   return (
     <Canvas camera={{ position: [4.5, 8.5, 11], fov: 58, near: 0.1, far: 100 }} shadows>
       <color attach="background" args={['#101d27']} />
-      {scanAsset ? <>
+      {scanAsset && calibratedScanObject && scanRegistration ? <>
+        <PropertyScene property={property} walkMode={false} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} showCamera={false} />
+        <group position={scanRegistration.position} rotation={[0, scanRegistration.rotationYRadians, 0]}>
+          <primitive object={calibratedScanObject} />
+        </group>
+        <ScanOrbitControls />
+      </> : scanAsset ? <>
         <ambientLight intensity={1.4} />
         <directionalLight position={[4, 7, 6]} intensity={2.2} castShadow />
         <gridHelper args={[12, 12, '#31546b', '#20394b']} position={[0, -1.65, 0]} />
-        <primitive object={scanAsset} />
+        <primitive object={scanAsset.root ?? scanAsset} />
         <ScanOrbitControls />
       </> : <PropertyScene property={property} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} />}
     </Canvas>
