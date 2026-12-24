@@ -60,3 +60,8 @@ For every supported format:
 ## 6. Specialist-tool handoff
 
 Holo Studio's initial role is visualization and concept editing. Export can hand geometry to Blender, CAD or CAE tools for detailed modelling and simulation. Do not imply that exporting a mesh validates mechanical strength, tolerances, structural safety or manufacturing readiness.
+
+
+## Calibrated GLB export — 24 December 2026
+
+The manufacturing workspace now exports a calibrated binary GLB for imported assets after a user supplies a known longest bounding-box extent. It converts source-local coordinates to glTF metres on a clone, exports visible mesh nodes and preserves current node transforms. Hidden nodes are omitted. The visual section plane is not baked. This is mesh interchange only; it does not produce STEP, native CAD features, constraints or engineering validation. Browser E2E is pending for the new exporter.
