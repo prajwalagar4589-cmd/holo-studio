@@ -657,3 +657,15 @@ Append a new entry using this template:
 - GitHub Actions run [#51591642090](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51591642090) passed Node tests, TypeScript/Vite production build, scene schema validation, Python service tests and browser E2E.
 - The browser test loaded a local GLB, calibrated its longest extent, applied translation and Y rotation, verified the calibrated overlay state, reset alignment and closed the scan.
 - This validates the generated fixture and UI flow only. Survey-grade registration, representative scans, source dimension accuracy and photo-to-3D reconstruction remain unverified.
+
+
+## 2026-12-24 — ChatGPT — Source-bound property scan alignment sidecar
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Persist manual scan registration without pretending the whole property project is saved.
+- **Branch:** `codex/property-scan-alignment-file`, stacked on PR #26 → PR #25 → PR #24 → PR #23.
+- **Changes:** Added a versioned 64 KB-capped JSON alignment sidecar with source filename/dimensions/SHA-256, known longest extent, metre offsets and Y rotation. Import requires the original scan to be loaded and rejects a mismatched SHA-256 before applying values.
+- **Files changed:** `src/domain/property/scanAlignmentDocument.mjs`, `tests/scanAlignmentDocument.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`, property reconstruction docs, README/status/backlog.
+- **Boundary:** Sidecar does not contain the scan, floor plan, room model, evidence or full property project. It is registration metadata only.
+- **Verification:** Unit and browser round-trip coverage added; CI pending on this branch head.
+- **Next:** Design a complete property project package with source assets, provenance, room geometry and scan registration; preserve hash checks and local-first handling.
