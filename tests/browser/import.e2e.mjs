@@ -108,6 +108,7 @@ try {
   const scenePath = join(temp, 'roundtrip.holo-scene.json');
   const bomPath = join(temp, 'fixture-bom.csv');
   const metadataScenePath = join(temp, 'metadata-roundtrip.holo-scene.json');
+  const fastenerScenePath = join(temp, 'fastener-metadata.holo-scene.json');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
@@ -271,6 +272,47 @@ try {
   assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
   await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
   await page.getByText(/Opened AI concept:/).waitFor();
+
+  // Fasteners are selectable and editable through the same evidence-aware BOM inspector.
+  const fastenerSceneDocument = structuredClone(sceneDocument);
+  const fastenerSource = fastenerSceneDocument.scene.entities.find(entity => entity.kind === 'part');
+  assert.ok(fastenerSource, 'The scene fixture must contain a source part for the fastener fixture');
+  const fastenerEntity = structuredClone(fastenerSource);
+  fastenerEntity.id = 'retaining-clip';
+  fastenerEntity.kind = 'fastener';
+  fastenerEntity.name = 'Retaining clip';
+  fastenerEntity.attributes = { primitive: 'torus' };
+  fastenerEntity.attributeEvidence = {};
+  fastenerSceneDocument.scene.entities.push(fastenerEntity);
+  if (fastenerEntity.parentId) {
+    fastenerSceneDocument.scene.relationships.push({
+      id: 'rel-test-retaining-clip',
+      kind: 'contains',
+      from: fastenerEntity.parentId,
+      to: fastenerEntity.id
+    });
+  }
+  await writeFile(fastenerScenePath, JSON.stringify(fastenerSceneDocument));
+  await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(fastenerScenePath);
+  await page.getByText(/Opened AI concept:/).waitFor();
+  const fastenerNode = page.getByRole('button', { name: /Retaining clip/ });
+  await fastenerNode.waitFor();
+  await fastenerNode.click();
+  await page.getByLabel('Part number', { exact: true }).fill('CLIP-001');
+  await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
+  await page.getByLabel('Part number evidence').selectOption('observed');
+  await page.getByLabel('Physical material evidence').selectOption('inferred');
+  await page.getByRole('button', { name: 'Save BOM metadata' }).click();
+  await page.getByText(/Saved BOM metadata for Retaining clip/).waitFor();
+  const fastenerBomDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
+  const fastenerBomDownload = await fastenerBomDownloadPromise;
+  const fastenerBomPath = join(temp, 'fastener-manufacturing-bom.csv');
+  await fastenerBomDownload.saveAs(fastenerBomPath);
+  const fastenerBomCsv = await readFile(fastenerBomPath, 'utf8');
+  assert.match(fastenerBomCsv, /CLIP-001/);
+  assert.match(fastenerBomCsv, /Retaining clip/);
+  assert.match(fastenerBomCsv, /inferred/);
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
