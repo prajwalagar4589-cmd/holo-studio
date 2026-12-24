@@ -109,15 +109,26 @@ export function applySceneCommand(scene, command) {
     if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
       throw new Error('Unsupported metadata evidence status');
     }
+    const sourceRefs = command.sourceRefs ?? [];
+    if (!Array.isArray(sourceRefs) || sourceRefs.some((id) => typeof id !== 'string')) {
+      throw new TypeError('sourceRefs must be an array of asset IDs');
+    }
+    const knownAssetIds = new Set(next.assets.map((asset) => asset.id));
+    if (sourceRefs.some((id) => !knownAssetIds.has(id))) throw new Error('Metadata evidence references an unknown source asset');
+    if (evidenceStatus === 'measured' && sourceRefs.length === 0) {
+      throw new Error('Measured metadata requires at least one evidence source asset');
+    }
+    const evidence = {
+      status: evidenceStatus,
+      ...(sourceRefs.length ? { sourceRefs: [...sourceRefs] } : {}),
+      notes: 'Metadata entered by a user in Holo Studio.'
+    };
 
     const partNumber = typeof command.partNumber === 'string' ? command.partNumber.trim() : '';
     if (partNumber) {
       entity.attributes.partNumber = partNumber;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
-      entity.attributeEvidence.partNumber = {
-        status: evidenceStatus,
-        notes: 'Part number entered by a user in Holo Studio.'
-      };
+      entity.attributeEvidence.partNumber = { ...evidence, notes: 'Part number entered by a user in Holo Studio.' };
     } else {
       delete entity.attributes.partNumber;
       if (entity.attributeEvidence) delete entity.attributeEvidence.partNumber;
@@ -126,10 +137,7 @@ export function applySceneCommand(scene, command) {
     if (material) {
       entity.attributes.material = material;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
-      entity.attributeEvidence.material = {
-        status: evidenceStatus,
-        notes: 'Physical material entered by a user in Holo Studio.'
-      };
+      entity.attributeEvidence.material = { ...evidence, notes: 'Physical material entered by a user in Holo Studio.' };
     } else {
       delete entity.attributes.material;
       if (entity.attributeEvidence) delete entity.attributeEvidence.material;
