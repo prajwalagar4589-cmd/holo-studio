@@ -49,3 +49,12 @@ test('rejects missing, invalid and excessive calibration inputs', () => {
   assert.throws(() => calibrateMeshAnalysis(raw, [1,0,1], 10), /Source dimensions/);
   assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], 10, -1), /density/);
 });
+
+
+test('calibrates a degenerate zero-area mesh without inventing volume', () => {
+  const raw = analyzeTriangleMesh({ positions: [0,0,0, 2,0,0, 1,0,0] }, { mmPerUnit: 1 });
+  const result = calibrateMeshAnalysis(raw, [2, 0, 0], 20, 1.05);
+  assert.equal(result.surfaceAreaMm2, 0);
+  assert.equal(result.volumeMm3, null);
+  assert.equal(result.massGrams, null);
+});
