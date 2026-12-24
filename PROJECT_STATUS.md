@@ -535,3 +535,37 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - `PropertyPlanTraceEditor` now ignores pointer positions outside the source image's coordinate bounds. This prevents clicks in responsive SVG letterbox margins from creating impossible scale or annotation points.
 - Added `isPlanImagePointWithinBounds` with tests for interior/boundary points, out-of-image positions and invalid dimensions.
 - The corrected calibration fixture uses interior source-image coordinates. PR #34's previous full CI passed; a new full CI run is pending for this additional guard.
+
+
+## 25 December 2026 — Undoable assembly reparenting foundation
+
+- Added `entity.reparent` to the canonical scene command layer for assembly, part and fastener entities. It synchronizes `parentId` and `contains` relationships and relies on strict scene validation to reject cycles.
+- Added a toolbar control to move the selected part to an existing assembly or the top level. The operation creates a new scene history entry and is undoable.
+- Added unit tests for valid reparenting, detaching, invalid targets and cycles. Browser E2E now checks the housing node's indentation before/after reparent and after Undo.
+- Branch `codex/assembly-reparent-commands` is stacked on PR #34. CI pending.
+- Not yet included: create/delete subassemblies, assembly-node reparent UI, mate/joint definitions, constraints, kinematics and interference analysis.
+
+
+## 25 December 2026 — Subassembly creation workflow
+
+- Added `assembly.create` as a validated canonical scene command. It creates an assembly node with identity transform and a `contains` relation when nested under an existing assembly.
+- Added manufacturing UI controls to create a named subassembly under the selected part's current parent, then target that group for reparenting. Creation and reparenting each create undoable history entries.
+- Added unit tests for nested/top-level creation and invalid input; browser E2E covers create → reparent → undo → undo.
+- Branch `codex/subassembly-create-workflow` is stacked on PR #37. CI pending.
+- Not yet included: mechanical mates/joints, constraint solving, kinematics, interference checking or CAD-kernel validation.
+
+
+## 25 December 2026 — Safe empty-assembly deletion
+
+- Added `assembly.delete` with conservative rules: only empty assemblies can be deleted; containment links are removed; non-containment relationships block deletion rather than being discarded.
+- Assembly nodes are now selectable in the manufacturing hierarchy. The Delete empty assembly control is enabled only when there are no child entities. Deletion creates an undoable scene history entry.
+- Added command unit tests and browser coverage for deletion and undo as part of the subassembly workflow.
+- Branch `codex/assembly-delete-undo` is stacked on PR #38. CI pending.
+
+
+## 25 December 2026 — Nested assembly reparenting
+
+- Generalized the hierarchy toolbar to reparent selected assembly nodes as well as parts. Moving an assembly preserves its descendants as a subtree; the validated command rejects cycles and self-parenting.
+- Undo restores the previous assembly structure. Browser E2E now exercises nested assembly movement and Undo.
+- Branch `codex/assembly-node-reparent` is stacked on PR #39. CI pending.
+- Still not implemented: mates/joints, constraint solving, kinematics, interference detection or mechanical simulation.
