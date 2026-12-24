@@ -143,6 +143,8 @@ function App() {
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
+  const [sceneEvidenceFile, setSceneEvidenceFile] = useState<File | null>(null);
+  const [sceneEvidenceFiles, setSceneEvidenceFiles] = useState<Map<string, File>>(() => new Map());
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -1157,21 +1159,76 @@ function App() {
     }
   }
 
-  function savePartMetadata() {
+  async function savePartMetadata() {
     if (!selectedPart) return;
     try {
-      const next = applySceneCommand(scene, {
+      const partNumber = partNumberDraft.trim();
+      const material = bomMaterialDraft.trim();
+      if (sceneEvidenceFile && !partNumber && !material) {
+        throw new Error('Enter a part number or physical material before attaching its evidence file.');
+      }
+      let next = scene;
+      let attachedAssetId: string | null = null;
+      if (sceneEvidenceFile) {
+        const extension = sceneEvidenceFile.name.toLowerCase().split('.').pop() ?? '';
+        const evidenceTypes: Record<string, { mediaType: string; kind: 'source_document' | 'source_image' }> = {
+          pdf: { mediaType: 'application/pdf', kind: 'source_document' },
+          png: { mediaType: 'image/png', kind: 'source_image' },
+          jpg: { mediaType: 'image/jpeg', kind: 'source_image' },
+          jpeg: { mediaType: 'image/jpeg', kind: 'source_image' },
+          txt: { mediaType: 'text/plain', kind: 'source_document' },
+          csv: { mediaType: 'text/csv', kind: 'source_document' },
+          docx: { mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', kind: 'source_document' },
+          xlsx: { mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', kind: 'source_document' }
+        };
+        const info = evidenceTypes[extension];
+        if (!info) throw new Error('Evidence files must be PDF, PNG, JPG, TXT, CSV, DOCX or XLSX.');
+        if (sceneEvidenceFile.size <= 0 || sceneEvidenceFile.size > 10 * 1024 * 1024) {
+          throw new Error('Evidence files must be between 1 byte and 10 MB.');
+        }
+        if (sceneEvidenceFile.type && sceneEvidenceFile.type !== info.mediaType) {
+          throw new Error('Evidence file type does not match its filename extension.');
+        }
+        const bytes = await sceneEvidenceFile.arrayBuffer();
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        const sha256 = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+        attachedAssetId = `evidence-${crypto.randomUUID()}`;
+        next = applySceneCommand(next, {
+          type: 'asset.attachEvidence',
+          asset: {
+            id: attachedAssetId,
+            kind: info.kind,
+            name: sceneEvidenceFile.name,
+            uri: `evidence://${attachedAssetId}`,
+            mediaType: info.mediaType,
+            sha256
+          }
+        });
+      }
+      const partNumberSourceRefs = [...new Set([
+        ...(selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? []),
+        ...(attachedAssetId && partNumber ? [attachedAssetId] : [])
+      ])];
+      const materialSourceRefs = [...new Set([
+        ...(selectedPart.attributeEvidence?.material?.sourceRefs ?? []),
+        ...(attachedAssetId && material ? [attachedAssetId] : [])
+      ])];
+      next = applySceneCommand(next, {
         type: 'entity.updatePartMetadata',
         entityId: selectedPart.id,
-        partNumber: partNumberDraft.trim() || null,
-        material: bomMaterialDraft.trim() || null,
+        partNumber: partNumber || null,
+        material: material || null,
         partNumberEvidenceStatus,
         materialEvidenceStatus,
-        partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
-        materialSourceRefs: selectedPart.attributeEvidence?.material?.sourceRefs ?? []
+        partNumberSourceRefs,
+        materialSourceRefs
       });
       setHistory([...history, next]);
-      setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
+      if (attachedAssetId && sceneEvidenceFile) {
+        setSceneEvidenceFiles(current => new Map(current).set(attachedAssetId!, sceneEvidenceFile));
+        setSceneEvidenceFile(null);
+      }
+      setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}.${attachedAssetId ? ` Attached ${sceneEvidenceFile?.name ?? 'evidence file'}.` : ''} Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
     }
