@@ -614,3 +614,11 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - `buildAssemblyTree` rejects duplicate IDs, missing parents, cycles and unreachable entities rather than silently hiding components.
 - The existing flat pen scene remains supported. Current scope is read-only hierarchy inspection; create/delete/reparent, mates/joints, constraints, kinematics and interference analysis remain unimplemented.
 - Added unit tests and browser coverage for nested legacy assembly rendering. CI pending.
+
+
+### 2026-12-25 — Codex — Floor-plan pointer bounds hardening
+
+- Added a source-image bounds predicate for floor-plan SVG interactions. Responsive letterboxing can leave visible viewer margins outside the actual image; clicks there are now ignored rather than creating invalid measurements or annotations.
+- Added unit coverage for image interior/edges, out-of-bounds points and malformed image dimensions.
+- This follows the calibration E2E investigation: the original test clicked outside the displayed source image at its left/right margins, and the portable-project validator correctly rejected the resulting impossible coordinates.
+- Implementation is on the shared PR #34 branch `codex/nested-assembly-hierarchy`. CI for this follow-up is pending.
