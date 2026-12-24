@@ -1221,7 +1221,7 @@ function App() {
   async function downloadPartSourceDocument(asset: any) {
     try {
       const bytes = await verifyEmbeddedSourceDocument(asset);
-      const blob = new Blob([bytes], { type: asset.mediaType });
+      const blob = new Blob([bytes.buffer as ArrayBuffer], { type: asset.mediaType });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
