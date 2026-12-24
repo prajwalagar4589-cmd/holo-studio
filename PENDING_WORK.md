@@ -749,3 +749,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Add persistent registration metadata to a future property project format.
 - [ ] Implement point-correspondence/feature-based alignment only after a ground-truth registration benchmark exists.
 - [ ] Continue the separate photo-to-3D/photogrammetry/semantic reconstruction pipeline; this overlay is not reconstruction.
+
+### Verification follow-up — property scan registration — 24 December 2026
+
+- [x] GitHub Actions run #51591642090 passed Node tests, production build, scene schema validation, Python service tests and browser E2E.
+- [ ] Validate registration on representative property scans and surveyed dimensions.
+- [ ] Persist scan alignment and property project metadata; current registration is session-only.
+- [ ] Continue photo/scan-to-photorealistic reconstruction as a separate milestone.
