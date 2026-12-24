@@ -686,3 +686,5 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Attachments stay in the browser and exported scene; no server upload is performed. The browser regression test verifies the embedded bytes survive scene export and that the linked evidence state is retained.
 
 - Scene-embedded source documents are limited to 4 MB total per scene (in addition to the 2 MB per-file cap) to protect scene load/export size.
+
+- Unreferenced source documents can be removed from the scene with Undo support. Removal is blocked while any part, material or relationship evidence still references the document; unlink and save evidence first.
