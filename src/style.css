@@ -187,3 +187,5 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .source-document-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:11px;overflow-wrap:anywhere}
 .source-document-row>span{font-weight:600;color:#d7e5ed}
 .source-document-row label{display:flex;gap:5px;align-items:center;color:#a9bfce}
+
+.source-document-actions{display:flex;gap:5px;align-items:center;justify-content:flex-end}
