@@ -341,8 +341,9 @@ try {
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
-  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
-  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
+  // Stay inside the rendered source image, not the SVG's possible letterbox margin.
+  await planSvg.click({ position: { x: planBox.width * 0.25, y: planBox.height * 0.25 } });
+  await planSvg.click({ position: { x: planBox.width * 0.75, y: planBox.height * 0.25 } });
   await page.getByRole('button', { name: 'Add scale measurement' }).click();
   await page.getByText('1 scale observation(s) recorded').waitFor();
   await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
