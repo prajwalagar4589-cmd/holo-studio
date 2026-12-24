@@ -853,3 +853,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/assembly-delete-undo`: selectable assembly nodes, conservative delete-empty-only command, containment cleanup, protection against non-containment relationship loss and undo integration.
 - Acceptance: full CI must pass, including browser test of delete and Undo. Verify a non-empty assembly cannot be deleted from the UI and that the command rejects it independently.
 - Follow-up: add a preview/confirmation step for delete, safe handling for assembly-node reparenting, and then relationship/mate editing only with explicit evidence and validation rules.
+
+
+## 25 December 2026 — Nested assembly reparenting acceptance gate
+
+- Implemented on `codex/assembly-node-reparent`: selected assembly nodes can be moved under another assembly or to top level using the existing cycle-safe command. Descendant structure is preserved and Undo restores the original tree.
+- Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must move a subassembly under another group and verify the indentation/Undo result.
+- Follow-up: relationship editing and mechanical mate/joint semantics require a separate design; do not infer constraints from simple containment.
