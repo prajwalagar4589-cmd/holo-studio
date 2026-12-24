@@ -181,3 +181,17 @@ Do not begin by training a large bespoke model. The immediate proof is that the 
 ## 9. Out of scope / non-claims
 
 The output is a visualization, not a survey, BIM certification, structural analysis, building-code assessment, construction drawing or legal area measurement. No source combination guarantees complete reconstruction of hidden or unobserved spaces. Realism must not conceal uncertainty.
+
+
+## Manual 3D scan-to-property registration — 24 December 2026
+
+The real-estate workspace now has a first registration bridge between a locally imported scan and the semantic property draft:
+
+1. Import a self-contained GLB/glTF/OBJ/STL scan locally.
+2. Enter a user-known longest bounding-box extent in millimetres. The scan is converted to metres using that calibration.
+3. Adjust X/Y/Z translation in metres and Y-axis rotation in degrees to align the scan with the traced property.
+4. Inspect the scan and coloured property geometry together in the orbitable viewport.
+
+Registration is applied to a clone. The original imported asset remains unchanged. Without a valid known extent, the scan stays in standalone preview mode. The current alignment is session-only and is not a saved survey registration.
+
+This is manual scale/pose registration, not automatic photogrammetry, point-cloud reconstruction, image-to-3D generation, semantic wall extraction or surveyed measurement. The quality of the overlay depends on the supplied dimension and manual alignment. No hosted service receives the scan.
