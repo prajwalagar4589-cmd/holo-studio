@@ -228,6 +228,27 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
       setTransform(null);
       onPropertyChange(null);
       setCalibrationPoints([]);
+      // Publish the measurement snapshot in the same interaction so an immediate project save
+      // cannot race the passive React effect that normally mirrors editor state to the parent.
+      onSessionChange?.(createPropertyTraceSession({
+        schemaVersion: 1,
+        imageName,
+        imageSize,
+        mode,
+        knownLength,
+        calibrationPoints: [],
+        measurements: next,
+        roomName,
+        rooms,
+        selectedRoomId,
+        roomPoints,
+        entryRoomId,
+        transform,
+        selectedWallId,
+        openingType,
+        openingPoints,
+        openingNumber
+      }));
       setStatus(`Added scale observation: ${measurement.pixelDistance.toFixed(1)} pixels = ${measurement.knownLengthMeters} metres.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not add the scale observation.');
