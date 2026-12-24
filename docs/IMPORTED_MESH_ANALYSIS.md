@@ -57,3 +57,15 @@ The local GLB/glTF/OBJ/STL importer computes a renderer-independent aggregate tr
 - The analysis is aggregate for the imported asset. It is not apportioned to individual BOM rows; the draft BOM continues to report component counts and mesh statistics only.
 
 The UI labels the result as a mesh estimate and keeps the limitations visible. The user-provided dimension is a calibration input, not an independently verified measurement.
+
+
+## Visual section cuts
+
+The R&D imported-model viewport now supports a reversible X/Y/Z half-space clipping plane. Users can enable the cut, choose the world axis, move the plane and center it. Existing material clipping planes are preserved and restored when the feature is disabled or the asset changes.
+
+This is a visual inspection aid only:
+- the cut is not capped;
+- it does not generate a section drawing or cross-sectional area;
+- it does not alter source mesh bytes;
+- it does not calculate volume or certify engineering suitability;
+- it is not a CAD kernel section operation.
