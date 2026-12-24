@@ -20,7 +20,7 @@ test('embedded source document preserves bytes and provenance metadata', () => {
 });
 
 test('embedded source document rejects unsafe or oversized inputs', () => {
-  const bytes = new Uint8Array([1, 2, 3]);
+  const bytes = new TextEncoder().encode('%PDF-1.7');
   const valid = { id: 'doc-1', name: 'drawing.pdf', mediaType: 'application/pdf', bytes, sha256: digest };
   assert.throws(() => createEmbeddedSourceDocument({ ...valid, name: '../drawing.pdf' }), /name is invalid/);
   assert.throws(() => createEmbeddedSourceDocument({ ...valid, mediaType: 'application/x-executable' }), /Unsupported source document type/);
