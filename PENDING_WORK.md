@@ -890,3 +890,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Assembly quantity multiplies every descendant part/fastener quantity. Nested assembly multipliers compose multiplicatively.
 - Do not use these integer counts for stock length, area, mass, volume, production yield or scrap. Those need separate typed units/fields.
 - Add revision-controlled BOM snapshots and explicit purchased/manufactured classifications only after provenance rules are defined.
+
+
+### Source-document follow-up
+- Add safe document preview for PDF/images/STEP/DXF with explicit parsing/sandbox boundaries; do not execute embedded content.
+- Add project-package export if scene size limits grow beyond the current 4 MB embedded evidence cap.
+- Consider document-level versioning and explicit source-to-field link editing history. Hash integrity confirms bytes, not document authenticity or engineering correctness.
