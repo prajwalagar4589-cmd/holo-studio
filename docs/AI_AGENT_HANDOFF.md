@@ -550,3 +550,9 @@ Append a new entry using this template:
 - **Verification:** Corrected the React Three Fiber renderer factory signature to accept both HTMLCanvasElement and OffscreenCanvas. Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - **Limitations:** Visual half-space clipping only; no cap generation, section drawing, cross-sectional area, geometry rewrite or CAD tolerance validation.
 - **Next:** Consider capped section geometry only with robust topology handling and tests.
+
+
+### Rebase verification follow-up — 24 December 2026
+- Updated PR #21's branch with the latest PR #20 base using a two-parent merge commit; no source feature changes were introduced by the sync.
+- GitHub Actions run [#1180](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
+- PR #21 reports clean mergeability and remains draft/open.
