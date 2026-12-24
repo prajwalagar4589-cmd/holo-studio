@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument, resolveSourceDocumentMediaType } from '../src/domain/manufacturing/sourceDocument.mjs';
+import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument, resolveSourceDocumentMediaType, verifyEmbeddedSourceDocument } from '../src/domain/manufacturing/sourceDocument.mjs';
 
 const digest = 'a'.repeat(64);
 
@@ -41,4 +41,17 @@ test('source document MIME can be inferred and content signatures are checked', 
     id: 'bad-json', name: 'data.json', mediaType: 'application/json',
     bytes: new TextEncoder().encode('{bad'), sha256: digest
   }), /valid JSON/);
+});
+
+test('embedded source document verification detects changed bytes', async () => {
+  const bytes = new TextEncoder().encode('%PDF-1.7');
+  const { createHash } = await import('node:crypto');
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const asset = createEmbeddedSourceDocument({
+    id: 'integrity-doc', name: 'integrity.pdf', mediaType: 'application/pdf', bytes, sha256
+  });
+  assert.deepEqual(await verifyEmbeddedSourceDocument(asset), bytes);
+  const tampered = structuredClone(asset);
+  tampered.embeddedData.data = 'JVBERi0yLjA=';
+  await assert.rejects(() => verifyEmbeddedSourceDocument(tampered), /integrity check failed/);
 });
