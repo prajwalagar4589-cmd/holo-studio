@@ -298,3 +298,27 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
             )
         self.assertEqual(status, 200)
         model.assert_called_once_with("Create a spacer", None, None)
+
+
+
+class InferenceConcurrencyTests(unittest.TestCase):
+    def test_releases_inference_slot_after_success(self):
+        result = scene_service.run_model_inference(lambda value: value + 1, 4)
+        self.assertEqual(result, 5)
+        self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
+
+    def test_releases_inference_slot_after_failure(self):
+        def fail():
+            raise RuntimeError("model failed")
+        with self.assertRaisesRegex(RuntimeError, "model failed"):
+            scene_service.run_model_inference(fail)
+        self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
+
+    def test_rejects_concurrent_inference_without_blocking(self):
+        self.assertTrue(scene_service.MODEL_INFERENCE_SEMAPHORE.acquire(blocking=False))
+        try:
+            with self.assertRaises(scene_service.ModelBusyError):
+                scene_service.run_model_inference(lambda: "must not run")
+        finally:
+            scene_service.MODEL_INFERENCE_SEMAPHORE.release()
+        self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
