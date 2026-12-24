@@ -520,6 +520,12 @@ Append a new entry using this template:
 - **Next:** Verify the latest CI run; review the inspector with a closed real engineering mesh and an open mesh; only then consider STEP/native CAD support.
 
 
+### Verification follow-up — 24 December 2026
+- GitHub Actions run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed on the calibrated mesh inspector code: 201/201 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- Browser E2E verified the open triangle GLB calibration path: calibrated surface area is displayed, while enclosed volume and mass remain withheld.
+- PR #19 remains draft/open and stacked on PR #16. No merge was performed.
+
+
 ## 2026-12-24 — ChatGPT/Codex — Imported assembly visibility and portable persistence
 
 - **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
