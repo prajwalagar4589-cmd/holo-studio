@@ -577,3 +577,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added `src/domain/manufacturing/sceneBom.mjs` to generate a draft BOM from canonical parts/fasteners and parent relationships.
 - CSV includes part number, component, quantity, material, hierarchy path, part-number evidence and entity IDs. Matching part numbers group only when component and material also match; missing part numbers remain separate and are reported.
 - CSV formula injection is neutralized. Export explicitly does not infer cost, supplier, certification or engineering approval. Unit and browser download tests pending CI.
+
+
+## 25 December 2026 — Part metadata editor on shared hierarchy/BOM foundation
+
+- Ported the distinct metadata editor onto the shared PR #43 hierarchy-aware BOM branch, avoiding a second competing BOM implementation.
+- Added a validated, undoable scene command for part number and physical material; evidence state is stored per attribute. Measured status requires linked source assets; user-entered values default to observed.
+- Corrected BOM material source to physical `attributes.material`, separate from renderer material references.
+- Added inspector UI, unit tests and browser E2E that verifies the downloaded CSV contains edited part number/material values.
+- Branch `codex/part-metadata-on-hierarchy-bom` is stacked on PR #43; CI pending.
