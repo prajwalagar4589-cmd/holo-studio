@@ -816,3 +816,8 @@ Append a new entry using this template:
 - Added positive integer `attributes.quantity` to part/fastener metadata. Defaults to 1 and is bounded to 1,000,000.
 - `buildSceneBom` now sums per-entity quantities when grouping identical part number + component + material; summary units reflect the summed quantity. Invalid values are rejected.
 - Browser E2E sets a component quantity to 3 and checks both exported scene JSON and BOM CSV. Assembly-level multipliers and dimensional units remain out of scope. CI pending.
+
+
+## 25 December 2026 — Fastener metadata UI
+- Tree selection now includes `fastener` entities, and the evidence-aware metadata inspector supports their part number, physical material and quantity fields.
+- Browser E2E creates a retaining clip fastener entity, edits its metadata and confirms the BOM CSV includes it. Typed thread/standard/grade fields remain pending; do not infer these from mesh shape.
