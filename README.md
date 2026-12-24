@@ -657,3 +657,5 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Browser E2E now covers moving a subassembly beneath another assembly and undoing that move, in addition to part reparenting and empty-assembly deletion.
 - Branch: `codex/assembly-node-reparent`, stacked on PR #39. CI pending.
 - Constraints and mechanical mates are still not implemented; this feature changes only the assembly tree structure.
+
+- Reparenting preserves world-space transforms through parent matrix conversion and rejects shear-producing cases; it also synchronizes `parentId` with canonical `contains` relationships. Assembly create/delete and moving whole subassemblies are included, with Undo.
