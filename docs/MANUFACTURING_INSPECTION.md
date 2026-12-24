@@ -76,3 +76,11 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The hierarchy toolbar now supports reparenting a selected assembly node as well as a part. Moving a subassembly moves its complete descendant hierarchy because child entities remain attached through their parent IDs.
 - The target must be another assembly or top level. The command validator rejects self-parenting and ancestor cycles; a group cannot be moved beneath one of its own descendants.
 - The same Undo history applies to assembly-node moves. This is a structural operation; it does not preserve or solve mechanical constraints because mate/joint authoring is not yet implemented.
+
+
+## Canonical scene BOM export — 25 December 2026
+
+- The manufacturing workspace can export a draft CSV BOM from canonical `part` and `fastener` entities, including nested assembly hierarchy paths.
+- Rows group repeated entities only when part number, component name and material all match. Entities without a part number remain separate rows so missing identifiers are visible rather than guessed.
+- Output includes quantity, material, hierarchy path(s), part-number evidence state and source entity IDs. CSV cells are quoted and spreadsheet formula-leading values are neutralized.
+- The export reports missing part numbers and unspecified materials. It does not invent part numbers, costs, suppliers, lead times, manufacturing process or certification status.
