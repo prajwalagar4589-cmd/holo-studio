@@ -84,6 +84,7 @@ export function buildSceneBom(scene) {
       rowsByKey.set(groupingKey, row);
     }
     row.quantity += effectiveQuantity;
+    if (!Number.isSafeInteger(row.quantity)) throw new RangeError('Grouped BOM quantity exceeds the safe integer range');
     if (!row.hierarchyPaths.includes(hierarchyPath)) row.hierarchyPaths.push(hierarchyPath);
     row.entityIds.push(entity.id);
     if (row.partNumberEvidence !== partNumberEvidence) row.partNumberEvidence = 'mixed';
@@ -99,12 +100,14 @@ export function buildSceneBom(scene) {
 }
 
 export function sceneBomSummary(rows) {
-  return rows.reduce((summary, row) => ({
-    lines: summary.lines + 1,
-    quantity: summary.quantity + row.quantity,
-    missingPartNumbers: summary.missingPartNumbers + (row.missingPartNumber ? 1 : 0),
-    missingMaterials: summary.missingMaterials + (row.missingMaterial ? 1 : 0)
+  const summary = rows.reduce((current, row) => ({
+    lines: current.lines + 1,
+    quantity: current.quantity + row.quantity,
+    missingPartNumbers: current.missingPartNumbers + (row.missingPartNumber ? 1 : 0),
+    missingMaterials: current.missingMaterials + (row.missingMaterial ? 1 : 0)
   }), { lines: 0, quantity: 0, missingPartNumbers: 0, missingMaterials: 0 });
+  if (!Number.isSafeInteger(summary.quantity)) throw new RangeError('Total BOM quantity exceeds the safe integer range');
+  return summary;
 }
 
 export function serializeSceneBomCsv(rows) {
