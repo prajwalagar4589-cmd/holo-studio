@@ -134,6 +134,7 @@ function App() {
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
+  const activationGenerationRef = useRef(0);
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
   const micMonitorRef = useRef<MicrophoneMonitor | null>(null);
   const importedBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset]);
@@ -411,12 +412,14 @@ function App() {
       return;
     }
     if (gestureStatus === 'active' || gestureStatus === 'starting') {
+      activationGenerationRef.current += 1;
       trackerRef.current?.stop();
       trackerRef.current = null;
       cancelGesturePreview();
       setReticle(null);
-      setGestureStatus('off');
+      setCameraPreviewStream(null);
       setCameraFraming({ state: 'idle', message: 'Camera is in standby.', handCount: 0 });
+      setGestureStatus('off');
       setStatus('Camera gestures off. Holo Studio is in standby; mouse and keyboard controls remain available.');
       if (voiceFeedback) speakText('Holo Studio standby');
       return;
@@ -425,25 +428,32 @@ function App() {
       setStatus('Accept or discard the AI concept preview before activating gesture commands.');
       return;
     }
+    const activationGeneration = ++activationGenerationRef.current;
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
+    let tracker: HandTracker | null = null;
     try {
       const { createHandTracker } = await import('./handTracking');
-      const tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
+      if (activationGenerationRef.current !== activationGeneration) return;
+      tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
+      if (activationGenerationRef.current !== activationGeneration || trackerRef.current !== tracker) {
+        tracker.stop();
+        return;
+      }
       void refreshCameraDevices();
       setGestureStatus('active');
       setStatus(twoHandScaleEnabled ? 'Hand tracking active locally. Point to select, pinch-drag to move, two-hand pinch to scale, open hand to explode.' : 'Hand tracking active locally. Point to select, pinch-drag to move, open hand to explode.');
       if (voiceFeedback) speakText('Holo Studio online');
     } catch {
+      if (activationGenerationRef.current !== activationGeneration || (tracker && trackerRef.current !== tracker)) return;
       trackerRef.current = null;
       setCameraPreviewStream(null);
       setGestureStatus('error');
       setStatus('Could not start the camera. Check browser permission - mouse and keyboard controls still work.');
     }
   }
-
   toggleGesturesRef.current = toggleGestures;
 
   useEffect(() => {
