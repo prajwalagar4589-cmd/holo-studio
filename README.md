@@ -678,3 +678,9 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Fasteners are selectable in the assembly tree and use the same undoable part-number / physical-material metadata inspector as parts.
 - The renderer's legacy part list remains limited to geometric `part` entities; selecting a fastener does not incorrectly treat it as a legacy pen primitive.
 - Fastener metadata is included by the canonical manufacturing BOM workflow. Validate with a fastener-containing assembly before relying on production BOMs.
+
+### Embedded manufacturing source documents — 25 December 2026
+- The part/fastener metadata inspector can attach a source document to the canonical scene, link it independently to part-number and/or physical-material evidence, and retrieve the embedded original.
+- Supported local file types: PDF, PNG/JPEG/WebP, UTF-8 text/CSV/JSON, STEP and DXF. Each file is limited to 2 MB; content is embedded as base64 in the scene document and SHA-256 is recorded.
+- Basic signatures/format checks are applied to PDF and image files; JSON, STEP and DXF text formats receive structural checks. This is not malware scanning, document authenticity verification or engineering approval.
+- Attachments stay in the browser and exported scene; no server upload is performed. The browser regression test verifies the embedded bytes survive scene export and that the linked evidence state is retained.
