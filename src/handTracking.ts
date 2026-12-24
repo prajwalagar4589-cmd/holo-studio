@@ -28,6 +28,7 @@ export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandT
   let video: HTMLVideoElement | null = null;
   let landmarker: HandLandmarker | null = null;
   let raf = 0;
+  let lastVideoTime = -1;
   let running = false;
   const sessions = createAsyncSessionGate();
   let onVisibilityChange: (() => void) | null = null;
