@@ -1239,6 +1239,16 @@ function App() {
     try {
       const next = applySceneCommand(scene, { type: 'asset.detachSourceDocument', assetId: asset.id });
       setHistory(current => [...current, next]);
+      setPartNumberSourceRefs(current => {
+        const remaining = current.filter(id => id !== asset.id);
+        if (!remaining.length && partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed');
+        return remaining;
+      });
+      setMaterialSourceRefs(current => {
+        const remaining = current.filter(id => id !== asset.id);
+        if (!remaining.length && materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed');
+        return remaining;
+      });
       setStatus(`Removed ${asset.name || asset.id} from the scene. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not remove the source document.');
