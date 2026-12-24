@@ -184,7 +184,7 @@ try {
   const sceneBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const sceneBomDownload = await sceneBomDownloadPromise;
-  assert.match(sceneBomDownload.suggestedFilename(), /manufacturing-bom\\.csv$/);
+  assert.match(sceneBomDownload.suggestedFilename(), /manufacturing-bom[.]csv$/);
   await sceneBomDownload.saveAs(sceneBomPath);
   const sceneBomCsv = await readFile(sceneBomPath, 'utf8');
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
