@@ -219,6 +219,10 @@ export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorH
     point.x = event.clientX;
     point.y = event.clientY;
     const local = point.matrixTransform(matrix.inverse());
+    // The SVG may letterbox the source image to preserve its aspect ratio.
+    // Ignore clicks in the surrounding viewer margin instead of recording
+    // calibration/annotation points that cannot belong to the source image.
+    if (local.x < 0 || local.y < 0 || local.x > imageSize!.width || local.y > imageSize!.height) return null;
     return [local.x, local.y];
   }
 
