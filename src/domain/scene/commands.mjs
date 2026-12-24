@@ -187,6 +187,11 @@ export function applySceneCommand(scene, command) {
     if (typeof command.material === 'string' && command.material.length > 128) {
       throw new RangeError('material must be 128 characters or fewer');
     }
+    if (Object.hasOwn(command, 'quantity')) {
+      if (command.quantity !== null && (!Number.isSafeInteger(command.quantity) || command.quantity < 1 || command.quantity > 1000000)) {
+        throw new RangeError('quantity must be a whole number between 1 and 1000000, or null');
+      }
+    }
 
     const knownAssetIds = new Set(next.assets.map(asset => asset.id));
     const buildFieldEvidence = (statusValue, refsValue, fieldLabel) => {
@@ -219,6 +224,10 @@ export function applySceneCommand(scene, command) {
 
     const partNumber = typeof command.partNumber === 'string' ? command.partNumber.trim() : '';
     const material = typeof command.material === 'string' ? command.material.trim() : '';
+    if (Object.hasOwn(command, 'quantity')) {
+      if (command.quantity === null) delete entity.attributes.quantity;
+      else entity.attributes.quantity = command.quantity;
+    }
     if (partNumber) {
       entity.attributes.partNumber = partNumber;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
