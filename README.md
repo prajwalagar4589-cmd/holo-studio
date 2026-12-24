@@ -684,3 +684,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 ### Fastener metadata in manufacturing BOM — 25 December 2026
 - Fasteners are now selectable in the assembly tree and can use the same part-number, physical-material, quantity and evidence editor as parts.
 - Fastener rows are included in hierarchy-aware BOM export and remain distinct by part number/component/material. Browser E2E creates a retaining-clip fastener, edits metadata and verifies its BOM row. CI pending.
+
+
+### Nested assembly BOM quantity multipliers — 25 December 2026
+- Added an undoable assembly quantity field (positive integer 1–1,000,000; default 1).
+- BOM generation multiplies each part/fastener quantity by every ancestor assembly quantity, including nested assemblies. Invalid or unsafe-integer products are rejected.
+- Browser E2E sets a subassembly quantity to 2 and verifies a child component with quantity 3 exports as 6 units in the BOM and persists in the scene JSON.
+- This is a discrete count multiplier only; it does not infer material length/mass/area or represent production yield/scrap. CI pending.
