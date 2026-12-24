@@ -208,8 +208,12 @@ export function applySceneCommand(scene, command) {
       return {
         status,
         ...(sourceRefs.length ? { sourceRefs } : {}),
-        method: 'User-entered in Holo Studio inspector',
-        notes: `${fieldLabel} entered by a user in Holo Studio.`
+        method: status === 'measured'
+          ? 'User marked as measured with a linked source asset'
+          : 'User-entered in Holo Studio inspector',
+        notes: status === 'measured'
+          ? `${fieldLabel} has a linked source asset; Holo Studio has not independently verified its contents.`
+          : `${fieldLabel} entered by a user in Holo Studio.`
       };
     };
 
