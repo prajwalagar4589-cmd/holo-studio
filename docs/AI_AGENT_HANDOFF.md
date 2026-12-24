@@ -749,3 +749,5 @@ Append a new entry using this template:
 - Added matrix-based world-transform-preserving `entity.reparent` to `src/domain/scene/commands.mjs` using Three.js transforms. It validates parent type, rejects descendant cycles, supports detaching to scene root and rejects sheared local transforms.
 - Added inspector dropdown and Apply parent change action; commits through scene history so Undo restores the previous parent and transform.
 - Added unit tests for world matrix preservation, root detachment, invalid/missing parents, cycles and shear. Browser E2E loads a nested assembly fixture, reparents the barrel into a subassembly, checks the tree link and undoes the operation. CI pending.
+
+- Follow-up hardening: reparent now updates canonical `contains` relationships together with `parentId`, removes stale links on detach, and creates a unique containment relationship when a top-level entity is attached. Tests cover both existing-link migration and new-link creation.
