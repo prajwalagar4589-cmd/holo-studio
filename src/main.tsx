@@ -131,6 +131,7 @@ function App() {
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
   const [reparentTargetId, setReparentTargetId] = useState<string | null>(null);
+  const [newAssemblyName, setNewAssemblyName] = useState('');
   useEffect(() => setReparentTargetId(null), [selected]);
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
@@ -1164,6 +1165,28 @@ function App() {
     }
   }
 
+  function createSubassembly() {
+    if (!selectedPart) return;
+    const name = newAssemblyName.trim();
+    if (!name) return;
+    const entityId = `assembly-${crypto.randomUUID()}`;
+    const parentId = selectedPart.parentId ?? null;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'assembly.create',
+        entityId,
+        name,
+        parentId
+      });
+      setHistory([...history, next]);
+      setReparentTargetId(entityId);
+      setNewAssemblyName('');
+      setStatus(`Created subassembly ${name}. Reparent the selected part into it; both changes are undoable.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create the subassembly.');
+    }
+  }
+
   async function loadDraft() {
     setStatus('Loading local draft…');
     try {
@@ -1398,6 +1421,8 @@ function App() {
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
       <button disabled={!selected} onClick={moveSelected}>Move selected</button>
+      <input aria-label="New subassembly name" placeholder="New subassembly name" value={newAssemblyName} onChange={(event) => setNewAssemblyName(event.target.value)} />
+      <button disabled={!selectedPart || !newAssemblyName.trim()} onClick={createSubassembly}>Create subassembly</button>
       <select aria-label="Reparent selected part to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
         <option value="">Top level</option>
         {assemblies.map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
