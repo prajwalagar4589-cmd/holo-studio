@@ -21,7 +21,7 @@ A real-estate visualization surface for floor plans, scans, furnished spaces and
 
 ## Scene contract
 
-A part currently has: `id`, `label`, `shape`, `size`, `position`, `color`, `material`, `density`, `costPerCm3`, `explode` and `notes`. Scene units are calibrated to 50 mm per unit only for the demo pen. The scale is not verified against a physical object. A future schema must carry explicit units and provenance on each dimension, including whether it is inferred, user-entered or measured.
+A part currently has: `id`, `label`, `shape`, `size`, `position`, `color`, `material`, `density`, `costPerCm3`, `explode` and `notes`. Imported triangle meshes additionally carry `geometryData` (positions, optional indices/normals), `assemblyPath`, source format/units/name and source-node name. Mesh data is renderer-independent; the renderer builds a Three.js `BufferGeometry` from the stored arrays. Mesh BOM volume, mass and cost are intentionally unknown until a validated solid-volume and material workflow exists. Scene units are calibrated to 50 mm per unit only for the demo pen. The scale is not verified against a physical object. A future schema must carry explicit units and provenance on each dimension, including whether it is inferred, user-entered or measured.
 
 AI must produce JSON conforming to a versioned schema, never executable code. Proposed operations are validated against IDs, numeric bounds and allowed operation types. User approval precedes application. Every accepted operation creates an undoable revision.
 
