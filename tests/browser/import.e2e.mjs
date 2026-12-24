@@ -337,9 +337,12 @@ try {
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
-  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
-  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
-  await page.getByRole('button', { name: 'Add scale measurement' }).click();
+  // The selected room's corner handles intercept clicks near the image edges; use the unobstructed top margin.
+  await planSvg.click({ position: { x: planBox.width * 0.25, y: planBox.height * 0.02 } });
+  await planSvg.click({ position: { x: planBox.width * 0.75, y: planBox.height * 0.02 } });
+  const addMeasurementButton = page.getByRole('button', { name: 'Add scale measurement' });
+  assert.equal(await addMeasurementButton.isEnabled(), true, 'Two calibration endpoints should enable scale measurement');
+  await addMeasurementButton.click();
   await page.getByText('1 scale observation(s) recorded').waitFor();
   await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
   await page.getByRole('button', { name: 'Build 3D property draft' }).click();
