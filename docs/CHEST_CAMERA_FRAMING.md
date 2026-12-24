@@ -14,3 +14,10 @@ The first wearable prototype uses a camera clipped to a shirt button placket or 
 ## Physical setup validation still required
 
 Test with the actual shirt, clip position, camera and laptop. Check seated and standing posture, normal room lighting, both hands at comfortable low-chest height, and natural torso movement. Adjust the mount if hands repeatedly leave the frame. The status is not a substitute for real-device testing.
+
+
+## Disconnect recovery
+
+If the selected camera's video track ends unexpectedly (for example, a USB camera is unplugged), the tracker stops and the workspace leaves Active state. The UI clears the preview/gesture preview and instructs the user to reconnect and manually reactivate. It does not silently switch to the laptop's built-in camera, because that could change the chest-camera viewpoint without the user noticing.
+
+Physical unplug/reconnect validation in Chrome and Edge is still required.
