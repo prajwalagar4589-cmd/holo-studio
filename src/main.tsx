@@ -1164,7 +1164,7 @@ function App() {
         partNumber: partNumberDraft.trim() || null,
         material: bomMaterialDraft.trim() || null,
         evidenceStatus: metadataEvidenceStatus,
-        sourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? selectedPart.attributeEvidence?.material?.sourceRefs ?? []
+        sourceRefs: [...new Set([...(selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? []), ...(selectedPart.attributeEvidence?.material?.sourceRefs ?? [])])]
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number/material evidence: ${metadataEvidenceStatus}. Undo is available.`);
