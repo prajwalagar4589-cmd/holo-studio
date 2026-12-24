@@ -1228,6 +1228,16 @@ function App() {
     }
   }
 
+  function removePartSourceDocument(asset: any) {
+    try {
+      const next = applySceneCommand(scene, { type: 'asset.detachSourceDocument', assetId: asset.id });
+      setHistory(current => [...current, next]);
+      setStatus(`Removed ${asset.name || asset.id} from the scene. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not remove the source document.');
+    }
+  }
+
   function saveVariant() {
     if (!selectedMetrics || !selected) return;
     const name = variantName.trim() || `Variant ${variants.length + 1}`;
@@ -1525,7 +1535,7 @@ function App() {
             {selectedSourceDocuments.length > 0 && <div className="source-document-list">
               {selectedSourceDocuments.map((asset: any) => <div className="source-document-row" key={asset.id}>
                 <span>{asset.name || asset.id} · {Math.round((asset.embeddedData?.data?.length ?? 0) * 0.75 / 1024)} KB</span>
-                <button className="secondary small" type="button" onClick={() => downloadPartSourceDocument(asset)}>Open</button>
+                <div className="source-document-actions"><button className="secondary small" type="button" onClick={() => downloadPartSourceDocument(asset)}>Open</button><button className="secondary small" type="button" onClick={() => removePartSourceDocument(asset)}>Remove</button></div>
                 <label><input type="checkbox" checked={partNumberSourceRefs.includes(asset.id)} onChange={(event) => setPartNumberSourceRefs(current => event.target.checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id))} /> Part number</label>
                 <label><input type="checkbox" checked={materialSourceRefs.includes(asset.id)} onChange={(event) => setMaterialSourceRefs(current => event.target.checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id))} /> Material</label>
               </div>)}
