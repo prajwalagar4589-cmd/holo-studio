@@ -490,3 +490,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
 - The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
 - See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.
+
+
+### 2026-12-25 — ChatGPT — Room editing feedback
+
+- Vertex dragging in the floor-plan trace editor now reuses the polygon validator and updates the status message when the current boundary is valid or needs correction.
+- This is not yet browser-verified; build-draft validation remains the final guard. CI and manual drag testing are pending.
