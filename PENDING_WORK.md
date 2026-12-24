@@ -825,3 +825,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Reject malformed hierarchy data (duplicate IDs, missing parents, cycles and unreachable entities) rather than silently omitting parts.
 - Preserve existing flat pen and AI-generated assembly flows. Validate with unit and browser tests.
 - Future work: safe reparent commands with undo, subassembly authoring, mates/joints, constraints and motion/interference checks. Do not imply CAD-kernel capability.
+
+
+## 25 December 2026 — Floor-plan pointer bounds guard
+
+- Added an explicit image-coordinate bounds check for floor-plan pointer interactions, preventing letterbox-margin clicks from entering calibration, room or opening traces.
+- Added unit tests for in-bounds points, inclusive image edges, out-of-bounds margins and malformed inputs.
+- Acceptance: full unit/build/browser CI must pass with the guard enabled; later manual validation should include tall/wide floor-plan aspect ratios and responsive viewport sizes.
