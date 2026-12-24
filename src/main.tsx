@@ -130,6 +130,8 @@ function App() {
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
+  const [reparentTargetId, setReparentTargetId] = useState<string | null>(null);
+  useEffect(() => setReparentTargetId(null), [selected]);
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const [refMm, setRefMm] = useState(140);
@@ -860,6 +862,7 @@ function App() {
     </div>;
   };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
+  const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
   const selectedPart = parts.find((part: any) => part.id === selected);
   const materialsById = useMemo(() => {
     const index = new Map<string, any>();
@@ -1138,6 +1141,29 @@ function App() {
     }
   }
 
+  function reparentSelected() {
+    if (!selectedPart) return;
+    const parentId = reparentTargetId === null ? (selectedPart.parentId ?? null) : (reparentTargetId || null);
+    if (parentId === (selectedPart.parentId ?? null)) {
+      setStatus('The selected part is already under that assembly.');
+      return;
+    }
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.reparent',
+        entityId: selectedPart.id,
+        parentId
+      });
+      setHistory([...history, next]);
+      setStatus(parentId
+        ? `${selectedPart.name} moved under ${assemblies.find((item: any) => item.id === parentId)?.name ?? 'the selected assembly'}. Undo is available.`
+        : `${selectedPart.name} moved to the top level. Undo is available.`);
+      setReparentTargetId(null);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not reparent the selected part.');
+    }
+  }
+
   async function loadDraft() {
     setStatus('Loading local draft…');
     try {
@@ -1372,6 +1398,11 @@ function App() {
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
       <button disabled={!selected} onClick={moveSelected}>Move selected</button>
+      <select aria-label="Reparent selected part to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
+        <option value="">Top level</option>
+        {assemblies.map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
+      </select>
+      <button disabled={!selectedPart} onClick={reparentSelected}>Reparent part</button>
       <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
       <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
