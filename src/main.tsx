@@ -141,7 +141,8 @@ function App() {
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [partNumberDraft, setPartNumberDraft] = useState('');
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
-  const [metadataEvidenceStatus, setMetadataEvidenceStatus] = useState('observed');
+  const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
+  const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -895,7 +896,8 @@ function App() {
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
-    setMetadataEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? selectedPart?.attributeEvidence?.material?.status ?? 'observed');
+    setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
+    setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
@@ -1163,11 +1165,13 @@ function App() {
         entityId: selectedPart.id,
         partNumber: partNumberDraft.trim() || null,
         material: bomMaterialDraft.trim() || null,
-        evidenceStatus: metadataEvidenceStatus,
-        sourceRefs: [...new Set([...(selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? []), ...(selectedPart.attributeEvidence?.material?.sourceRefs ?? [])])]
+        partNumberEvidenceStatus,
+        materialEvidenceStatus,
+        partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
+        materialSourceRefs: selectedPart.attributeEvidence?.material?.sourceRefs ?? []
       });
       setHistory([...history, next]);
-      setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number/material evidence: ${metadataEvidenceStatus}. Undo is available.`);
+      setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
     }
@@ -1454,16 +1458,24 @@ function App() {
           <section className="metadata-form" aria-label="Manufacturing BOM metadata">
             <h4>Manufacturing metadata</h4>
             <label className="field-label" htmlFor="bom-part-number">Part number</label>
-            <input id="bom-part-number" maxLength={128} value={partNumberDraft} onChange={(event) => setPartNumberDraft(event.target.value)} placeholder="Enter a verified part number" />
+            <input id="bom-part-number" maxLength={128} value={partNumberDraft} onChange={(event) => { setPartNumberDraft(event.target.value); if (partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed'); }} placeholder="Enter a verified part number" />
             <label className="field-label" htmlFor="bom-physical-material">Physical material</label>
-            <select id="bom-physical-material" value={bomMaterialDraft} onChange={(event) => setBomMaterialDraft(event.target.value)}>
+            <select id="bom-physical-material" value={bomMaterialDraft} onChange={(event) => { setBomMaterialDraft(event.target.value); if (materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed'); }}>
               <option value="">Unspecified</option>
               {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
-            <label className="field-label" htmlFor="bom-metadata-evidence">Metadata evidence</label>
-            <select id="bom-metadata-evidence" value={metadataEvidenceStatus} onChange={(event) => setMetadataEvidenceStatus(event.target.value)}>
-              {metadataEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+            <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
+            <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
+              {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              <option value="observed">User observed / entered</option>
+              <option value="inferred">Inferred</option>
+              <option value="ai_suggested">AI suggested</option>
+              <option value="unknown">Unknown</option>
+            </select>
+            <label className="field-label" htmlFor="bom-material-evidence">Physical material evidence</label>
+            <select id="bom-material-evidence" value={materialEvidenceStatus} onChange={(event) => setMaterialEvidenceStatus(event.target.value)}>
+              {materialEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
