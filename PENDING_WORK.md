@@ -790,3 +790,15 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Browser E2E verified package export/reopen of property geometry, floor-plan bytes, GLB scan bytes and restored scan alignment.
 - [ ] Manually test with representative real property plans and scans.
 - [ ] Persist unfinished trace-editor state and accepted AI room proposals.
+
+
+## Added follow-up — Floor-plan trace-session persistence (24 December 2026)
+
+- [x] Snapshot and validate editor mode, calibration points and scale observations.
+- [x] Persist room polygons, entry/selected room and in-progress room polygon.
+- [x] Persist plan transform, selected host wall and in-progress opening annotation.
+- [x] Restore after source image load and verify saved dimensions before applying state.
+- [x] Add unit and browser E2E round-trip coverage.
+- [ ] Verify full CI on this branch head.
+- [ ] Validate reopen across multiple real floor-plan image formats and files.
+- [ ] Persist pending AI suggestions only after acceptance; add autosave/crash recovery and version history.
