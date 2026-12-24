@@ -756,3 +756,16 @@ Append a new entry using this template:
 - **Status:** Partial until this branch's browser E2E passes.
 - **Limitations or risks:** UI currently reparents selected parts only, to an existing assembly or top level. No subassembly creation or assembly-node reparent UI. The command preserves/updates containment relations but does not implement mechanical mates or solve constraints.
 - **Next action requested:** Run full CI. If it passes, extend to safe create-subassembly commands and test nested reparent/undo before any constraint solver work.
+
+
+## 2026-12-25 — ChatGPT/Codex — Subassembly creation workflow
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Make the nested manufacturing hierarchy editable by allowing users to create subassemblies and move selected parts into them.
+- **Branch:** `codex/subassembly-create-workflow`, stacked on PR #37 / `codex/assembly-reparent-commands`.
+- **Commit / PR:** Command `1e430000037fb2660ef3f39d83a549eb3ccb796b`; tests `a363902e230f284d8a2c60c5aa9545fddcf49963`; UI `d7bbd4ac96a970c075d18577a70ec7a98afec0a2`; browser test `37b2889d4b420dc728cfa4eb6334693897aa8094`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** Unit/build/browser CI pending for this branch. Parent PR #34 passed full CI run [51648771380](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648771380). PR #37's reparent-only run [51649350163](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649350163) had unit/build/schema/Python tests pass; browser E2E was still running when this handoff was written.
+- **Status:** Partial until CI completes.
+- **Limitations or risks:** New assembly grouping is structural only. No automatic mechanical interpretation, mates, constraints, kinematics or interference checks. Undo is history-stack based.
+- **Next action requested:** Run full CI, review the browser flow, then extend with safe assembly-node reparent and deletion semantics before introducing mechanical constraints.
