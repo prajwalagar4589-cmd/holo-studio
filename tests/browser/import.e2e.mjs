@@ -107,6 +107,7 @@ try {
   const assemblyPath = join(temp, 'assembly.glb');
   const scenePath = join(temp, 'roundtrip.holo-scene.json');
   const bomPath = join(temp, 'fixture-bom.csv');
+  const metadataScenePath = join(temp, 'metadata-roundtrip.holo-scene.json');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
@@ -181,6 +182,16 @@ try {
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
+  const metadataSceneDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export scene' }).click();
+  const metadataSceneDownload = await metadataSceneDownloadPromise;
+  await metadataSceneDownload.saveAs(metadataScenePath);
+  const metadataSceneDocument = JSON.parse(await readFile(metadataScenePath, 'utf8'));
+  const savedHousing = metadataSceneDocument.scene.entities.find(entity => entity.name === 'housing');
+  assert.equal(savedHousing.attributes.partNumber, 'HS-HOUSING-001');
+  assert.equal(savedHousing.attributes.material, 'ABS');
+  assert.equal(savedHousing.attributeEvidence.partNumber.status, 'observed');
+  assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
   const sceneBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
