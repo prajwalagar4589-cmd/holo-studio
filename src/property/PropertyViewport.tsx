@@ -14,8 +14,6 @@ type PropertyViewportProps = {
   property?: any;
   scanAsset?: any | null;
   scanRegistration?: { scaleMetersPerSourceUnit: number; position: [number, number, number]; rotationYRadians: number } | null;
-  scanPosition?: [number, number, number];
-  scanRotationY?: number;
 };
 
 type PropertySceneProps = PropertyViewportProps & { property: any; showCamera?: boolean };
