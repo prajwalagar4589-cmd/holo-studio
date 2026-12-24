@@ -115,7 +115,7 @@ function App() {
   const [aiPreview, setAiPreview] = useState<any | null>(null);
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
-  const [assetKnownLongestSideMm, setAssetKnownLongestSideMm] = useState('');
+  const [assetKnownLongestExtentMm, setAssetKnownLongestExtentMm] = useState('');
   const [assetMaterial, setAssetMaterial] = useState('ABS');
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
@@ -125,7 +125,7 @@ function App() {
   const importedBomSummary = useMemo(() => importedBomTotals(importedBomRows), [importedBomRows]);
   const importedAssetAnalysis = useMemo(() => {
     if (!importedAsset) return null;
-    const knownLongestSideMm = Number(assetKnownLongestSideMm);
+    const knownLongestSideMm = Number(assetKnownLongestExtentMm);
     if (!Number.isFinite(knownLongestSideMm) || knownLongestSideMm <= 0) return null;
     try {
       const density = MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density;
@@ -133,7 +133,7 @@ function App() {
     } catch {
       return null;
     }
-  }, [importedAsset, assetKnownLongestSideMm, assetMaterial]);
+  }, [importedAsset, assetKnownLongestExtentMm, assetMaterial]);
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
@@ -452,7 +452,7 @@ function App() {
       const asset = await loadLocalAsset(file);
       asset.root.position.x += 4;
       setImportedAsset(asset);
-      setAssetKnownLongestSideMm('');
+      setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
       setAssetStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
     } catch (error) {
@@ -513,7 +513,7 @@ function App() {
       }
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
-      setAssetKnownLongestSideMm('');
+      setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
       setAiPreview(null);
       setSelected('');
@@ -820,7 +820,7 @@ function App() {
       </section>
       <aside className="workspace-panel inspector-panel">
         <h2>Inspector</h2>
-        <label className="field-label" htmlFor="ref-mm">Known longest side (mm)</label>
+        <label className="field-label" htmlFor="ref-mm">Known longest bounding-box extent (mm)</label>
         <input id="ref-mm" type="number" min="1" max="5000" value={refMm} onChange={(event) => setRefMm(Math.min(5000, Math.max(1, Number(event.target.value) || 1)))} />
         <p className="muted">Calibration: {mmPerUnit > 0 ? `${mmPerUnit.toFixed(2)} mm per scene unit` : 'unavailable'} — enter a real dimension.</p>
         {selectedPart ? <>
@@ -908,8 +908,8 @@ function App() {
         </div>
         <p className="muted">{importedAsset.name} · Bounds {importedAsset.dimensions.map(value => value.toFixed(3)).join(' × ')} source units · unit scale unknown until calibrated</p>
         <div className="asset-analysis-controls">
-          <label className="field-label" htmlFor="asset-known-longest-side">Known longest side (mm)</label>
-          <input id="asset-known-longest-side" type="number" min="0.01" max="100000" step="any" value={assetKnownLongestSideMm} onChange={(event) => setAssetKnownLongestSideMm(event.target.value)} placeholder="Enter a measured dimension" />
+          <label className="field-label" htmlFor="asset-known-longest-extent">Known longest bounding-box extent (mm)</label>
+          <input id="asset-known-longest-extent" type="number" min="0.01" max="100000" step="any" value={assetKnownLongestExtentMm} onChange={(event) => setAssetKnownLongestExtentMm(event.target.value)} placeholder="Measure the largest displayed bound" />
           <label className="field-label" htmlFor="asset-assumed-material">Material assumption (mass estimate only)</label>
           <select id="asset-assumed-material" value={assetMaterial} onChange={(event) => setAssetMaterial(event.target.value)}>
             {Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}
@@ -927,7 +927,7 @@ function App() {
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetKnownLongestSideMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
