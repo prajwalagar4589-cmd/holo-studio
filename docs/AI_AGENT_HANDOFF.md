@@ -569,3 +569,16 @@ Append a new entry using this template:
 - **Status:** Implemented as advisory UI logic; hardware/camera framing remains unverified.
 - **Limitations or risks:** Landmark bounds indicate image framing only. They do not estimate physical distance, camera orientation, calibration accuracy or tracking confidence. The user must validate the shirt clip in real conditions.
 - **Next action requested:** Run CI and review the UI. On the founder's laptop, test collar/button-placket camera placement with hands low near chest level, both seated and standing. Tune thresholds only from recorded test observations.
+
+
+## 2026-12-24 — ChatGPT — Cancel-safe camera startup
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Prevent late MediaPipe/WASM/model/camera startup from reopening the camera after the user has cancelled activation, including cancellation while the dynamic module import is pending.
+- **Branch:** `codex/chest-camera-framing-calibration`.
+- **Commit / PR:** [PR #22](https://github.com/prajwalagar4589-cmd/holo-studio/pull/22), follow-up commits on the same branch.
+- **Files changed:** `src/asyncSession.mjs`, `tests/asyncSession.test.mjs`, `src/handTracking.ts`, `src/main.tsx`.
+- **Tests run and results:** Added three deterministic generation-gate tests. The helper tests will be executed locally; GitHub Actions must verify TypeScript build and the full suite. Physical permission-prompt cancellation still needs browser validation.
+- **Status:** Implemented; automated CI pending.
+- **Limitations or risks:** MediaPipe WASM/model assets still download from their configured public CDNs on first use. Camera frames remain local. This change does not make model assets offline-capable.
+- **Next action requested:** Review cancellation paths and confirm that a late permission prompt cannot reactivate tracking after standby.
