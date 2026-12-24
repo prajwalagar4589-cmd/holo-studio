@@ -9,7 +9,7 @@ const session = {
   mode: 'rooms',
   knownLength: '5',
   calibrationPoints: [[10, 10], [900, 10]],
-  measurements: [{ pixelStart: [10, 10], pixelEnd: [900, 10], knownLengthMeters: 5 }],
+  measurements: [{ pixelStart: [10, 10], pixelEnd: [900, 10], pixelDistance: 890, knownLengthMeters: 5 }],
   roomName: 'Living',
   rooms: [{ id: 'room-1', name: 'Living', pixelBoundary: [[10, 10], [900, 10], [900, 700], [10, 700]] }],
   selectedRoomId: 'room-1',
