@@ -472,3 +472,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Integrity:** Sidecar is bound to the scan SHA-256 and refuses to apply to a different scan.
 - **Boundary:** Sidecar stores alignment metadata only, not source scan, floor plan, property draft or complete evidence/project state.
 - **Verification:** Unit and browser E2E round-trip tests added; CI pending.
+
+### Source-bound scan alignment sidecar verification — 24 December 2026
+
+- GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed Node tests, production build, schema validation, Python service tests and browser E2E.
+- E2E verified export → reset → reopen against matching scan hash → restored pose.
+- Complete property project save/load remains outstanding.
