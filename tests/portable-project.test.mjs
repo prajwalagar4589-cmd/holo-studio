@@ -4,6 +4,7 @@ import { pen } from '../src/scene.mjs';
 import { convertLegacyPartsToScene } from '../src/domain/scene/convertLegacyParts.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from '../src/domain/scene/portableProject.mjs';
 import { createStoredZip, readStoredZip } from '../src/projectPackage.mjs';
+import { validateNodeOverrides } from '../src/assetOverrides.mjs';
 
 const scene = convertLegacyPartsToScene(pen);
 const source = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 1, 2, 3, 4]);
@@ -17,6 +18,7 @@ test('portable scene package round-trips a scene without an imported asset', asy
   const result = await openPortableScenePackage(bytes);
   assert.deepEqual(result.scene, scene);
   assert.equal(result.asset, null);
+  assert.deepEqual(result.assetOverrides, []);
 });
 
 test('portable package preserves and hashes an imported source asset', async () => {
@@ -44,4 +46,42 @@ test('portable package rejects unexpected archive entries', async () => {
     { name: 'unexpected.txt', data: new Uint8Array([1, 2, 3]) }
   ]);
   await assert.rejects(() => openPortableScenePackage(tampered), /unexpected or missing files/);
+});
+
+
+test('portable package round-trips validated imported-node visibility overrides', async () => {
+  const overrides = [{ path: '0/0', visible: false }];
+  const bytes = await createPortableScenePackage(scene, fakeFile('fixture.glb', source), overrides);
+  const result = await openPortableScenePackage(bytes);
+  assert.deepEqual(result.assetOverrides, overrides);
+});
+
+test('portable package rejects overrides without an imported source asset', async () => {
+  await assert.rejects(() => createPortableScenePackage(scene, null, [{ path: '0', visible: false }]), /require an imported asset/);
+});
+
+test('portable package rejects malformed or unsafe imported-node overrides', async () => {
+  await assert.rejects(() => createPortableScenePackage(scene, fakeFile('fixture.glb', source), [{ path: '../0', visible: false }]), /path/);
+  await assert.rejects(() => createPortableScenePackage(scene, fakeFile('fixture.glb', source), [{ path: '0', scale: [1, 0, 1] }]), /scale/);
+});
+
+test('portable package continues to read version 1 manifests without overrides', async () => {
+  const encoder = new TextEncoder();
+  const legacy = createStoredZip([
+    { name: 'manifest.json', data: encoder.encode(JSON.stringify({
+      format: 'holo-studio-portable-project',
+      version: 1,
+      scenePath: 'scene.holo-scene.json',
+      asset: null
+    })) },
+    { name: 'scene.holo-scene.json', data: encoder.encode(JSON.stringify({
+      format: 'holo-studio-scene',
+      version: 1,
+      scene
+    })) }
+  ]);
+  const result = await openPortableScenePackage(legacy);
+  assert.deepEqual(result.scene, scene);
+  assert.equal(result.asset, null);
+  assert.deepEqual(result.assetOverrides, []);
 });
