@@ -11,7 +11,7 @@ Holo Studio is an AI-assisted 3D engineering and visualization workspace. The pr
 - Local deterministic component-template prompts for spring, clicker, clip, grip, button, washer and housing. This is **not hosted AI generation**.
 - Undoable scene edits, component properties and notes.
 - Estimated bill of materials with dimensions, mass and raw-material cost; CSV export.
-- JSON scene import/export.
+- JSON scene import/export (schema v1 read, schema v2 write).\n- Native triangle-mesh intake for STL, OBJ and binary GLB, with explicit STL/OBJ units, glTF metre handling, multi-mesh assembly paths, mesh selection, exploded inspection, orbit/pan/zoom and source provenance.\n- Replace-scene or add-beside-current import modes; imported meshes remain editable as assembly components and export through scene JSON.
 - Centre-to-centre measurement between selected part origins.
 - A/B scene snapshots with estimated mass/material-cost deltas.
 - Preliminary printer-envelope and thin-feature screening, clearly labelled as estimates.
@@ -21,7 +21,7 @@ Holo Studio is an AI-assisted 3D engineering and visualization workspace. The pr
 
 - Real hand tracking and calibration. The earlier MediaPipe prototype needs a fresh real-hand test on the target laptop.
 - Hosted/local generative AI adapters for text, images and blueprints.
-- Native STL/OBJ/GLB/STEP import/export in this React workspace. The earlier dashboard had experimental model loaders/export and those need to be migrated and re-tested.
+- Native STEP import/export, CAD-kernel geometry operations and native-format export. STL/OBJ/GLB intake is now implemented for triangle meshes; GLB material maps, skinning, morph animation and external-resource .gltf are not preserved.
 - CAD-kernel geometry, true wall thickness, constraints, tolerance analysis, simulation or production-grade manufacturing checks.
 - Full migration of the Reality Studio experience.
 - Multi-user workspaces, customer isolation, authentication, audit logs and production hosting.
@@ -61,7 +61,7 @@ Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HAN
 ## Next build priorities
 
 1. Run the modular React workspace and CI on a clean machine; add browser-level regression tests.
-2. Migrate real model loading (STL/OBJ/GLB), unit normalization and assembly hierarchy.
+2. Extend imported assembly handling with robust selection/isolation, true measurements, mesh-aware sectioning and export.
 3. Implement proper measure, isolate/hide, section analysis and part-family/variant workflows.
 4. Integrate a replaceable AI provider adapter with schema validation, job progress, cancellation and explicit upload consent.
 5. Add MediaPipe in a worker with permission lifecycle, low-hand calibration, smoothing, confidence gates and tracking-loss cancellation.
@@ -78,3 +78,4 @@ Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HAN
 - Automated checks: 9 JavaScript tests and 2 Python service tests passed; TSX syntax transpilation and preserved Python/JavaScript syntax checks passed.
 - GitHub Actions run `51440020885` passed `npm install`, `npm test`, `npm run build` and Python service tests at code commit `db0234b74ea4dcf58309857ec9ec7c63c1bef197`. The legacy browser E2E suite was not run against this React branch. Do not claim a browser-tested release.
 - Open items: native CAD import, hosted AI, real camera integration and full Reality Studio migration.
+\n### 2026-12-24 — Engineering model intake\n\n- Added STL, OBJ and binary GLB triangle-mesh import with 100 MB, 500-mesh and vertex-count guards.\n- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit.\n- Multi-mesh hierarchy paths and source provenance are retained; imported assemblies are centered and can replace the scene or be added beside the current assembly.\n- Added orbit controls and dynamic camera framing. Imported mesh BOM volume/mass/cost remain unavailable rather than being guessed from a bounding box.\n- STEP, native CAD solids, texture maps, skinning, animation, and native-format export remain out of scope for this increment.\n
