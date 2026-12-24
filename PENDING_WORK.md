@@ -802,3 +802,12 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Verify full CI on this branch head.
 - [ ] Validate reopen across multiple real floor-plan image formats and files.
 - [ ] Persist pending AI suggestions only after acceptance; add autosave/crash recovery and version history.
+
+
+## 25 December 2026 — Completed engineering increment and next gate
+
+- **Implemented on PR #29:** in-progress trace-session package persistence, including scale observations, room polygons, selected/entry room, partial room outline, transform and opening annotation state.
+- **Reliability correction:** scale observations are synchronously emitted to the parent package snapshot when added, avoiding a stale-state save race. Browser E2E explicitly waits for the visible measurement count.
+- **Verification:** run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511) passed unit tests, production build, schema validation and Python service tests. Browser E2E result must be checked before calling the PR verified.
+- **Still required:** successful browser E2E, manual testing on varied real floor plans, corrupt/mismatched source-image restore tests, and review before merge.
+- **Next primary-product increment:** strengthen the manufacturing assembly model and part relationships, then test import/export round trips with licensable CAD fixtures. Do not let the real-estate workstream displace manufacturing R&D.
