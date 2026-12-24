@@ -766,3 +766,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add unit and browser E2E round-trip coverage.
 - [ ] Verify full CI on the new branch head.
 - [ ] Build a complete local property project package containing floor-plan evidence, room geometry, scan source and alignment metadata; this sidecar alone is not a project save.
+
+### Verification follow-up — scan alignment sidecar — 24 December 2026
+
+- [x] GitHub Actions run #51592346339 passed Node tests, production build, scene schema validation, Python service tests and browser E2E.
+- [ ] Build a complete local property project package with floor-plan evidence, semantic room geometry, scan source and registration metadata.
