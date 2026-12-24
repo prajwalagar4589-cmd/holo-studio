@@ -377,3 +377,26 @@ test('entity.updatePartMetadata supports fastener entities as first-class BOM co
   assert.equal(saved.attributeEvidence.material.status, 'inferred');
   assert.equal(validateScene(next), next);
 });
+
+
+test('asset.attachSourceDocument embeds a validated source document immutably', () => {
+  const source = structuredClone(scene);
+  const asset = {
+    id: 'supplier-drawing',
+    kind: 'source_document',
+    uri: 'local-source://supplier-drawing',
+    mediaType: 'application/pdf',
+    sha256: 'a'.repeat(64),
+    name: 'supplier drawing.pdf',
+    embeddedData: { encoding: 'base64', data: 'JVBERi0xLjQ=' }
+  };
+  const next = applySceneCommand(source, { type: 'asset.attachSourceDocument', asset });
+  assert.equal(next.assets.at(-1).id, 'supplier-drawing');
+  assert.deepEqual(source.assets, scene.assets);
+  assert.equal(validateScene(next), next);
+  assert.throws(() => applySceneCommand(next, { type: 'asset.attachSourceDocument', asset }), /already exists/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'asset.attachSourceDocument',
+    asset: { ...asset, embeddedData: { encoding: 'base64', data: 'not base64!' } }
+  }), /embeddedData is invalid/);
+});
