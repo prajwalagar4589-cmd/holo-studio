@@ -61,3 +61,24 @@ test('OBJ file parsing keeps separate objects and converts declared units',async
   assert.ok(parts.every(part=>part.shape==='mesh'));
   assert.ok(parts.some(part=>part.assemblyPath.includes('Frame')));
 });
+
+test('binary GLB parser imports a triangle using glTF metre units',async()=>{
+  const positions=Buffer.alloc(36);[0,0,0,1,0,0,0,1,0].forEach((n,i)=>positions.writeFloatLE(n,i*4));
+  const indices=Buffer.alloc(6);[0,1,2].forEach((n,i)=>indices.writeUInt16LE(n,i*2));
+  const binary=Buffer.concat([positions,indices,Buffer.alloc(2)]);
+  const json=Buffer.from(JSON.stringify({asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'Triangle',mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3',min:[0,0,0],max:[1,1,0]},{bufferView:1,componentType:5123,count:3,type:'SCALAR'}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:6}],buffers:[{byteLength:42}]}));
+  const jsonPadding=(4-json.length%4)%4,binPadding=(4-binary.length%4)%4;
+  const jsonChunk=Buffer.concat([json,Buffer.alloc(jsonPadding,0x20)]);
+  const binChunk=Buffer.concat([binary,Buffer.alloc(binPadding)]);
+  const total=12+8+jsonChunk.length+8+binChunk.length;
+  const header=Buffer.alloc(12);header.writeUInt32LE(0x46546c67,0);header.writeUInt32LE(2,4);header.writeUInt32LE(total,8);
+  const jsonHeader=Buffer.alloc(8);jsonHeader.writeUInt32LE(jsonChunk.length,0);jsonHeader.writeUInt32LE(0x4e4f534a,4);
+  const binHeader=Buffer.alloc(8);binHeader.writeUInt32LE(binChunk.length,0);binHeader.writeUInt32LE(0x004e4942,4);
+  const bytes=Buffer.concat([header,jsonHeader,jsonChunk,binHeader,binChunk]);
+  const file={name:'triangle.glb',size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+  const parts=await parseEngineeringFile(file);
+  assert.equal(parts.length,1);
+  assert.equal(parts[0].sourceFormat,'glb');
+  assert.equal(parts[0].sourceUnits,'m');
+  assert.ok(Math.abs(parts[0].size[0]-20)<1e-6);
+});
