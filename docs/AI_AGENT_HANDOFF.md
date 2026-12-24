@@ -808,3 +808,16 @@ Append a new entry using this template:
 - **Status:** Partial until full CI passes.
 - **Limitations or risks:** BOM groups only exact part-number/component/material matches. Missing part numbers remain separate. No costing, suppliers, lead times, MRP/ERP integration or manufacturing-process claims.
 - **Next action requested:** Run full CI and inspect the CSV artifact in browser E2E. Then add evidence-backed editable part metadata and import/export interoperability without fabricating procurement values.
+
+
+## 2026-12-25 — ChatGPT/Codex — Evidence-aware BOM metadata editing
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Make the canonical BOM useful by allowing part numbers and physical materials to be entered with evidence status.
+- **Branch:** `codex/part-metadata-editor`, stacked on PR #41 / `codex/scene-bom-export`.
+- **Commit / PR:** Metadata command `52de1b567107e3f54228a4bc97ccc5d2afab5da3`; physical-material correction `8de4181df1989281ffc32bb40b58af224e79fe44`; source evidence guard `5c3eca11997254b80409679c6ea6c8b77c2c05bf`; unit tests `c365e3b05fbff8099a153feb37b608e0601b664a` and `fc6fb103394b05fccef97a478c5f9bd058bfc8ad`; UI `fb30d218285248539a80d152fdbe49f583dd5e37`; browser test `e2a1ec51ab29b44612add28bb82f23392dba66cf`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `src/domain/manufacturing/sceneBom.mjs`, `tests/scene-commands.test.mjs`, `tests/sceneBom.test.mjs`, `src/main.tsx`, `src/style.css`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** CI pending. Parent PR #40 full CI passed [51650556222](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51650556222). PR #41's first browser run failed only because its filename regex was over-escaped; corrected in parent branch and rerun pending.
+- **Status:** Partial until full CI passes.
+- **Limitations or risks:** User-entered metadata is not independently verified. Measured evidence requires linked assets; UI currently supports observed/inferred/AI-suggested/unknown statuses. BOM is not costed and is not an ERP/MRP integration.
+- **Next action requested:** Run full CI; inspect the downloaded CSV and verify physical material comes from the entity's material attribute, never visual render swatches. Then add local evidence attachment for measured part data.
