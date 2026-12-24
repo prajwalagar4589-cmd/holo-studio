@@ -436,3 +436,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Persistence:** Portable project overrides preserve visibility and transforms; Show all / reset restores captured source transforms.
 - **Boundary:** Position remains in source-local units; this is not native CAD editing, constraint solving or geometry rewriting.
 - **Verification:** Browser E2E covers edit/save/reopen/restore but awaits GitHub Actions for this branch head.
+
+
+## 24 December 2026 — Calibrated GLB export
+
+- **Implemented (CI pending):** Imported assemblies can export to binary GLB after user-supplied longest-extent calibration.
+- **Export behaviour:** Removes viewport fit/centering transform on a clone, converts source units to glTF metres, includes visible mesh nodes and preserves local transforms.
+- **Limitations:** Hidden nodes are omitted; visual section clipping is not baked. This is mesh interchange, not native CAD/STEP or engineering validation. Scale depends on the supplied dimension.
