@@ -118,6 +118,9 @@ try {
     transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
     attributes: { purpose: 'Browser reparenting fixture' }
   });
+  nestedScene.relationships.push({
+    id: 'rel-assembly-subassembly', kind: 'contains', from: 'pen-assembly', to: 'pen-subassembly'
+  });
   await writeFile(nestedScenePath, JSON.stringify({ format: 'holo-studio-scene', version: 1, scene: nestedScene }));
 
   await waitForServer('http://127.0.0.1:5173');
