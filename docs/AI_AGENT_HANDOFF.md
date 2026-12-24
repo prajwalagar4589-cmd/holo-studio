@@ -824,3 +824,5 @@ Append a new entry using this template:
 - Unit tests cover type/signature checks, byte round trips, size limits and command validation. Browser E2E attaches a PDF datasheet, marks part-number evidence measured and verifies exact embedded bytes after scene export. CI still needs to execute.
 
 - Scene validation also caps total embedded source bytes at 4 MB. BOM CSV now includes separate part-number source and material source columns using linked document names, preserving provenance in spreadsheet exports.
+
+- Added safe source-document removal. The command rejects deletion while entity, material or relationship evidence references the asset; after unlinking/saving, removal is undoable. BOM CSV exports the names of linked sources in separate evidence columns.
