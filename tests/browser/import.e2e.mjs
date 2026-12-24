@@ -171,8 +171,16 @@ try {
   await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
   const assemblyPanel = page.locator('.parts-panel');
   await assemblyPanel.getByText('Imported legacy assembly').waitFor();
-  await assemblyPanel.getByRole('button', { name: 'housing' }).waitFor();
+  const housingNode = assemblyPanel.getByRole('button', { name: 'housing' });
+  await housingNode.waitFor();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
+  assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+  await page.getByLabel('Reparent selected part to assembly').selectOption('');
+  await page.getByRole('button', { name: 'Reparent part' }).click();
+  await page.getByText(/housing moved to the top level/).waitFor();
+  assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '0px');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
 
   // Refinement sends the current validated parts as context and remains discardable.
   await page.locator('input[aria-label="Refine current assembly"]').check();
