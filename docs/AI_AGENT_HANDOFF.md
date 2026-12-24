@@ -651,3 +651,9 @@ Append a new entry using this template:
 - **Privacy/accuracy:** Scan files remain local. The supplied dimension determines scale; alignment is manual and session-only. This is not photogrammetry, photo-to-3D reconstruction, surveying or AI semantic reconstruction.
 - **Verification:** Full CI and browser E2E pending on the new stacked PR.
 - **Review focus:** Confirm scan metre conversion, pose controls, combined viewport camera and cleanup when closing/replacing the scan.
+
+### Verification follow-up — property scan registration — 24 December 2026
+
+- GitHub Actions run [#51591642090](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51591642090) passed Node tests, TypeScript/Vite production build, scene schema validation, Python service tests and browser E2E.
+- The browser test loaded a local GLB, calibrated its longest extent, applied translation and Y rotation, verified the calibrated overlay state, reset alignment and closed the scan.
+- This validates the generated fixture and UI flow only. Survey-grade registration, representative scans, source dimension accuracy and photo-to-3D reconstruction remain unverified.
