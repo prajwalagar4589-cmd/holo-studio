@@ -64,7 +64,7 @@ export function createEmbeddedSourceDocument({ id, name, mediaType, bytes, sha25
   if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)) {
     throw new TypeError('Source document ID is invalid');
   }
-  if (typeof name !== 'string' || !name.trim() || name.length > 200 || name.includes('/') || name.includes('\\\\') || name.includes('\0')) {
+  if (typeof name !== 'string' || !name.trim() || name.length > 200 || name.includes('/') || name.includes('\\') || name.includes('\0')) {
     throw new TypeError('Source document name is invalid');
   }
   if (!SOURCE_DOCUMENT_TYPES.has(mediaType)) throw new Error('Unsupported source document type');
