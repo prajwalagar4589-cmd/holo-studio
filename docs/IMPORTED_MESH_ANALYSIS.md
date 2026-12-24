@@ -57,3 +57,8 @@ The local GLB/glTF/OBJ/STL importer computes a renderer-independent aggregate tr
 - The analysis is aggregate for the imported asset. It is not apportioned to individual BOM rows; the draft BOM continues to report component counts and mesh statistics only.
 
 The UI labels the result as a mesh estimate and keeps the limitations visible. The user-provided dimension is a calibration input, not an independently verified measurement.
+
+
+## Automated integration verification — 24 December 2026
+
+GitHub Actions run #1166 passed 201 Node tests, 16 Python service tests, TypeScript/Vite production build, scene schema validation and browser E2E. The browser E2E verifies the open triangle GLB fixture is calibrated and displays surface area while withholding volume and mass.
