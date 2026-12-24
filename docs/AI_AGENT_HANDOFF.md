@@ -505,3 +505,17 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-25 — ChatGPT — Floor-plan topology regression coverage
+
+- **From / to:** ChatGPT → Prajwal, Claude and Cursor.
+- **Task:** Add regression coverage for invalid room boundaries and room-to-room topology in the integrated floor-plan tracing workflow.
+- **Branch:** `codex/property-trace-topology-tests-2026-12-25`, based on `codex/complete-software-build-2026-12-24`.
+- **Commit / PR:** Test commit `f971692b7096d08ce6bdf2508ec7696de9ba4aba`; PR not yet opened.
+- **Files changed:** Added `tests/planTraceTopology.test.mjs`.
+- **Tests run and results:** Not run in this session because the current runtime does not contain the complete latest branch checkout or its installed Node dependencies. The new tests are intended for the repository's existing `npm test` CI workflow; do not treat them as passing until CI reports a result.
+- **Coverage added:** Bow-tie/self-intersecting polygons; consecutive duplicate vertices; partial room overlap; full containment overlap; adjacent rooms sharing one wall.
+- **Status:** Test implementation pushed to a dedicated branch; verification pending.
+- **Limitations or risks:** The tests exercise the existing validation contract and do not add new runtime behaviour. In particular, the shared-wall assertion depends on the geometry builder continuing to deduplicate coincident room edges.
+- **Next action requested:** Run the full Node test suite and production build on this branch. If green, open a PR for review. Then continue with polygon validity feedback during vertex dragging and a measured-plan benchmark; do not describe these tests as evidence of accurate AI room segmentation.
