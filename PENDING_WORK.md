@@ -868,3 +868,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Validate hierarchy-aware CSV BOM exports against manually reviewed assemblies and real part-number/material metadata.
 - Confirm duplicate grouping only merges identical part number + component + material. Missing identifiers remain visible.
 - Add quantity/variant semantics, purchased-part metadata, supplier/cost integrations and revision-controlled BOMs only with explicit source data. Do not infer cost or compliance.
+
+
+## 25 December 2026 — Evidence-aware BOM metadata editor acceptance gate
+
+- Implemented on `codex/part-metadata-on-hierarchy-bom`: editable part number/physical material, evidence status, source requirement for measured values, undoable canonical command and physical-material-aware BOM export.
+- Acceptance: full CI must pass; browser E2E must edit a part, export CSV and inspect downloaded contents. Unit tests must verify measured metadata cannot be asserted without a linked source asset.
+- Follow-up: add safe local evidence-file attachment for part metadata and common CAD/ERP mappings. Never infer costs, suppliers or compliance from geometry/material labels.
