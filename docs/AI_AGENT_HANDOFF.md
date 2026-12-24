@@ -505,3 +505,15 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-25 — ChatGPT — Validate local vision model output before preview
+
+- **Task:** Treat Gemma/local vision output as untrusted geometry and validate it before rendering amber room proposals or allowing acceptance.
+- **Branch:** `codex/property-ai-proposal-validation-2026-12-25`, based on `codex/complete-software-build-2026-12-24`.
+- **Commits:** `a850ca61fecd0530ab69f7aa47d3de32f0cafe30` (parser), `c5ff6dcf14a8e754f3321e73a290e94169b810cf` (editor integration), `79626de245127c62db9631cfd0a221fd3528e2a1` (tests).
+- **Files:** Added `src/domain/property/parseRoomProposals.mjs` and `tests/parseRoomProposals.test.mjs`; updated `src/property/PropertyPlanTraceEditor.tsx`.
+- **Safeguards:** Requires schema version 1; positive image dimensions; normalized finite coordinates within [0,1]; 100-room and 500-vertex limits; validates each polygon using the manual-trace validator; caps warning count and length.
+- **Tests:** Added coverage for normalized conversion, unsupported/empty schema, out-of-range/NaN coordinates, malformed/self-intersecting polygons, payload caps and image dimensions. Not run in this session; CI/build verification pending.
+- **Limitations:** This validates polygon structure, not whether a model's room boundaries match the architectural drawing. It does not establish metric scale, detect doors/windows, or guarantee non-overlap between proposed rooms. User review remains required.
+- **Next:** Run tests and build; add cross-room overlap checks to AI proposals; manually inspect malformed model payload handling and cancellation.
