@@ -622,3 +622,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added unit coverage for image interior/edges, out-of-bounds points and malformed image dimensions.
 - This follows the calibration E2E investigation: the original test clicked outside the displayed source image at its left/right margins, and the portable-project validator correctly rejected the resulting impossible coordinates.
 - Implementation is on the shared PR #34 branch `codex/nested-assembly-hierarchy`. CI for this follow-up is pending.
+
+
+### 2026-12-25 — Codex — Undoable assembly reparenting foundation
+
+- Added a validated `entity.reparent` scene command for assembly, part and fastener entities. It keeps `parentId` and `contains` relationships synchronized, preserves prior relationship evidence when possible and rejects missing/non-assembly parents and hierarchy cycles.
+- Added a manufacturing toolbar control to move a selected part under an existing assembly or to the top level. The change is stored as a scene revision in the existing undo history.
+- Added unit coverage for nested reparent, detach, invalid parent and cycle rejection, plus browser coverage for moving the AI-generated housing and undoing the move.
+- Branch: `codex/assembly-reparent-commands`, stacked on PR #34. CI pending.
+- Explicit limits: no subassembly creation, no assembly-node reparent UI, no mate/joint authoring, no constraint solver or kinematics.
