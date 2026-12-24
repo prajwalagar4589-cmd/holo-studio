@@ -8,8 +8,8 @@ import { createStoredZip, readStoredZip } from '../src/projectPackage.mjs';
 const scene = convertLegacyPartsToScene(pen);
 const source = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 1, 2, 3, 4]);
 
-function fakeFile(name, bytes) {
-  return { name, size: bytes.byteLength, arrayBuffer: async () => bytes.slice().buffer };
+function fakeFile(name, bytes, type = '') {
+  return { name, size: bytes.byteLength, type, arrayBuffer: async () => bytes.slice().buffer };
 }
 
 test('portable scene package round-trips a scene without an imported asset', async () => {
@@ -97,4 +97,94 @@ test('portable package round-trips component transform overrides alongside visib
   const bytes = await createPortableScenePackage(scene, fakeFile('fixture.glb', source), overrides);
   const result = await openPortableScenePackage(bytes);
   assert.deepEqual(result.assetOverrides, overrides);
+});
+
+
+function sceneWithEvidenceAsset() {
+  const next = structuredClone(scene);
+  next.assets.push({
+    id: 'supplier-spec',
+    kind: 'source_document',
+    name: 'supplier-spec.pdf',
+    uri: 'evidence://supplier-spec',
+    mediaType: 'application/pdf'
+  });
+  const body = next.entities.find((entity) => entity.kind === 'part');
+  body.attributes.partNumber = 'PN-1001';
+  body.attributeEvidence = {
+    ...body.attributeEvidence,
+    partNumber: { status: 'measured', sourceRefs: ['supplier-spec'] }
+  };
+  return next;
+}
+
+test('portable project v3 round-trips evidence bytes linked from measured part metadata', async () => {
+  const evidenceScene = sceneWithEvidenceAsset();
+  const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+  const bytes = await createPortableScenePackage(evidenceScene, null, [], [{
+    assetId: 'supplier-spec',
+    file: fakeFile('supplier-spec.pdf', pdfBytes, 'application/pdf')
+  }]);
+  const result = await openPortableScenePackage(bytes);
+  assert.deepEqual(result.scene, evidenceScene);
+  assert.equal(result.evidenceFiles.length, 1);
+  assert.equal(result.evidenceFiles[0].assetId, 'supplier-spec');
+  assert.equal(result.evidenceFiles[0].name, 'supplier-spec.pdf');
+  assert.deepEqual([...result.evidenceFiles[0].bytes], [...pdfBytes]);
+  assert.match(result.evidenceFiles[0].sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(result.scene.entities.find((entity) => entity.attributes.partNumber === 'PN-1001')
+    .attributeEvidence.partNumber.sourceRefs, ['supplier-spec']);
+});
+
+test('portable package rejects missing, undeclared or mismatched evidence attachments', async () => {
+  const evidenceScene = sceneWithEvidenceAsset();
+  await assert.rejects(() => createPortableScenePackage(evidenceScene), /missing bytes for a declared evidence asset/);
+  const pdfBytes = new Uint8Array([1, 2, 3, 4]);
+  await assert.rejects(() => createPortableScenePackage(evidenceScene, null, [], [{
+    assetId: 'unknown-asset',
+    file: fakeFile('supplier-spec.pdf', pdfBytes, 'application/pdf')
+  }]), /not declared as a portable scene asset/);
+  await assert.rejects(() => createPortableScenePackage(evidenceScene, null, [], [{
+    assetId: 'supplier-spec',
+    file: fakeFile('supplier-spec.exe', pdfBytes, 'application/octet-stream')
+  }]), /Evidence files must be PDF/);
+});
+
+test('portable package verifies evidence SHA-256 and rejects tampered evidence bytes', async () => {
+  const evidenceScene = sceneWithEvidenceAsset();
+  const pdfBytes = new Uint8Array([1, 2, 3, 4, 5]);
+  const bytes = await createPortableScenePackage(evidenceScene, null, [], [{
+    assetId: 'supplier-spec',
+    file: fakeFile('supplier-spec.pdf', pdfBytes, 'application/pdf')
+  }]);
+  const archive = readStoredZip(bytes);
+  const damagedEntries = [...archive.entries()].map(([name, data]) => {
+    if (name !== 'evidence/1-supplier-spec.pdf') return { name, data };
+    const damaged = data.slice();
+    damaged[0] ^= 0xff;
+    return { name, data: damaged };
+  });
+  const damaged = createStoredZip(damagedEntries);
+  await assert.rejects(() => openPortableScenePackage(damaged), /SHA-256 verification failed/);
+});
+
+test('portable package continues to read version 2 manifests without evidence files', async () => {
+  const encoder = new TextEncoder();
+  const legacy = createStoredZip([
+    { name: 'manifest.json', data: encoder.encode(JSON.stringify({
+      format: 'holo-studio-portable-project',
+      version: 2,
+      scenePath: 'scene.holo-scene.json',
+      asset: null,
+      assetOverrides: []
+    })) },
+    { name: 'scene.holo-scene.json', data: encoder.encode(JSON.stringify({
+      format: 'holo-studio-scene',
+      version: 1,
+      scene
+    })) }
+  ]);
+  const result = await openPortableScenePackage(legacy);
+  assert.deepEqual(result.scene, scene);
+  assert.deepEqual(result.evidenceFiles, []);
 });
