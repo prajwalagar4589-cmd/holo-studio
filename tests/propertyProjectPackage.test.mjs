@@ -51,7 +51,7 @@ test('property project package refuses missing, changed and unreferenced evidenc
 });
 
 test('property project parser rejects invalid ZIP, unsupported schema and missing assets', async () => {
-  await assert.rejects(() => parsePropertyProjectPackage(new Uint8Array([1, 2, 3])), /ZIP directory/);
+  await assert.rejects(() => parsePropertyProjectPackage(new Uint8Array([1, 2, 3])), /empty or exceeds the 60 MB limit/);
   const items = await correctEvidence();
   const archive = await createPropertyProjectPackage({
     project: { id: 'house-01', name: 'Demo House' }, evidence: items,
