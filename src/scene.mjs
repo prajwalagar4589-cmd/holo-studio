@@ -19,7 +19,14 @@ export function validateParts(parts) {
     if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id)) throw new Error('Invalid or duplicate part ID');
     ids.add(p.id);
     for (const key of ['size','position']) if (!Array.isArray(p[key]) || p[key].length !== 3 || !p[key].every(Number.isFinite)) throw new Error(`Invalid ${key} for ${p.id}`);
-    if (p.size.some(n => n <= 0) || p.size.some(n => n > 100)) throw new Error('Part dimensions must be positive and bounded');
+    if (p.size.some(n => n <= 0) || p.size.some(n => n > 2000)) throw new Error('Part dimensions must be positive and bounded');
+    if (p.shape === 'mesh') {
+      const g=p.geometryData;
+      if (!g || !Array.isArray(g.positions) || g.positions.length < 9 || g.positions.length > 3_000_000 || g.positions.length % 3 !== 0 || !g.positions.every(Number.isFinite)) throw new Error(`Invalid mesh positions for ${p.id}`);
+      if (g.indices !== null && g.indices !== undefined && (!Array.isArray(g.indices) || g.indices.length % 3 !== 0 || !g.indices.every(n=>Number.isInteger(n)&&n>=0&&n<g.positions.length/3))) throw new Error(`Invalid mesh indices for ${p.id}`);
+      if (g.normals && (!Array.isArray(g.normals) || g.normals.length !== g.positions.length || !g.normals.every(Number.isFinite))) throw new Error(`Invalid mesh normals for ${p.id}`);
+      if (p.assemblyPath && (!Array.isArray(p.assemblyPath) || p.assemblyPath.some(v=>typeof v!=='string'))) throw new Error(`Invalid assembly path for ${p.id}`);
+    }
     if (typeof p.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error('Invalid part colour');
     if (p.explode && (!Array.isArray(p.explode) || p.explode.length !== 3 || !p.explode.every(Number.isFinite))) throw new Error('Invalid explode vector');
   }
