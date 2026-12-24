@@ -179,7 +179,7 @@ try {
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   const supplierSpecPath = join(temp, 'supplier-spec.pdf');
-  await writeFile(supplierSpecPath, Buffer.from('%PDF-1.4\\n% Holo Studio evidence fixture\\n'));
+  await writeFile(supplierSpecPath, Buffer.from('%PDF-1.4'));
   await page.getByLabel(/Evidence source file/).setInputFiles(supplierSpecPath);
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Physical material evidence').selectOption('measured');
