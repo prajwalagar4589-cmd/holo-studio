@@ -11,8 +11,8 @@
 | GLB / self-contained glTF | Import implemented | Local import, mesh hierarchy, inspection, source provenance; external-resource glTF dependencies are not supported. Portable `.holo.zip` preserves original bytes and SHA-256. No native GLB export yet |
 | OBJ | Import implemented | Local geometry import and hierarchy inspection; material fidelity is limited; no OBJ export |
 | STL | Import implemented | Local mesh import; source units require user calibration; no native assembly semantics or STL export |
-| Floor-plan JSON | Partial in imported Claude path | Rectangular rooms and openings; schema differs from proposed semantic property scene |
-| PNG / JPEG floor-plan image | Partial in imported Claude path | One-image route; local path expects ResPlan-style colours or configured vision provider |
+| Floor-plan semantic geometry | Implemented prototype | User-traced room polygons, measured scale and manual opening annotations generate a navigable single-floor draft |
+| PNG / JPEG floor-plan image | Partial, local workflow | Manual tracing/calibration and optional local Gemma room-outline suggestions; not automatic photo-to-3D reconstruction |
 | PDF floor plan | Not verified | Needs secure page extraction, OCR and scale handling |
 | Video | Not implemented in inspected paths | Needs frame sampling, timestamps and privacy controls |
 | Depth/LiDAR/point cloud scan | Not implemented in inspected paths | Need to choose a first supported device/file format and registration pipeline |
@@ -32,7 +32,11 @@ A format is not "supported" merely because a file picker accepts it. For each fo
 - export fidelity;
 - round-trip test fixtures.
 
-## 3. Portable project package\n\nThe `.holo.zip` package uses a versioned manifest and contains the canonical scene JSON plus an optional original imported GLB/glTF/OBJ/STL asset. The asset entry includes its filename, byte length and SHA-256 digest. Manifest version 2 also stores validated child-index-path visibility/transform overrides for imported assembly nodes; version 1 packages remain readable. The original source file is never rewritten. See [Portable Project Format](PORTABLE_PROJECT_FORMAT.md).\n\n## 4. Recommended order
+## 3. Portable project package
+
+The `.holo.zip` package uses a versioned manifest and contains the canonical scene JSON plus an optional original imported GLB/glTF/OBJ/STL asset. The asset entry includes its filename, byte length and SHA-256 digest. Manifest version 2 also stores validated child-index-path visibility/transform overrides for imported assembly nodes; version 1 packages remain readable. The original source file is never rewritten. See [Portable Project Format](PORTABLE_PROJECT_FORMAT.md).
+
+## 4. Recommended order
 
 1. Versioned internal scene JSON.
 2. GLB/glTF import for the first representative manufacturing assets.
