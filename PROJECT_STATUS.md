@@ -528,3 +528,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added renderer-independent `buildAssemblyTree` with validation for duplicate IDs, unresolved parents, cycles and unreachable entities.
 - Replaced the flattened manufacturing sidebar with recursive assembly/subassembly/part navigation while preserving part selection and existing flat-scene compatibility.
 - Added unit and browser E2E coverage. This is read-only hierarchy navigation; no reparenting, mate/joint authoring, constraint solver, kinematics or interference detection is included. CI pending.
+
+
+## 25 December 2026 — Floor-plan pointer bounds hardening
+
+- `PropertyPlanTraceEditor` now ignores pointer positions outside the source image's coordinate bounds. This prevents clicks in responsive SVG letterbox margins from creating impossible scale or annotation points.
+- Added `isPlanImagePointWithinBounds` with tests for interior/boundary points, out-of-image positions and invalid dimensions.
+- The corrected calibration fixture uses interior source-image coordinates. PR #34's previous full CI passed; a new full CI run is pending for this additional guard.
