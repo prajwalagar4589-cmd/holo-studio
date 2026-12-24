@@ -579,3 +579,8 @@ The Real-estate Studio can calibrate a locally imported 3D scan from a user-know
 Manual scan alignment can be saved as a small versioned JSON sidecar and restored only when the same source scan (SHA-256) is loaded. The sidecar stores calibration and pose, not the scan, floor plan or complete property project. A full property project package remains future work.
 
 **Verification — scan alignment sidecar:** GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed the full automated pipeline. Browser E2E verified sidecar export/reopen against the same source scan hash and restored pose. Full property project persistence is still pending.
+
+
+### Real-estate Studio — portable property projects
+
+The property workspace supports local `.holo-property` Save/Open packages containing the generated 3D draft, original evidence files, evidence hashes and optional scan alignment. Package limits: 60 MB total, 50 MB per asset and at most 9 evidence files. Unfinished floor-plan tracing edits are not yet included; build the 3D draft before saving. Import validates the archive and rechecks SHA-256 hashes. No cloud upload is performed.
