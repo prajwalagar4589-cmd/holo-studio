@@ -36,3 +36,12 @@ A point-to-point measurement uses Euclidean distance in scene coordinates multip
 ## Interaction and calibration follow-up
 
 The stacked follow-up branch recalculates each saved variant's displayed dimensions and estimated mass from its stored scale/material using the current calibration factor. It also separates measurement clicks from orbit drags by capturing the initial pointer position and accepting the measurement only on pointer-up within a 5 px movement threshold. Unit tests cover the pure click/drag threshold; actual browser pointer-capture behaviour remains to be manually checked.
+
+
+## Nested canonical assembly hierarchy — 25 December 2026
+
+- The manufacturing workspace now renders the canonical scene's `parentId` hierarchy recursively instead of flattening every part under one visual root. Nested assembly groups remain visible and their children are indented in source order.
+- The renderer-independent `buildAssemblyTree` helper rejects duplicate IDs, unresolved parents, cycles and unreachable entities rather than silently hiding malformed components.
+- The existing flat pen scene remains supported: its migrated assembly root simply renders one level of child parts.
+- Current scope is inspection/navigation only. The UI does not yet create subassemblies, reparent parts, define mates/joints, solve constraints or perform motion simulation. Selection remains available for part entities; non-part entities are shown as structural labels.
+- This is a step toward manufacturing assembly workflows, not a claim of CAD constraint solving or engineering validation.
