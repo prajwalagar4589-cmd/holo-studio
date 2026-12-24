@@ -868,3 +868,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Validate hierarchy-aware CSV BOM exports against manually reviewed assemblies and real part-number/material metadata.
 - Confirm duplicate grouping only merges identical part number + component + material. Missing identifiers remain visible.
 - Add quantity/variant semantics, purchased-part metadata, supplier/cost integrations and revision-controlled BOMs only with explicit source data. Do not infer cost or compliance.
+
+
+### Manufacturing R&D — metadata quality and BOM trust
+- Add source-asset upload/attachment UI so users can link datasheets, drawings or supplier documents directly to part-number/material evidence.
+- Keep part-number and physical-material evidence independent. Measured status must not be assigned without a linked source asset; never describe user-entered metadata as independently verified.
+- Continue with revision-controlled BOMs, purchased-part classifications and supplier/cost integrations only when backed by explicit sources.
