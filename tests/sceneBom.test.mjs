@@ -143,3 +143,33 @@ test('rejects non-positive, fractional and excessive BOM quantities', () => {
     assert.throws(() => buildSceneBom(next), /invalid BOM quantity/);
   }
 });
+
+test('multiplies part quantities through nested assembly quantities', () => {
+  const next = withPartNumbers();
+  next.entities.push({
+    id: 'pen-subassembly',
+    kind: 'assembly',
+    name: 'Pen internals',
+    parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: { quantity: 3 }
+  });
+  next.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = 2;
+  next.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 4;
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  body.parentId = 'pen-subassembly';
+  next.relationships = next.relationships.filter(item => item.to !== 'pen-body');
+  next.relationships.push({ id: 'rel-assembly-subassembly', kind: 'contains', from: 'pen-assembly', to: 'pen-subassembly' });
+  next.relationships.push({ id: 'rel-subassembly-body', kind: 'contains', from: 'pen-subassembly', to: 'pen-body' });
+  const rows = buildSceneBom(next);
+  assert.equal(rows.find(row => row.partNumber === 'PEN-BODY-001').quantity, 24);
+  assert.equal(rows.find(row => row.partNumber === 'PEN-REFILL-001').quantity, 2);
+  assert.equal(sceneBomSummary(rows).quantity, 26);
+  assert.match(rows.find(row => row.partNumber === 'PEN-BODY-001').hierarchyPath, /Pen assembly \/ Pen internals \/ Barrel/);
+});
+
+test('rejects invalid quantity on an ancestor assembly', () => {
+  const next = withPartNumbers();
+  next.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = 0;
+  assert.throws(() => buildSceneBom(next), /invalid BOM quantity/);
+});
