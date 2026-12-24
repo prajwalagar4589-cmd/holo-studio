@@ -737,3 +737,15 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] GitHub Actions run #51590436949 passed Node tests, TypeScript/Vite build, scene schema validation, Python service tests and browser E2E on PR #25 head.
 - [ ] Validate material/texture fidelity and round-trip on representative real GLB, OBJ and STL assets.
 - [ ] Review source-unit calibration with physical dimensions before any manufacturing hand-off.
+
+
+## Added follow-up — Property scan registration overlay (24 December 2026)
+
+- [x] Calibrate a local scan from a user-known longest bounding-box extent in millimetres to metre coordinates.
+- [x] Add manual X/Y/Z translation and Y-axis rotation controls.
+- [x] Overlay the calibrated scan clone with the traced property draft in an orbitable viewport.
+- [x] Preserve standalone scan preview when no calibration is supplied; never mutate original scan bytes.
+- [ ] Verify calibration helper tests, full build and browser E2E on the new branch.
+- [ ] Add persistent registration metadata to a future property project format.
+- [ ] Implement point-correspondence/feature-based alignment only after a ground-truth registration benchmark exists.
+- [ ] Continue the separate photo-to-3D/photogrammetry/semantic reconstruction pipeline; this overlay is not reconstruction.
