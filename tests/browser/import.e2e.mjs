@@ -366,6 +366,7 @@ try {
   await scanAlignment.getByRole('button', { name: 'Reset alignment' }).click();
   assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '0');
   await scanAlignment.locator('input[type="file"]').setInputFiles(alignmentPath);
+  await page.getByText(/Scan alignment restored/).waitFor();
   assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
   assert.equal(await scanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
   await page.getByRole('button', { name: 'Close scan preview' }).click();
