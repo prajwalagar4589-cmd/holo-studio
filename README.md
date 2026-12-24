@@ -584,3 +584,5 @@ Manual scan alignment can be saved as a small versioned JSON sidecar and restore
 ### Real-estate Studio — portable property projects
 
 The property workspace supports local `.holo-property` Save/Open packages containing the generated 3D draft, original evidence files, evidence hashes and optional scan alignment. Package limits: 60 MB total, 50 MB per asset and at most 9 evidence files. Unfinished floor-plan tracing edits are not yet included; build the 3D draft before saving. Import validates the archive and rechecks SHA-256 hashes. No cloud upload is performed.
+
+**Automated verification:** GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed the full pipeline, including browser E2E for property package export/reopen and restoration of scan alignment. Real-world plan/scan validation and unfinished trace-session persistence remain future work.
