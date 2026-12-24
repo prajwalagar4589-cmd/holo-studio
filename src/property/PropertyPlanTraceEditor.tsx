@@ -290,7 +290,29 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
       onPropertyChange(result.property);
       setMode('openings');
       const firstInterior = result.property.walls.find((wall: any) => wall.roomIds.length === 2);
-      setSelectedWallId(firstInterior?.id ?? result.property.walls[0]?.id ?? '');
+      const nextSelectedWallId = firstInterior?.id ?? result.property.walls[0]?.id ?? '';
+      setSelectedWallId(nextSelectedWallId);
+      // Building the draft is a natural save boundary: publish the complete, validated
+      // tracing snapshot here as well as from the individual measurement interaction.
+      onSessionChange?.(createPropertyTraceSession({
+        schemaVersion: 1,
+        imageName,
+        imageSize,
+        mode: 'openings',
+        knownLength,
+        calibrationPoints,
+        measurements,
+        roomName,
+        rooms,
+        selectedRoomId,
+        roomPoints,
+        entryRoomId: entryRoomId || rooms[0]?.id || '',
+        transform: result.transform,
+        selectedWallId: nextSelectedWallId,
+        openingType,
+        openingPoints,
+        openingNumber
+      }));
       setStatus(`Built a ${result.property.rooms.length}-room draft at ${result.scale.pixelsPerMeter.toFixed(2)} px/m. Trace doors/windows on the wall overlay to make rooms traversable.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not build a property draft.');
