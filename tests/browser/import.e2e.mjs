@@ -176,8 +176,8 @@ try {
   await housingNode.click();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
-  await page.getByLabel('Reparent selected part to assembly').selectOption('');
-  await page.getByRole('button', { name: 'Reparent part' }).click();
+  await page.getByLabel('Reparent selected item to assembly').selectOption('');
+  await page.getByRole('button', { name: 'Reparent selected' }).click();
   await page.getByText(/housing moved to the top level/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '0px');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -187,12 +187,28 @@ try {
   await page.getByText(/Created subassembly Drive module/).waitFor();
   const driveModuleNode = assemblyPanel.getByRole('button', { name: 'Drive module' });
   await driveModuleNode.waitFor();
-  await page.getByLabel('Reparent selected part to assembly').selectOption({ label: 'Drive module' });
-  await page.getByRole('button', { name: 'Reparent part' }).click();
+  await page.getByLabel('Reparent selected item to assembly').selectOption({ label: 'Drive module' });
+  await page.getByRole('button', { name: 'Reparent selected' }).click();
   await page.getByText(/housing moved under Drive module/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '24px');
   await page.getByRole('button', { name: 'Undo' }).click();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+
+  await page.getByLabel('New subassembly name').fill('Outer frame');
+  await page.getByRole('button', { name: 'Create subassembly' }).click();
+  await page.getByText(/Created subassembly Outer frame/).waitFor();
+  const outerFrameNode = assemblyPanel.getByRole('button', { name: 'Outer frame' });
+  await outerFrameNode.waitFor();
+  await driveModuleNode.click();
+  await page.getByLabel('Reparent selected item to assembly').selectOption({ label: 'Outer frame' });
+  await page.getByRole('button', { name: 'Reparent selected' }).click();
+  await page.getByText(/Drive module moved under Outer frame/).waitFor();
+  assert.equal(await driveModuleNode.evaluate(element => element.parentElement.style.paddingLeft), '24px');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await driveModuleNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await outerFrameNode.waitFor({ state: 'detached' });
+
   await driveModuleNode.click();
   await page.getByRole('button', { name: 'Delete empty assembly' }).click();
   await page.getByText(/Deleted empty assembly Drive module/).waitFor();
