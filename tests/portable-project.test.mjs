@@ -4,7 +4,6 @@ import { pen } from '../src/scene.mjs';
 import { convertLegacyPartsToScene } from '../src/domain/scene/convertLegacyParts.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from '../src/domain/scene/portableProject.mjs';
 import { createStoredZip, readStoredZip } from '../src/projectPackage.mjs';
-import { validateNodeOverrides } from '../src/assetOverrides.mjs';
 
 const scene = convertLegacyPartsToScene(pen);
 const source = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 1, 2, 3, 4]);
