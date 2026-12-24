@@ -403,3 +403,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - No cap generation, section drawing, cross-sectional area or CAD validation.
 - Run #1172 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
 - PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16; not merged.
+
+
+### Section-cut branch integration check — 24 December 2026
+- PR #21 was updated with the latest PR #20 base; GitHub reports clean mergeability.
+- Run #1180 passed all jobs including browser E2E on the synchronised head.
