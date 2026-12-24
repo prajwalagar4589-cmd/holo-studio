@@ -337,8 +337,9 @@ try {
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
-  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
-  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
+  // Keep calibration clicks outside the accepted room polygon; its SVG click handler intentionally stops propagation.
+  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.95 } });
+  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.95 } });
   await page.getByRole('button', { name: 'Add scale measurement' }).click();
   await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
   await page.getByRole('button', { name: 'Build 3D property draft' }).click();
