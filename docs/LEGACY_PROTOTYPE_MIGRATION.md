@@ -37,4 +37,7 @@ The archive's own historical notes recorded 62/62 checks for the manufacturing d
 ## Acceptance gate
 
 A migrated feature is complete only when its source is in this repository, the new implementation has automated tests, browser/manual tests are recorded where necessary, known limitations are visible in the UI/docs, and the handoff log links to the commit. Historical screenshots and old test counts are not sufficient evidence.
-\n## Modular app migration update — 24 Dec 2026\n\nThe React workbench now includes its own tested STL/OBJ/binary-GLB triangle mesh intake. It preserves per-mesh assembly paths, source provenance and explicit units. This does not migrate the legacy dashboard's old loader implementation; it is a new modular implementation. Native STEP, texture fidelity, advanced glTF features, solid-volume analysis and native-format export remain pending.\n
+
+## Modular app migration update — 24 Dec 2026
+
+The React workbench now includes its own tested STL/OBJ/binary-GLB triangle mesh intake. It preserves per-mesh assembly paths, source provenance and explicit units. This does not migrate the legacy dashboard's old loader implementation; it is a new modular implementation. Native STEP, texture fidelity, advanced glTF features, solid-volume analysis and native-format export remain pending.
