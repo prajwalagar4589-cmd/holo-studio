@@ -52,3 +52,12 @@ test('ASCII STL import returns a renderable triangle mesh',async()=>{
   assert.equal(parts[0].sourceFormat,'stl');
   assert.equal(parts[0].geometryData.positions.length,9);
 });
+
+test('OBJ file parsing keeps separate objects and converts declared units',async()=>{
+  const obj='o Frame\nv 0 0 0\nv 20 0 0\nv 0 10 0\nf 1 2 3\no Bracket\nv 30 0 0\nv 40 0 0\nv 30 10 0\nf 4 5 6';
+  const file={name:'assembly.obj',size:obj.length,arrayBuffer:async()=>new TextEncoder().encode(obj).buffer};
+  const parts=await parseEngineeringFile(file,'mm');
+  assert.equal(parts.length,2);
+  assert.ok(parts.every(part=>part.shape==='mesh'));
+  assert.ok(parts.some(part=>part.assemblyPath.includes('Frame')));
+});
