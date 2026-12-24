@@ -26,7 +26,7 @@ export function calibrateScanRegistration(sourceDimensions, knownLongestExtentMm
   const mmPerSourceUnit = knownLongestExtentMm / Math.max(...sourceDimensions);
   return {
     scaleMetersPerSourceUnit: mmPerSourceUnit / 1000,
-    position: [...position],
+    position: [position[0], position[1], position[2]],
     rotationYRadians: rotationYDeg * Math.PI / 180,
     knownLongestExtentMm,
     sourceDimensions: [...sourceDimensions],
