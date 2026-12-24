@@ -88,5 +88,15 @@ export function buildImportedParts(root,{format='obj',sourceUnits='mm',sourceNam
     });
   });
   if(!imported.length) throw new Error('No renderable mesh geometry was found in this file.');
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  imported.forEach(part=>part.position.forEach((value,axis)=>{min[axis]=Math.min(min[axis],value-part.size[axis]/2);max[axis]=Math.max(max[axis],value+part.size[axis]/2);}));
+  const center=min.map((value,axis)=>(value+max[axis])/2);
+  imported.forEach(part=>{
+    part.position=part.position.map((value,axis)=>value-center[axis]);
+    const outward=new THREE.Vector3(...part.position);
+    if(outward.lengthSq()<1e-8)outward.set(0,1,0);
+    outward.normalize().multiplyScalar(.35);
+    part.explode=[outward.x,outward.y,outward.z];
+  });
   return imported;
 }
