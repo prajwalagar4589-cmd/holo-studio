@@ -811,3 +811,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - If the SVG-targeted synthetic clicks still do not enable Add scale measurement, inspect the editor's mode/state and React event delegation. Keep the enabled-state assertion; do not weaken the package assertion.
 
 - Browser fixture diagnosis: 64×64 image coordinates plus 4 px minimum vertex handles meant bottom-margin clicks near x=12.5%/87.5% were still intercepted by bottom-corner handles. New clicks use the clear top margin (25%/75% x, 2% y) and wait for the observation counter. Keep the explicit counter and package assertions.
+
+
+### Manufacturing work — next increment
+- Implemented a two-point picked surface-distance workflow for imported triangle meshes. It requires an explicit user-known longest bounding-box dimension and converts picked world points through viewport fit scaling to millimetres.
+- Automated unit tests cover Euclidean 3D distance, viewport fit conversion, and invalid calibration/picks. Browser E2E covers calibration gating and arm/cancel state.
+- This is a straight-line chord between user-picked points, not a geodesic, GD&T, tolerance analysis or CAD-kernel metrology. Validate against known physical parts before relying on measurements.
+- CI and physical validation are pending.
