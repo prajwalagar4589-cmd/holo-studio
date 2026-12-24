@@ -378,7 +378,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added an explicit material-density assumption for aggregate mesh-derived mass estimates.
 - Open/invalid meshes withhold volume and mass. No bounding-box volume fallback; BOM rows remain counts/statistics only.
 - Added calibration unit tests and browser E2E for a planar open GLB mesh.
-- PR #19 is open/draft and stacked on the integrated candidate. Run #1156 passed the current functional slice; a terminology-only follow-up run is pending.
+- PR #19 is open/draft and stacked on the integrated candidate. Run #1163 passed the current functional slice; a terminology-only follow-up run is pending.
 
 
 ### Imported mesh inspector verification — 24 December 2026
@@ -401,10 +401,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added reversible X/Y/Z visual half-space clipping in the manufacturing imported-model viewport.
 - Material clipping state is preserved/restored; source asset bytes are unchanged.
 - No cap generation, section drawing, cross-sectional area or CAD validation.
-- Run #1172 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- Run #1177 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
 - PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16; not merged.
 
 
 ### Section-cut branch integration check — 24 December 2026
 - PR #21 was updated with the latest PR #20 base; GitHub reports clean mergeability.
-- Run #1180 passed all jobs including browser E2E on the synchronised head.
+- Run #1182 passed all jobs including browser E2E on the synchronised head.
