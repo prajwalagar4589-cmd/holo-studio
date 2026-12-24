@@ -832,3 +832,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Added an explicit image-coordinate bounds check for floor-plan pointer interactions, preventing letterbox-margin clicks from entering calibration, room or opening traces.
 - Added unit tests for in-bounds points, inclusive image edges, out-of-bounds margins and malformed inputs.
 - Acceptance: full unit/build/browser CI must pass with the guard enabled; later manual validation should include tall/wide floor-plan aspect ratios and responsive viewport sizes.
+
+
+### Manufacturing R&D — safe assembly editing
+- `entity.reparent` now supports moving selected parts into another assembly or to the scene root as an undoable revision.
+- Preserve world-space transform when converting between parent coordinate frames. Reject cycle creation, non-assembly parents and transformations that cannot be represented without shear.
+- Continue with explicit subassembly creation, relationship/mate semantics and constraint authoring only after these hierarchy operations are validated. No kinematics/interference claims.
