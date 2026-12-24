@@ -225,7 +225,7 @@ try {
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   await sourceRow.getByRole('button', { name: 'Remove' }).click();
   await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
-  await sourceRow.getByLabel('Part number').uncheck();
+  await sourceRow.locator('label').filter({ hasText: 'Part number' }).click();
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
   await sourceRow.getByRole('button', { name: 'Remove' }).click();
