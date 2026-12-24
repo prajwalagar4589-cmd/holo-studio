@@ -113,9 +113,6 @@ class DraftTests(unittest.TestCase):
             draft("Create a mounting bracket")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class RevisionDraftTests(unittest.TestCase):
     @patch("scene_service.call_ollama", return_value=VALID_MODEL_JSON)
     def test_revision_passes_validated_existing_parts_to_local_model(self, ollama):
@@ -337,3 +334,7 @@ class InferenceConcurrencyTests(unittest.TestCase):
         finally:
             scene_service.MODEL_INFERENCE_SEMAPHORE.release()
         self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
+
+
+if __name__ == "__main__":
+    unittest.main()
