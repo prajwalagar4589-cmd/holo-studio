@@ -584,3 +584,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Separate evidence provenance is stored for each field. Measured status requires a valid linked source asset; values are still user-declared and Holo Studio does not verify the source contents.
 - BOM export reads physical `attributes.material`, not visual material/color references, and now includes a separate material-evidence column. Mixed evidence in grouped rows is reported as `mixed`.
 - Browser E2E edits metadata and verifies the downloaded CSV. CI pending.
+
+## 25 December 2026 — Fastener metadata inspector
+- Corrected a UI gap in the evidence-aware BOM editor: the scene command supported both parts and fasteners, but the assembly tree only made parts selectable.
+- Fasteners now render as selectable hierarchy rows and open the same metadata inspector. Legacy pen geometry rendering remains part-only.
+- Added a fastener metadata command regression test. CI/build/browser validation pending.
