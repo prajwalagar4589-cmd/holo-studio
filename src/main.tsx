@@ -1175,6 +1175,8 @@ function App() {
       let next = scene;
       let attachedAssetId: string | null = null;
       if (sceneEvidenceFile) {
+        const existingEvidenceCount = scene.assets.filter((asset: any) => asset.uri.startsWith('evidence://')).length;
+        if (existingEvidenceCount >= 7) throw new Error('A portable project can contain at most 7 evidence files.');
         const extension = sceneEvidenceFile.name.toLowerCase().split('.').pop() ?? '';
         const evidenceTypes: Record<string, { mediaType: string; kind: 'source_document' | 'source_image' }> = {
           pdf: { mediaType: 'application/pdf', kind: 'source_document' },
