@@ -96,6 +96,11 @@ function App() {
   const [floorPlanName, setFloorPlanName] = useState('');
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
   const [traceSessionSnapshot, setTraceSessionSnapshot] = useState<any | null>(null);
+  const traceSessionSnapshotRef = useRef<any | null>(null);
+  const handleTraceSessionChange = useCallback((session: any | null) => {
+    traceSessionSnapshotRef.current = session;
+    setTraceSessionSnapshot(session);
+  }, []);
   const [restoreTraceSession, setRestoreTraceSession] = useState<any | null>(null);
   const restoringPropertyProjectRef = useRef(false);
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
@@ -948,7 +953,7 @@ function App() {
         evidence: evidenceItems,
         assets,
         scanAlignment,
-        traceSession: traceSessionSnapshot
+        traceSession: traceSessionSnapshotRef.current
       });
       const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
       const link = document.createElement('a');
@@ -992,6 +997,7 @@ function App() {
       setFloorPlanUrl(nextPlanUrl);
       setFloorPlanName(plan?.name ?? '');
       setPropertyDraft(parsed.propertyDraft);
+      traceSessionSnapshotRef.current = parsed.traceSession;
       setTraceSessionSnapshot(parsed.traceSession);
       setRestoreTraceSession(parsed.traceSession);
       setEvidenceItems(parsed.evidence);
@@ -1031,6 +1037,7 @@ function App() {
       }
       setFloorPlanUrl(URL.createObjectURL(file));
       setFloorPlanName(file.name);
+      traceSessionSnapshotRef.current = null;
       setTraceSessionSnapshot(null);
       setRestoreTraceSession(null);
       setPropertyDraft(null);
@@ -1192,7 +1199,7 @@ function App() {
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
-      {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={setTraceSessionSnapshot} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
+      {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={handleTraceSessionChange} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
       <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
