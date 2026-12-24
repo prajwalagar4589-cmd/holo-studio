@@ -149,3 +149,42 @@ test('assembly.create supports top-level assemblies and rejects invalid names or
     type: 'assembly.create', entityId: 'pen-body', name: 'Duplicate', parentId: null
   }), /duplicate ID/);
 });
+
+
+test('assembly.delete removes an empty assembly and its containment relationship', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'empty-module', name: 'Empty module', parentId: 'pen-assembly'
+  });
+  const next = applySceneCommand(withEmpty, { type: 'assembly.delete', entityId: 'empty-module' });
+  assert.equal(next.entities.some((entity) => entity.id === 'empty-module'), false);
+  assert.equal(next.relationships.some((item) => item.from === 'empty-module' || item.to === 'empty-module'), false);
+  assert.equal(validateScene(next), next);
+});
+
+test('assembly.delete rejects non-empty, non-assembly and unknown targets', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-assembly'
+  }), /non-empty assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-body'
+  }), /Only assembly entities/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'missing'
+  }), /Unknown entity/);
+});
+
+test('assembly.delete preserves assemblies with non-containment relationships', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'linked-module', name: 'Linked module', parentId: null
+  });
+  withEmpty.relationships.push({
+    id: 'rel-module-body-reference',
+    kind: 'references',
+    from: 'linked-module',
+    to: 'pen-body'
+  });
+  validateScene(withEmpty);
+  assert.throws(() => applySceneCommand(withEmpty, {
+    type: 'assembly.delete', entityId: 'linked-module'
+  }), /non-containment relationships/);
+});
