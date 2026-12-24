@@ -489,3 +489,23 @@ test('inspection annotations reject invalid targets, text, severity and status',
   const created = applySceneCommand(scene, { type: 'annotation.create', ...base });
   assert.throws(() => applySceneCommand(created, { type: 'annotation.update', annotationId: base.annotationId, status: 'closed' }), /open or resolved/);
 });
+
+test('scene validation requires every annotation to have one valid component target', () => {
+  const valid = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-validation',
+    targetEntityId: 'pen-body',
+    text: 'Inspect edge finish',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const noLink = structuredClone(valid);
+  noLink.relationships = noLink.relationships.filter(item => item.from !== 'annotation-validation');
+  assert.throws(() => validateScene(noLink), /must reference exactly one target component/);
+  const badTarget = structuredClone(valid);
+  badTarget.relationships.find(item => item.from === 'annotation-validation').to = 'pen-assembly';
+  assert.throws(() => validateScene(badTarget), /must reference a part or fastener/);
+  const badText = structuredClone(valid);
+  badText.entities.find(item => item.id === 'annotation-validation').attributes.text = '';
+  assert.throws(() => validateScene(badText), /annotation text is invalid/);
+});
