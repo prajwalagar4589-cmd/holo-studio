@@ -97,3 +97,17 @@ Edits are applied to the imported Three.js node, retained as validated local ove
 **Unit warning:** position values remain in source-file units. They are not converted to millimetres by the aggregate longest-extent calibration field. Scale is relative. The editor does not create CAD constraints, modify original source bytes, or make the imported assembly a native editable solid. This is a reversible scene-level transform, not a manufacturing feature-tree operation.
 
 Automated browser coverage edits position, rotation and scale, saves a portable package, reopens it and verifies that the transforms are restored.
+
+
+## Calibrated GLB export
+
+The imported assembly can be exported as a derived binary GLB after the user supplies a known longest bounding-box extent in millimetres. The exporter removes the viewport-only fit/centering transform on a clone, applies the user-derived metres-per-source-unit factor, and exports visible mesh nodes with their current local transforms.
+
+- Hidden nodes are omitted; use Show/Isolate controls to choose the visible export set.
+- Position, rotation and scale edits are included.
+- The source asset bytes are not modified.
+- The visual X/Y/Z section clipping is not baked into exported geometry.
+- Export is mesh interchange in glTF metres, not STEP/native CAD. It carries no parametric feature history, assembly constraints, tolerance validation, material certification or engineering validation.
+- The conversion is only as reliable as the user-supplied longest extent. Do not use an unverified dimension as a manufacturing scale.
+
+Browser E2E verifies the GLB container, visible mesh count and edited node transforms after export.
