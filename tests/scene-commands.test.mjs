@@ -114,3 +114,38 @@ test('reparent command rejects cyclic assembly hierarchies', () => {
     parentId: 'pen-subassembly'
   }), /parent hierarchy contains a cycle/);
 });
+
+
+test('assembly.create creates a nested subassembly with a synchronized contains relationship', () => {
+  const next = applySceneCommand(scene, {
+    type: 'assembly.create',
+    entityId: 'pen-grip-module',
+    name: 'Grip module',
+    parentId: 'pen-assembly'
+  });
+  const assembly = next.entities.find((entity) => entity.id === 'pen-grip-module');
+  const relation = next.relationships.find((item) => item.kind === 'contains' && item.to === 'pen-grip-module');
+  assert.equal(assembly.kind, 'assembly');
+  assert.equal(assembly.parentId, 'pen-assembly');
+  assert.equal(assembly.transform.rotation[3], 1);
+  assert.equal(relation.from, 'pen-assembly');
+  assert.equal(validateScene(next), next);
+  assert.equal(scene.entities.some((entity) => entity.id === 'pen-grip-module'), false);
+});
+
+test('assembly.create supports top-level assemblies and rejects invalid names or parents', () => {
+  const topLevel = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'top-level-module', name: 'Module', parentId: null
+  });
+  assert.equal(topLevel.entities.find((entity) => entity.id === 'top-level-module').parentId, undefined);
+  assert.equal(topLevel.relationships.some((item) => item.to === 'top-level-module'), false);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-name', name: '  ', parentId: null
+  }), /name must be a non-empty string/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-parent', name: 'Module', parentId: 'pen-body'
+  }), /Parent must be an assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'pen-body', name: 'Duplicate', parentId: null
+  }), /duplicate ID/);
+});
