@@ -677,3 +677,14 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Synchronise PR #21 with the latest PR #20 base.
 - [x] Run #1182 passed full test/build/schema/browser E2E on the synchronised head.
 - [ ] Complete human code review and founder approval before merging any PR in the stack.
+
+
+## Added follow-up — Chest-camera physical validation
+
+**Owner:** Prajwal for physical test; ChatGPT/Codex for software follow-up; Claude for review.
+
+- Test the shirt/collar clip with the camera aimed slightly down toward the low-chest interaction space.
+- Verify one-hand and two-hand framing while seated and standing, in normal room lighting.
+- Record only qualitative results (good/edge/small/no hands); do not save camera frames by default.
+- Acceptance: both hands remain comfortably inside the frame during normal low-hand gestures without leaning or raising the arms unnaturally. Adjust clip location/angle before changing gesture thresholds.
+- Dependency: physical camera available. Software framing helper tests and CI must pass first.
