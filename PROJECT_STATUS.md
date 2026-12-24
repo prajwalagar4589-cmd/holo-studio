@@ -553,3 +553,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added unit tests for nested/top-level creation and invalid input; browser E2E covers create → reparent → undo → undo.
 - Branch `codex/subassembly-create-workflow` is stacked on PR #37. CI pending.
 - Not yet included: mechanical mates/joints, constraint solving, kinematics, interference checking or CAD-kernel validation.
+
+
+## 25 December 2026 — Safe empty-assembly deletion
+
+- Added `assembly.delete` with conservative rules: only empty assemblies can be deleted; containment links are removed; non-containment relationships block deletion rather than being discarded.
+- Assembly nodes are now selectable in the manufacturing hierarchy. The Delete empty assembly control is enabled only when there are no child entities. Deletion creates an undoable scene history entry.
+- Added command unit tests and browser coverage for deletion and undo as part of the subassembly workflow.
+- Branch `codex/assembly-delete-undo` is stacked on PR #38. CI pending.
