@@ -21,7 +21,7 @@ test('calibrates closed-mesh bounds, surface area, volume and optional mass', ()
   assert.ok(Math.abs(result.surfaceAreaMm2 - 600) < 1e-9);
   assert.ok(Math.abs(result.volumeMm3 - 1000) < 1e-9);
   assert.ok(Math.abs(result.massGrams - 2.7) < 1e-9);
-  assert.equal(result.calibration, 'user-known-longest-side');
+  assert.equal(result.calibration, 'user-known-bounding-extent');
 });
 
 test('uses the longest source bound for anisotropic source dimensions', () => {
@@ -44,7 +44,7 @@ test('preserves unavailable volume and mass for open meshes', () => {
 test('rejects missing, invalid and excessive calibration inputs', () => {
   const raw = analyzeTriangleMesh({ positions, indices }, { mmPerUnit: 1 });
   for (const value of [0, -1, Infinity, NaN, 100001]) {
-    assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], value), /Known longest side/);
+    assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], value), /Known longest bounding-box extent/);
   }
   assert.throws(() => calibrateMeshAnalysis(raw, [0,0,0], 10), /Source dimensions/);
   assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], 10, -1), /density/);
