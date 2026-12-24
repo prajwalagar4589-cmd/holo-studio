@@ -14,7 +14,7 @@ test('OBJ-style hierarchy becomes separate mesh parts with stable assembly paths
   assert.deepEqual(parts[0].assemblyPath,['Housing','Shell']);
   assert.equal(parts[1].assemblyPath.join('/'),'Housing/Rotor');
   assert.ok(parts[1].position[0]>parts[0].position[0]);
-  assert.equal(parts[0].size[0],.4);
+  assert.ok(Math.abs(parts[0].size[0]-.4)<1e-6);
   assert.ok(parts[0].geometryData.positions.length>0);
 });
 
@@ -22,7 +22,7 @@ test('unit conversion maps centimetres and inches to the 50 mm scene scale',()=>
   const make=()=>{const root=new THREE.Group();root.add(new THREE.Mesh(new THREE.BoxGeometry(2,2,2)));return root;};
   const cm=buildImportedParts(make(),{sourceUnits:'cm'})[0];
   const inch=buildImportedParts(make(),{sourceUnits:'in'})[0];
-  assert.equal(cm.size[0],.4);
+  assert.ok(Math.abs(cm.size[0]-.4)<1e-6);
   assert.ok(Math.abs(inch.size[0]-1.016)<1e-9);
 });
 
