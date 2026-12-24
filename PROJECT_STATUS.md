@@ -458,3 +458,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Controls:** Manual X/Y/Z offsets in metres and Y rotation in degrees; the original source asset is not mutated.
 - **Boundary:** Registration is session-only and manually aligned. It is not photogrammetry, photo-to-3D, automatic alignment, surveying or semantic reconstruction.
 - **Verification:** Calibration helper unit tests and browser E2E added; GitHub Actions pending.
+
+### Property scan registration verification — 24 December 2026
+
+- GitHub Actions run [#51591642090](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51591642090) passed Node tests, production build, schema validation, Python service tests and browser E2E.
+- The E2E covered local scan calibration, translation/rotation controls, overlay state and reset.
+- Survey-grade accuracy, representative assets and automatic reconstruction remain unverified.
