@@ -1524,7 +1524,7 @@ function App() {
             </select>
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
             <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
-              {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              {(partNumberEvidenceStatus === 'measured' || sceneEvidenceFile || (selectedPart.attributeEvidence?.partNumber?.sourceRefs?.length ?? 0) > 0) && <option value="measured" disabled={!sceneEvidenceFile && !(selectedPart.attributeEvidence?.partNumber?.sourceRefs?.length ?? 0)}>Measured · linked source required</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
@@ -1532,12 +1532,15 @@ function App() {
             </select>
             <label className="field-label" htmlFor="bom-material-evidence">Physical material evidence</label>
             <select id="bom-material-evidence" value={materialEvidenceStatus} onChange={(event) => setMaterialEvidenceStatus(event.target.value)}>
-              {materialEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              {(materialEvidenceStatus === 'measured' || sceneEvidenceFile || (selectedPart.attributeEvidence?.material?.sourceRefs?.length ?? 0) > 0) && <option value="measured" disabled={!sceneEvidenceFile && !(selectedPart.attributeEvidence?.material?.sourceRefs?.length ?? 0)}>Measured · linked source required</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
               <option value="unknown">Unknown</option>
             </select>
+            <label className="field-label" htmlFor="bom-evidence-file">Evidence source file (PDF/image/office/text, max 10 MB)</label>
+            <input id="bom-evidence-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.docx,.xlsx" onChange={(event) => setSceneEvidenceFile(event.target.files?.[0] ?? null)} />
+            <p className="muted">{sceneEvidenceFile ? `Selected: ${sceneEvidenceFile.name}` : 'Attach a source document or image to support measured part metadata.'}</p>
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
