@@ -130,6 +130,7 @@ function App() {
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
+  const [reparentTargetId, setReparentTargetId] = useState('');
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const [refMm, setRefMm] = useState(140);
@@ -850,7 +851,7 @@ function App() {
   const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities), [scene.entities]);
   const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
     const entity = node.entity;
-    return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
+    return <div key={entity.id} data-testid={`assembly-tree-node-${entity.id}`} data-parent-id={entity.parentId ?? ''} style={{ paddingLeft: `${depth * 12}px` }}>
       {entity.kind === 'assembly'
         ? <button className={selected === '' && depth === 0 ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ {entity.name}</button>
         : entity.kind === 'part'
@@ -861,6 +862,10 @@ function App() {
   };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
+  const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
+  useEffect(() => {
+    setReparentTargetId(selectedPart?.parentId ?? '');
+  }, [selectedPart?.id, selectedPart?.parentId]);
   const materialsById = useMemo(() => {
     const index = new Map<string, any>();
     scene.materials.forEach((material: any) => index.set(material.id, material));
@@ -1115,6 +1120,22 @@ function App() {
     }
   }
 
+  function reparentSelected() {
+    if (!selectedPart) return;
+    try {
+      const parentId = reparentTargetId || null;
+      const next = applySceneCommand(scene, { type: 'entity.reparent', entityId: selectedPart.id, parentId });
+      setHistory(current => [...current, next]);
+      setAiPreview(null);
+      setGesturePreview(null);
+      setStatus(parentId
+        ? `Moved ${selectedPart.name} into ${assemblies.find((item: any) => item.id === parentId)?.name ?? parentId}; world transform preserved.`
+        : `Moved ${selectedPart.name} to the scene root; world transform preserved.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not change the selected component parent.');
+    }
+  }
+
   function saveVariant() {
     if (!selectedMetrics || !selected) return;
     const name = variantName.trim() || `Variant ${variants.length + 1}`;
@@ -1338,6 +1359,15 @@ function App() {
             <dt>Material</dt><dd>{materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
             <dt>Evidence</dt><dd>Legacy prototype data</dd>
           </dl>
+          <div className="reparent-controls" data-testid="reparent-controls">
+            <label className="field-label" htmlFor="part-parent-assembly">Parent assembly</label>
+            <select id="part-parent-assembly" aria-label="Parent assembly" value={reparentTargetId} onChange={event => setReparentTargetId(event.target.value)}>
+              <option value="">Scene root</option>
+              {assemblies.filter((assembly: any) => assembly.id !== selectedPart.id).map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
+            </select>
+            <button onClick={reparentSelected} disabled={Boolean(aiPreview) || Boolean(gesturePreview) || reparentTargetId === (selectedPart.parentId ?? '')}>Apply parent change</button>
+            <p className="muted">The command preserves world position, rotation and scale. It rejects changes that would require a sheared local transform.</p>
+          </div>
           {selectedMetrics && originalMetrics ? <div className="metric-grid">
             <div><small>Geometry</small><b>{String(selectedMetrics.shape).toUpperCase()}</b></div>
             <div><small>Dimensions X × Y × Z (mm)</small><b>{selectedMetrics.dimensions.map((value: number) => value.toFixed(1)).join(' × ')}</b></div>
