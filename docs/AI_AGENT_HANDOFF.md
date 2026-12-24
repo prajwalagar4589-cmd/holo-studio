@@ -803,3 +803,10 @@ Append a new entry using this template:
 - Added hierarchy-aware BOM generation for canonical part/fastener entities. CSV columns: part number, component, quantity, material, hierarchy path, evidence status and entity IDs.
 - Grouping requires part number + component + material match; missing part numbers remain separate. CSV values are quoted and formula-like leading characters neutralized.
 - Added browser download E2E and unit tests. Remaining validation: manually reviewed real assembly, repeated part/fastener counts, revision-aware BOMs, purchased parts, suppliers/costs from trusted data. No costs or certifications inferred.
+
+
+## 25 December 2026 — Evidence-aware manufacturing metadata
+- Added undoable `entity.updatePartMetadata` for parts/fasteners, storing `attributes.partNumber`, `attributes.material` and independent `attributeEvidence` records.
+- Separate part-number/material evidence states are supported. `measured` requires a valid linked asset reference; the source content is not independently verified by Holo Studio.
+- BOM CSV now uses physical material metadata rather than renderer material refs and exports both part-number and material evidence statuses, including `mixed` for grouped rows with differing provenance.
+- Browser E2E fills part number/material/evidence, saves a scene revision, exports CSV and checks the downloaded contents. CI pending.
