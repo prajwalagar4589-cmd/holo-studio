@@ -1462,13 +1462,12 @@ function App() {
             <label className="field-label" htmlFor="bom-metadata-evidence">Metadata evidence</label>
             <select id="bom-metadata-evidence" value={metadataEvidenceStatus} onChange={(event) => setMetadataEvidenceStatus(event.target.value)}>
               <option value="observed">User observed / entered</option>
-              <option value="measured">Measured</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
               <option value="unknown">Unknown</option>
             </select>
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
-            <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; Holo Studio does not verify the part number or material.</p>
+            <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
           <dl>
             <dt>Entity ID</dt><dd>{selectedPart.id}</dd>
