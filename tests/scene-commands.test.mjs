@@ -439,3 +439,18 @@ test('asset.detachSourceDocument prevents dangling evidence references and suppo
     type: 'asset.detachSourceDocument', assetId: asset.id
   }), /Unknown source document asset/);
 });
+
+test('scene validation enforces per-document and total embedded source byte limits', () => {
+  const makeAsset = (id, data) => ({
+    id, kind: 'source_document', uri: `local-source://${id}`, mediaType: 'application/pdf',
+    embeddedData: { encoding: 'base64', data }
+  });
+  const oversizedDocument = structuredClone(scene);
+  oversizedDocument.assets.push(makeAsset('too-large', 'A'.repeat(2796204)));
+  assert.throws(() => validateScene(oversizedDocument), /2 MB per-document limit/);
+
+  const overTotal = structuredClone(scene);
+  const twoMbBase64 = Buffer.alloc(2 * 1024 * 1024).toString('base64');
+  overTotal.assets.push(makeAsset('source-a', twoMbBase64), makeAsset('source-b', twoMbBase64), makeAsset('source-c', 'AQ=='));
+  assert.throws(() => validateScene(overTotal), /4 MB total scene limit/);
+});
