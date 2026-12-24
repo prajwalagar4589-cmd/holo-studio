@@ -52,12 +52,14 @@ function makePng(width = 64, height = 64) {
   ]);
 }
 
-function makeGlb() {
+function makeGlb(twoNodes = false) {
   const json = {
     asset: { version: '2.0', generator: 'Holo Studio integrated workspace E2E' },
     scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ name: 'FixturePart', mesh: 0 }],
+    scenes: [{ nodes: twoNodes ? [0, 1] : [0] }],
+    nodes: twoNodes
+      ? [{ name: 'FixturePart', mesh: 0 }, { name: 'SecondPart', mesh: 0, translation: [2, 0, 0] }]
+      : [{ name: 'FixturePart', mesh: 0 }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
     buffers: [{ byteLength: 42 }],
     bufferViews: [
@@ -102,10 +104,12 @@ async function waitForServer(url) {
 
 try {
   const fixturePath = join(temp, 'fixture.glb');
+  const assemblyPath = join(temp, 'assembly.glb');
   const scenePath = join(temp, 'roundtrip.holo-scene.json');
   const bomPath = join(temp, 'fixture-bom.csv');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
+  await writeFile(assemblyPath, makeGlb(true));
   await writeFile(floorPlanPath, makePng());
 
   await waitForServer('http://127.0.0.1:5173');
@@ -209,6 +213,17 @@ try {
   assert.match(bomCsv, /Triangles/);
 
   // Portable package includes the canonical scene and original imported mesh bytes.
+  // Import a two-component assembly, hide one part, isolate the other, and persist the override.
+  await page.locator('.asset-panel input[type="file"]').setInputFiles(assemblyPath);
+  await page.getByText(/Loaded assembly\.glb: 2 meshes, 2 triangles/).waitFor();
+  const assemblyRows = page.locator('.asset-tree-row');
+  assert.equal(await assemblyRows.count(), 2);
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
+  await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
+  await assemblyRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+
   const portableDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save portable project' }).click();
   const portableDownload = await portableDownloadPromise;
@@ -219,14 +234,21 @@ try {
   assert.equal(portableEntries.has('scene.holo-scene.json'), true);
   assert.equal(portableEntries.has('assets/source.glb'), true);
   const portableManifest = JSON.parse(new TextDecoder().decode(portableEntries.get('manifest.json')));
-  assert.equal(portableManifest.asset.name, 'fixture.glb');
+  assert.equal(portableManifest.version, 2);
+  assert.equal(portableManifest.asset.name, 'assembly.glb');
   assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false }]);
 
   await page.getByRole('button', { name: 'Remove model' }).click();
   assert.match(await assetPanel.innerText(), /No external asset loaded/);
   await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
-  await page.getByText(/Opened roundtrip\.holo\.zip; scene and fixture\.glb asset verified/).waitFor();
-  assert.match(await assetPanel.innerText(), /fixture\.glb/);
+  await page.getByText(/Opened roundtrip\.holo\.zip; scene and assembly\.glb asset verified/).waitFor();
+  const restoredRows = page.locator('.asset-tree-row');
+  assert.equal(await restoredRows.count(), 2);
+  await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
+  await restoredRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await page.getByRole('button', { name: 'Show all / reset' }).click();
+  await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
   await page.getByRole('button', { name: 'Remove model' }).click();
 
   // The property workspace remains available as a separate, honest prototype.
@@ -274,7 +296,7 @@ try {
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
-  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated surface analysis, topology-based volume withholding, BOM export and property walkthrough toggle.\n');
+  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated mesh analysis, component hide/isolate, portable override round-trip, BOM export and property walkthrough toggle.\n');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
