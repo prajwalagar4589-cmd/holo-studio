@@ -718,3 +718,16 @@ Append a new entry using this template:
 - **Status:** Partial until browser E2E succeeds.
 - **Limitations or risks:** The correction specifically closes the measurement-snapshot race. Other editor state continues to mirror through the React effect; continue testing save timing around room edits, wall/opening edits and restore transitions. No real-world floor-plan accuracy claim is made.
 - **Next action requested:** Check the final browser job on run #51646403511. If it passes, update PR #29's verification section. Then return to the primary manufacturing track: inspect current scene/assembly model and implement a small, testable assembly-relationship capability without breaking the existing flat scene workflow.
+
+
+## 2026-12-25 — ChatGPT/Codex — Manufacturing nested assembly hierarchy
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Replace the manufacturing sidebar's flattened component list with the canonical scene's nested parent/child assembly tree.
+- **Branch:** `codex/manufacturing-assembly-tree`, stacked on `codex/property-trace-session-save` / PR #29.
+- **Commit / PR:** Tree builder `21df1691b69c1f0d339f2d16c6e6c2d331ec0066`; UI `54486b6f8d4b331cf976323c4022e7ca48257721`; stylesheet `adad94aaced3d0348c971e3164b29eba76b35108`; browser assertion `4381b93cda9fb9a2986adaf17dad0ac2e37f0a27`. PR creation pending CI review.
+- **Files changed:** `src/domain/assembly/assemblyTree.mjs`, `tests/assemblyTree.test.mjs`, `src/main.tsx`, `src/style.css`, `tests/browser/import.e2e.mjs`, `docs/MANUFACTURING_INSPECTION.md`, README, project status and pending-work notes.
+- **Tests run and results:** Focused unit tests and full TypeScript/Vite build are pending GitHub Actions. The browser E2E includes a basic rendered-tree assertion for the assembly root and accepted AI parts. No test result is claimed yet.
+- **Status:** Partial; implementation is pushed to the shared branch.
+- **Limitations or risks:** Tree is read-only. No subassembly create/delete/reparent, mate/joint authoring, constraint solving, kinematics or interference checks. Selection is enabled for part entities only. This is hierarchy presentation and validation, not CAD assembly solving.
+- **Next action requested:** Review the tree helper and run CI. Add a browser fixture with a true nested subassembly when the scene import workflow supports authoring one. Next implementation should add undoable, validated reparent/create-subassembly commands before introducing mate constraints.
