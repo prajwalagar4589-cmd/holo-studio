@@ -532,3 +532,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 ### Section-cut stack sync — 24 December 2026
 - PR #21 was synchronised with the latest PR #20 branch to keep the stacked review chain clean.
 - Run [#1182](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed the full test/build/schema/browser E2E pipeline after that sync.
+
+
+### 2026-12-24 — ChatGPT — Chest-camera framing guidance
+
+- Added a local framing check for the shirt/collar camera using existing MediaPipe hand landmarks. The activation panel now reports whether hands are missing, near image edges, too small/distant, or comfortably framed.
+- Added deterministic tests and a physical setup validation note. The feature does not claim to calibrate camera intrinsics or verify physical distance.
+- Branch: `codex/chest-camera-framing-calibration`. CI and real camera tests are pending; see `docs/CHEST_CAMERA_FRAMING.md` and `docs/AI_AGENT_HANDOFF.md`.
