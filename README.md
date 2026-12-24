@@ -520,3 +520,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Existing material clipping planes are preserved and restored. The original imported file is not modified.
 - This is a visual cut only: no cap, section drawing, cross-sectional area, volume calculation or CAD validation.
 - See [PR #21](https://github.com/prajwalagar4589-cmd/holo-studio/pull/21).
+
+
+### Visual section-cut verification — 24 December 2026
+- Corrected the React Three Fiber renderer factory type for HTML and OffscreenCanvas.
+- Run [#1172](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558020860) passed 209 Node tests, 16 Python tests, production build, scene schema validation and browser E2E.
+- The browser test toggles section clipping and changes axis/offset on an imported two-mesh GLB.
+- PR #21 remains draft/open and stacked on the imported assembly/mesh analysis work.
