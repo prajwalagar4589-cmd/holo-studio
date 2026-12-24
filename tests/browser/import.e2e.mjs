@@ -432,7 +432,10 @@ try {
   reparentPage.on('pageerror', error => reparentPageErrors.push(error.message));
   await reparentPage.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await reparentPage.locator('.project-panel input[type="file"]').first().setInputFiles(nestedScenePath);
-  await reparentPage.getByText(/Opened Exploded pen prototype/).waitFor();
+  const reparentImportStatus = reparentPage.locator('[role="status"]').last();
+  await reparentImportStatus.waitFor();
+  const reparentImportStatusText = await reparentImportStatus.innerText();
+  assert.match(reparentImportStatusText, /Opened Exploded pen prototype/, `Nested scene import status: ${reparentImportStatusText}`);
   const barrelNode = reparentPage.locator('[data-testid="assembly-tree-node-pen-body"]');
   assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-assembly');
   await barrelNode.getByRole('button', { name: 'Barrel' }).click();
