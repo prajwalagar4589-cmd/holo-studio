@@ -519,3 +519,10 @@ Append a new entry using this template:
 - **Status:** Implemented; awaiting final browser E2E result and Claude/Freecode review.
 - **Limitations or risks:** This is local-development hardening, not authentication for a multi-user/remote service. Keep the Python service bound to loopback. Real Ollama/Gemma inference, target-laptop performance and physical camera behaviour remain unverified.
 - **Next action requested:** Review PR #18; verify browser E2E result; then run the actual Windows local stack and test camera permission denial, stop-during-start, tab hide/show, external-camera disconnect and repeated start/stop. Do not merge PR #18 until its parent integration PR #16 is accepted and the stacked review is complete.
+
+
+### Verification follow-up — 24 December 2026
+- GitHub Actions run #1153 completed successfully, including browser E2E.
+- The CI workflow was then tightened with read-only repository permissions, per-PR concurrency cancellation, timeouts, npm cache and `npm ci` in both jobs.
+- GitHub Actions run [#1154](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555207616) passed end-to-end on the updated workflow: Node tests, TypeScript/Vite build, schema validation, Python service tests and browser E2E.
+- PR #18 remains draft/open, stacked on the integrated candidate; no merge was performed.
