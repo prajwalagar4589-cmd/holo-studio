@@ -561,3 +561,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Assembly nodes are now selectable in the manufacturing hierarchy. The Delete empty assembly control is enabled only when there are no child entities. Deletion creates an undoable scene history entry.
 - Added command unit tests and browser coverage for deletion and undo as part of the subassembly workflow.
 - Branch `codex/assembly-delete-undo` is stacked on PR #38. CI pending.
+
+
+## 25 December 2026 — Nested assembly reparenting
+
+- Generalized the hierarchy toolbar to reparent selected assembly nodes as well as parts. Moving an assembly preserves its descendants as a subtree; the validated command rejects cycles and self-parenting.
+- Undo restores the previous assembly structure. Browser E2E now exercises nested assembly movement and Undo.
+- Branch `codex/assembly-node-reparent` is stacked on PR #39. CI pending.
+- Still not implemented: mates/joints, constraint solving, kinematics, interference detection or mechanical simulation.
