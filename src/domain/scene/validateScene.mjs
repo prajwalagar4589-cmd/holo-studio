@@ -173,7 +173,9 @@ export function validateScene(scene) {
         fail(`${field}.embeddedData is invalid or exceeds the 2 MB source-document limit`);
       }
       const padding = asset.embeddedData.data.endsWith('==') ? 2 : asset.embeddedData.data.endsWith('=') ? 1 : 0;
-      totalEmbeddedSourceBytes += asset.embeddedData.data.length / 4 * 3 - padding;
+      const decodedBytes = asset.embeddedData.data.length / 4 * 3 - padding;
+      if (decodedBytes > 2 * 1024 * 1024) fail(`${field}.embeddedData exceeds the 2 MB per-document limit`);
+      totalEmbeddedSourceBytes += decodedBytes;
       if (totalEmbeddedSourceBytes > 4 * 1024 * 1024) fail('embedded source documents exceed the 4 MB total scene limit');
     }
   }
