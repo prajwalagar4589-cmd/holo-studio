@@ -133,6 +133,9 @@ export function validateScene(scene) {
     }
   }
 
+  const entityById = new Map(scene.entities.map(entity => [entity.id, entity]));
+  const annotationIds = new Set(scene.entities.filter(entity => entity.kind === 'annotation').map(entity => entity.id));
+
   for (const [index, relationship] of scene.relationships.entries()) {
     const field = `relationships[${index}]`;
     if (!isObject(relationship)) fail(`${field} must be an object`);
@@ -141,7 +144,7 @@ export function validateScene(scene) {
     checkId(relationship.from, `${field}.from`);
     checkId(relationship.to, `${field}.to`);
     if (relationship.from === relationship.to) fail(`${field} cannot relate an entity to itself`);
-    if (relationship.kind === 'contains' && scene.entities.some(entity => entity.kind === 'annotation' && (entity.id === relationship.from || entity.id === relationship.to))) fail(`${field} cannot contain an inspection annotation`);
+    if (relationship.kind === 'contains' && (annotationIds.has(relationship.from) || annotationIds.has(relationship.to))) fail(`${field} cannot contain an inspection annotation`);
     if (relationship.evidence !== undefined) checkEvidence(relationship.evidence, `${field}.evidence`);
   }
 
@@ -200,12 +203,18 @@ export function validateScene(scene) {
     if (revision.parentRevisionId !== undefined) checkId(revision.parentRevisionId, `${field}.parentRevisionId`);
   }
 
-  const annotations = scene.entities.filter(entity => entity.kind === 'annotation');
-  for (const annotation of annotations) {
-    const links = scene.relationships.filter(relationship => relationship.kind === 'references' && relationship.from === annotation.id);
-    if (links.length !== 1) fail(`annotation ${annotation.id} must reference exactly one target component`);
-    const target = scene.entities.find(entity => entity.id === links[0].to);
-    if (!target || !['part', 'fastener'].includes(target.kind)) fail(`annotation ${annotation.id} must reference a part or fastener`);
+  const annotationTargets = new Map();
+  for (const relationship of scene.relationships) {
+    if (relationship.kind !== 'references' || !annotationIds.has(relationship.from)) continue;
+    const targets = annotationTargets.get(relationship.from) ?? [];
+    targets.push(relationship.to);
+    annotationTargets.set(relationship.from, targets);
+  }
+  for (const annotationId of annotationIds) {
+    const targets = annotationTargets.get(annotationId) ?? [];
+    if (targets.length !== 1) fail(`annotation ${annotationId} must reference exactly one target component`);
+    const target = entityById.get(targets[0]);
+    if (!target || !['part', 'fastener'].includes(target.kind)) fail(`annotation ${annotationId} must reference a part or fastener`);
   }
 
   const entityIds = new Set(scene.entities.map((entity) => entity.id));
