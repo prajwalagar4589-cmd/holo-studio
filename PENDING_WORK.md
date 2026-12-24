@@ -867,3 +867,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/scene-bom-export`: hierarchy-aware scene BOM rows, safe grouping, evidence and missing-metadata reporting, CSV serialization and workspace download.
 - Acceptance: unit tests, production build, schema/Python tests and browser download test must pass. Verify repeated part numbers aggregate only when material/name also match; missing part numbers must never be guessed.
 - Follow-up: add editable part-number/material metadata with evidence provenance, then add validated export mappings for common CAD/ERP formats. Do not infer costs or supplier data.
+
+
+## 25 December 2026 — BOM metadata editor acceptance gate
+
+- Implemented on `codex/part-metadata-editor`: part number/physical material editor, evidence states, source requirement for measured values, undoable canonical update command and physical-material-aware BOM export.
+- Acceptance: full CI must pass; browser E2E must edit metadata, export CSV and inspect the downloaded file contents. Unit tests must verify measured values cannot be asserted without a source asset.
+- Follow-up: add a safe local evidence-file attach flow for part metadata, then common CAD/ERP mappings. Keep physical material distinct from render material and never infer costs/suppliers.
