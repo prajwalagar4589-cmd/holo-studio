@@ -109,10 +109,13 @@ try {
   const bomPath = join(temp, 'fixture-bom.csv');
   const metadataScenePath = join(temp, 'metadata-roundtrip.holo-scene.json');
   const fastenerScenePath = join(temp, 'fastener-metadata.holo-scene.json');
+  const sourceDocumentPath = join(temp, 'supplier-datasheet.pdf');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
   await writeFile(floorPlanPath, makePng());
+  const sourceDocumentBytes = Buffer.from('%PDF-1.7\\n% Holo Studio E2E source attachment\\n');
+  await writeFile(sourceDocumentPath, sourceDocumentBytes);
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -177,6 +180,9 @@ try {
   await housingNode.waitFor();
   await housingNode.click();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
+  await page.locator('#bom-source-document').setInputFiles(sourceDocumentPath);
+  await page.getByText(/Attached supplier-datasheet.pdf to the scene/).waitFor();
+  await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   await page.getByLabel('Part number evidence').selectOption('observed');
@@ -193,6 +199,10 @@ try {
   assert.equal(savedHousing.attributes.material, 'ABS');
   assert.equal(savedHousing.attributeEvidence.partNumber.status, 'observed');
   assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
+  assert.equal(savedHousing.attributeEvidence.partNumber.status, 'measured');
+  const sourceAsset = metadataSceneDocument.scene.assets.find(asset => asset.id === savedHousing.attributeEvidence.partNumber.sourceRefs[0]);
+  assert.equal(sourceAsset.name, 'supplier-datasheet.pdf');
+  assert.deepEqual(Buffer.from(sourceAsset.embeddedData.data, 'base64'), sourceDocumentBytes);
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
   const sceneBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
