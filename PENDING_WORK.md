@@ -846,3 +846,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/subassembly-create-workflow`: validated `assembly.create` command, optional parent relationship, UI creation flow and separately undoable creation/reparent operations.
 - Acceptance: full CI must pass; browser test must create a named group, move a component into it, then undo both operations and restore the original hierarchy.
 - Follow-up: add assembly-node reparenting, safe deletion with child handling, and explicit hierarchy operation preview before expanding to mates/joints or constraints.
+
+
+## 25 December 2026 — Safe assembly deletion acceptance gate
+
+- Implemented on `codex/assembly-delete-undo`: selectable assembly nodes, conservative delete-empty-only command, containment cleanup, protection against non-containment relationship loss and undo integration.
+- Acceptance: full CI must pass, including browser test of delete and Undo. Verify a non-empty assembly cannot be deleted from the UI and that the command rejects it independently.
+- Follow-up: add a preview/confirmation step for delete, safe handling for assembly-node reparenting, and then relationship/mate editing only with explicit evidence and validation rules.
