@@ -21,7 +21,7 @@
 | 3D assets | Huge meshes, malformed geometry, embedded executable payloads | Parse as data, resource limits, reject scripts/macros, validate finite coordinates |
 | AI prompts | Prompt injection in source documents or OCR | Treat extracted text as untrusted data; model cannot override system policy or run tools based on file content |
 | AI output | Invalid geometry or unsafe operations | Strict schema, allowlisted operations, deterministic validation, preview and approval |
-| API keys | Exposure in browser bundle/logs/Git | Server-side secrets only; redact logs; rotate if exposed |
+| API keys | Exposure in browser bundle/logs/Git | Server-side secrets only; redact logs; rotate if exposed |\n| Local AI HTTP API | Cross-origin websites trigger expensive local model inference (CSRF), or submit form-encoded payloads | Bind to loopback; reject untrusted Origin headers; accept JSON content type only; enforce request byte limits |
 | Camera | Unwanted capture/transmission | Explicit permission, visible indicator, stop control, local processing default, no recording default |
 | Property data | Cross-customer leakage | Project/tenant isolation, authorization on every request, private storage, deletion controls |
 | Hosting | Abuse/cost spikes | Authentication, rate limits, quotas, request timeouts and monitoring |
