@@ -84,3 +84,17 @@ test('portable package continues to read version 1 manifests without overrides',
   assert.equal(result.asset, null);
   assert.deepEqual(result.assetOverrides, []);
 });
+
+
+test('portable package round-trips component transform overrides alongside visibility', async () => {
+  const overrides = [{
+    path: '0/0',
+    visible: false,
+    position: [2.5, 0, -1],
+    rotationDeg: [0, 0, 15],
+    scale: [1.5, 1, 1]
+  }];
+  const bytes = await createPortableScenePackage(scene, fakeFile('fixture.glb', source), overrides);
+  const result = await openPortableScenePackage(bytes);
+  assert.deepEqual(result.assetOverrides, overrides);
+});
