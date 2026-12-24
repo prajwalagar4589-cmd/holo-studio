@@ -594,3 +594,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Implemented local embedded source-document attachment for parts and fasteners. Users can link documents separately to part-number and material metadata, then mark evidence measured only when linked.
 - Documents are retained in the scene export with SHA-256, file name and media type. Per-file limit 2 MB; PDF/image signatures and text formats receive basic checks. No upload to a server.
 - Unit and browser regression coverage added; execution/CI pending.
+
+- Added safe source removal with reference guards and Undo. BOM CSV now exports part-number and material source document names separately.
