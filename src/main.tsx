@@ -10,6 +10,7 @@ import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
+import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
@@ -114,12 +115,25 @@ function App() {
   const [aiPreview, setAiPreview] = useState<any | null>(null);
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
+  const [assetKnownLongestSideMm, setAssetKnownLongestSideMm] = useState('');
+  const [assetMaterial, setAssetMaterial] = useState('ABS');
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
   const micMonitorRef = useRef<MicrophoneMonitor | null>(null);
   const importedBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset]);
   const importedBomSummary = useMemo(() => importedBomTotals(importedBomRows), [importedBomRows]);
+  const importedAssetAnalysis = useMemo(() => {
+    if (!importedAsset) return null;
+    const knownLongestSideMm = Number(assetKnownLongestSideMm);
+    if (!Number.isFinite(knownLongestSideMm) || knownLongestSideMm <= 0) return null;
+    try {
+      const density = MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density;
+      return calibrateMeshAnalysis(importedAsset.geometryAnalysis, importedAsset.dimensions, knownLongestSideMm, density);
+    } catch {
+      return null;
+    }
+  }, [importedAsset, assetKnownLongestSideMm, assetMaterial]);
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
@@ -438,6 +452,8 @@ function App() {
       const asset = await loadLocalAsset(file);
       asset.root.position.x += 4;
       setImportedAsset(asset);
+      setAssetKnownLongestSideMm('');
+      setAssetMaterial('ABS');
       setAssetStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not import this 3D asset.');
@@ -497,6 +513,8 @@ function App() {
       }
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
+      setAssetKnownLongestSideMm('');
+      setAssetMaterial('ABS');
       setAiPreview(null);
       setSelected('');
       setExploded(false);
@@ -888,9 +906,28 @@ function App() {
           <div><small>Vertices</small><b>{importedAsset.vertexCount.toLocaleString()}</b></div>
           <div><small>Source size</small><b>{(importedAsset.fileSize / (1024 * 1024)).toFixed(2)} MB</b></div>
         </div>
-        <p className="muted">{importedAsset.name} · Bounds {importedAsset.dimensions.map(value => value.toFixed(3)).join(' × ')} source units · unit scale unknown</p>
+        <p className="muted">{importedAsset.name} · Bounds {importedAsset.dimensions.map(value => value.toFixed(3)).join(' × ')} source units · unit scale unknown until calibrated</p>
+        <div className="asset-analysis-controls">
+          <label className="field-label" htmlFor="asset-known-longest-side">Known longest side (mm)</label>
+          <input id="asset-known-longest-side" type="number" min="0.01" max="100000" step="any" value={assetKnownLongestSideMm} onChange={(event) => setAssetKnownLongestSideMm(event.target.value)} placeholder="Enter a measured dimension" />
+          <label className="field-label" htmlFor="asset-assumed-material">Material assumption (mass estimate only)</label>
+          <select id="asset-assumed-material" value={assetMaterial} onChange={(event) => setAssetMaterial(event.target.value)}>
+            {Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}
+          </select>
+        </div>
+        {importedAssetAnalysis ? <div className="asset-analysis" data-testid="imported-mesh-analysis">
+          <div className="metric-grid">
+            <div><small>Calibrated bounds (mm)</small><b>{importedAssetAnalysis.dimensionsMm.map((value: number) => value.toFixed(2)).join(' × ')}</b></div>
+            <div><small>Surface area</small><b>{importedAssetAnalysis.surfaceAreaMm2.toFixed(2)} mm²</b></div>
+            <div><small>Enclosed volume</small><b>{importedAssetAnalysis.volumeMm3 === null ? 'Withheld' : `${(importedAssetAnalysis.volumeMm3 / 1000).toFixed(3)} cm³`}</b></div>
+            <div><small>Estimated mass</small><b>{importedAssetAnalysis.massGrams === null ? 'Unavailable' : `${importedAssetAnalysis.massGrams.toFixed(2)} g`}</b></div>
+            <div><small>Topology screen</small><b>{importedAssetAnalysis.edgeClosed && importedAssetAnalysis.consistentWinding ? 'Closed · consistent winding' : 'Open / invalid'}</b></div>
+          </div>
+          <p className="muted">Calibration: {importedAssetAnalysis.mmPerUnit.toFixed(4)} mm/source unit. Mass assumes {assetMaterial} density. Mesh estimates are not CAD validation.</p>
+          {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
+        </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetKnownLongestSideMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
