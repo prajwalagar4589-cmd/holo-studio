@@ -99,8 +99,9 @@ export async function createPortableScenePackage(scene, assetFile = null, assetO
     if (seenEvidenceIds.has(item.assetId)) throw new Error('Duplicate evidence asset attachment');
     seenEvidenceIds.add(item.assetId);
     const sceneAsset = scene.assets.find(asset => asset.id === item.assetId);
-    if (!sceneAsset || !['source_document', 'source_image'].includes(sceneAsset.kind)) {
-      throw new Error(`Evidence attachment ${item.assetId} is not declared in the scene`);
+    if (!sceneAsset || !['source_document', 'source_image'].includes(sceneAsset.kind)
+        || sceneAsset.uri !== `evidence://${item.assetId}`) {
+      throw new Error(`Evidence attachment ${item.assetId} is not declared as a portable scene asset`);
     }
     const info = evidenceFileInfo(item.file.name);
     if (sceneAsset.kind !== info.kind || sceneAsset.mediaType !== info.mediaType) {
@@ -126,6 +127,11 @@ export async function createPortableScenePackage(scene, assetFile = null, assetO
     };
     evidenceManifest.push(record);
     evidenceEntries.push({ name: path, data: bytes });
+  }
+
+  const attachedEvidenceIds = new Set(evidenceManifest.map(record => record.assetId));
+  if (scene.assets.some(asset => asset.uri.startsWith('evidence://') && !attachedEvidenceIds.has(asset.id))) {
+    throw new Error('Portable scene is missing bytes for a declared evidence asset');
   }
 
   const manifest = {
@@ -214,7 +220,8 @@ export async function openPortableScenePackage(input) {
       throw new Error('Evidence file manifest is invalid');
     }
     const sceneAsset = sceneAssetById.get(record.assetId);
-    if (!sceneAsset || sceneAsset.kind !== record.kind || sceneAsset.mediaType !== record.mediaType) {
+    if (!sceneAsset || sceneAsset.kind !== record.kind || sceneAsset.mediaType !== record.mediaType
+        || sceneAsset.uri !== `evidence://${record.assetId}`) {
       throw new Error('Evidence file does not match a declared scene asset');
     }
     expectedEntries.add(record.path);
@@ -234,6 +241,11 @@ export async function openPortableScenePackage(input) {
       mediaType: record.mediaType,
       kind: record.kind
     });
+  }
+
+  const attachedEvidenceIds = new Set(evidenceManifest.map(record => record.assetId));
+  if (scene.assets.some(asset => asset.uri.startsWith('evidence://') && !attachedEvidenceIds.has(asset.id))) {
+    throw new Error('Portable project is missing bytes for a declared evidence asset');
   }
 
   if (archive.size !== expectedEntries.size || [...archive.keys()].some(name => !expectedEntries.has(name))) {
