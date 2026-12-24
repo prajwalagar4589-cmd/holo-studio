@@ -730,3 +730,16 @@ Append a new entry using this template:
 - Added browser assertions for the imported legacy assembly root and its `housing`/`shaft` children.
 - Also incorporated an imperative `getSessionSnapshot()` handle plus a synchronous snapshot ref so property-project saves can read current editor state rather than relying solely on effect timing.
 - Scope remains read-only. No reparenting, mates/joints, constraints, kinematics or interference detection. CI pending.
+
+
+## 2026-12-25 — ChatGPT/Codex — Floor-plan image-coordinate bounds guard
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Prevent responsive SVG letterbox-margin clicks from becoming invalid floor-plan measurements or annotations.
+- **Branch:** `codex/nested-assembly-hierarchy`, PR #34.
+- **Commit / PR:** Bounds helper `91aa8005b712760aa367596fdd263acba896eb0f`; tests `f122cc181f5ffa5a8c39451604faec298bd9aa40`; editor integration `6d2844253fb48a047793b96cd0c5730af66da805`.
+- **Files changed:** New `src/domain/property/planImageCoordinates.mjs`, `tests/planImageCoordinates.test.mjs`; updated `src/property/PropertyPlanTraceEditor.tsx`; docs updated in this handoff commit.
+- **Tests run and results:** Full CI run [51648136079](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648136079) passed before this guard. New CI run [51648669323](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648669323) is pending.
+- **Status:** Partial until the new CI run completes.
+- **Limitations or risks:** This guards coordinate validity but does not prove the user has selected the correct measurement endpoints or that the image itself has correct scale. User-provided known dimensions remain necessary.
+- **Next action requested:** Check run #51648669323. Then return to manufacturing-first work; add validated, undoable subassembly/reparent operations before attempting mates or constraints.
