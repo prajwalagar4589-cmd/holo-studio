@@ -688,3 +688,8 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Scene-embedded source documents are limited to 4 MB total per scene (in addition to the 2 MB per-file cap) to protect scene load/export size.
 
 - Unreferenced source documents can be removed from the scene with Undo support. Removal is blocked while any part, material or relationship evidence still references the document; unlink and save evidence first.
+
+### Component inspection notes — 25 December 2026
+- Parts and fasteners support undoable inspection notes with information, warning and critical severity, plus open/resolved status.
+- Notes are linked to exactly one target component in the canonical scene and are validated on scene import. They are excluded from the physical assembly tree and displayed in the selected component inspector.
+- Notes are collaboration/inspection records only; they do not certify safety, fit or regulatory compliance.
