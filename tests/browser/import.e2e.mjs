@@ -182,6 +182,13 @@ try {
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
   await page.locator('#bom-source-document').setInputFiles(sourceDocumentPath);
   await page.getByText(/Attached supplier-datasheet.pdf to the scene/).waitFor();
+  const sourceRow = page.locator('.source-document-row').filter({ hasText: 'supplier-datasheet.pdf' });
+  const sourceDownloadPromise = page.waitForEvent('download');
+  await sourceRow.getByRole('button', { name: 'Open' }).click();
+  const sourceDownload = await sourceDownloadPromise;
+  const openedSourcePath = join(temp, 'opened-source-document.pdf');
+  await sourceDownload.saveAs(openedSourcePath);
+  assert.deepEqual(await readFile(openedSourcePath), sourceDocumentBytes);
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
@@ -215,6 +222,8 @@ try {
   assert.match(sceneBomCsv, /Part number sources/);
   assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
   assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
+  await sourceRow.getByRole('button', { name: 'Remove' }).click();
+  await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
