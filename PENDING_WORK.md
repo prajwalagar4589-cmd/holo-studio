@@ -647,3 +647,16 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Run #1166: 201 Node tests, 16 Python tests, production build, schema validation and browser E2E passed.
 - [ ] Compare calibrated mesh analysis against trusted CAD measurements on closed real engineering models.
 - [ ] Review PR #19 and the parent integrated candidate before merging.
+
+
+## 24 December 2026 — Imported assembly visibility and persistence
+
+- [x] Add imported mesh component list with Hide/Show.
+- [x] Add Isolate and Show all/reset.
+- [x] Persist validated visibility overrides in portable project manifest v2.
+- [x] Keep version 1 portable project read compatibility.
+- [x] Verify source SHA-256 before applying saved node overrides.
+- [x] Browser E2E: two-mesh hide/isolate → portable save → reopen → restored visibility.
+- [x] Run #1170 passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- [ ] Add transform editing with undo/redo and portable round-trip only after a clear UX/coordinate convention.
+- [ ] Add section analysis and STEP/native CAD support.

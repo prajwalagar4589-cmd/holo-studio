@@ -385,3 +385,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Run #1166 passed 201/201 Node tests, 16/16 Python tests, TypeScript/Vite production build, schema validation and browser E2E.
 - The browser E2E verifies calibrated surface area and volume/mass withholding for an open GLB mesh.
 - PR #19 remains open/draft and unmerged pending review.
+
+
+## 24 December 2026 — Imported assembly visibility and portable package v2
+
+- Added per-mesh Hide/Show, Isolate and Show all/reset controls.
+- Persisted validated child-index-path visibility overrides in portable package manifest v2; v1 packages remain readable.
+- Original source bytes and SHA-256 verification are retained; overrides are applied only after asset integrity checks.
+- Run #1170 passed 205/205 Node tests, 16/16 Python tests, production build, schema validation and browser E2E.
+- PR #20 is open/draft and stacked on PR #19 and PR #16; not merged.

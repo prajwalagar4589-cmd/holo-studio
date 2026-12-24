@@ -11,6 +11,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
+import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
@@ -117,6 +118,8 @@ function App() {
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const [assetKnownLongestExtentMm, setAssetKnownLongestExtentMm] = useState('');
   const [assetMaterial, setAssetMaterial] = useState('ABS');
+  const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
+  const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
@@ -134,6 +137,66 @@ function App() {
       return null;
     }
   }, [importedAsset, assetKnownLongestExtentMm, assetMaterial]);
+  const importedMeshRows = useMemo(() => {
+    if (!importedAsset) return [];
+    const rows: Array<{ path: string; name: string; visible: boolean; triangles: number }> = [];
+    importedAsset.root.traverse((object: any) => {
+      if (!object.isMesh) return;
+      const path = getObjectPath(importedAsset.root, object);
+      const position = object.geometry?.getAttribute?.('position');
+      const indexCount = object.geometry?.index?.count ?? position?.count ?? 0;
+      rows.push({
+        path,
+        name: object.name || object.type || 'Unnamed mesh',
+        visible: Boolean(object.visible),
+        triangles: Math.floor(indexCount / 3) * (object.isInstancedMesh ? object.count : 1)
+      });
+    });
+    return rows;
+  }, [importedAsset, assetNodeOverrides]);
+
+  function setImportedNodeVisibility(path: string, visible: boolean) {
+    if (!importedAsset) return;
+    try {
+      applyNodeOverrides(importedAsset.root, [{ path, visible }]);
+      const baseVisible = assetNodeBaseStateRef.current?.get(path)?.visible;
+      setAssetNodeOverrides(current => {
+        const next = current.filter(override => override.path !== path);
+        if (baseVisible !== undefined && visible !== baseVisible) next.push({ path, visible });
+        return next;
+      });
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not update component visibility.');
+    }
+  }
+
+  function isolateImportedNode(path: string) {
+    if (!importedAsset) return;
+    if (importedMeshRows.length > 5000) {
+      setAssetStatus('Isolate is limited to assemblies with at most 5,000 mesh components. Use individual visibility controls instead.');
+      return;
+    }
+    try {
+      const changes = importedMeshRows.map(row => ({ path: row.path, visible: row.path === path }));
+      applyNodeOverrides(importedAsset.root, changes);
+      const base = assetNodeBaseStateRef.current;
+      setAssetNodeOverrides(changes.filter(change => base?.get(change.path)?.visible !== change.visible));
+      setAssetStatus('Component isolated. Other mesh components are hidden; use Show all to restore the source visibility.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not isolate this component.');
+    }
+  }
+
+  function restoreImportedAssembly() {
+    if (!importedAsset || !assetNodeBaseStateRef.current) return;
+    try {
+      restoreAllNodeBaseState(importedAsset.root, assetNodeBaseStateRef.current);
+      setAssetNodeOverrides([]);
+      setAssetStatus('Imported assembly visibility and transforms restored to source state.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not restore the imported assembly.');
+    }
+  }
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
@@ -451,6 +514,8 @@ function App() {
     try {
       const asset = await loadLocalAsset(file);
       asset.root.position.x += 4;
+      assetNodeBaseStateRef.current = captureNodeBaseState(asset.root);
+      setAssetNodeOverrides([]);
       setImportedAsset(asset);
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
@@ -476,7 +541,7 @@ function App() {
 
   async function savePortableProject() {
     try {
-      const archive = await createPortableScenePackage(history[history.length - 1], importedAsset?.sourceFile ?? null);
+      const archive = await createPortableScenePackage(history[history.length - 1], importedAsset?.sourceFile ?? null, assetNodeOverrides);
       const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
       const link = document.createElement('a');
       link.href = url;
@@ -486,7 +551,7 @@ function App() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(importedAsset
-        ? 'Portable project exported with the committed scene and original imported asset.'
+        ? 'Portable project exported with the committed scene, original asset and imported-node overrides.'
         : 'Portable project exported with the committed scene. No imported asset was attached.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not create the portable project.');
@@ -498,6 +563,7 @@ function App() {
     event.currentTarget.value = '';
     if (!file) return;
     let candidateAsset: ImportedAsset | null = null;
+    let candidateBaseState: Map<string, any> | null = null;
     try {
       if (file.size > 60 * 1024 * 1024) throw new Error('Portable project exceeds the 60 MB limit.');
       const result = await openPortableScenePackage(new Uint8Array(await file.arrayBuffer()));
@@ -509,8 +575,12 @@ function App() {
           candidateAsset = null;
           throw new Error('Restored source asset SHA-256 did not match the portable manifest.');
         }
+        candidateBaseState = captureNodeBaseState(candidateAsset.root);
+        applyNodeOverrides(candidateAsset.root, result.assetOverrides ?? []);
         candidateAsset.root.position.x += 4;
       }
+      assetNodeBaseStateRef.current = candidateBaseState;
+      setAssetNodeOverrides(result.assetOverrides ?? []);
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
       setAssetKnownLongestExtentMm('');
@@ -927,12 +997,26 @@ function App() {
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="asset-tree" data-testid="imported-assembly-tree">
+          <div className="asset-tree-header">
+            <strong>Assembly components · {importedMeshRows.length}</strong>
+            <button className="secondary" onClick={restoreImportedAssembly}>Show all / reset</button>
+          </div>
+          {importedMeshRows.slice(0, 500).map(row => <div className="asset-tree-row" key={row.path}>
+            <div><b>{row.name}</b><small>Path {row.path} · {row.triangles.toLocaleString()} triangles</small></div>
+            <div>
+              <button className="secondary" onClick={() => setImportedNodeVisibility(row.path, !row.visible)}>{row.visible ? 'Hide' : 'Show'}</button>
+              <button className="secondary" onClick={() => isolateImportedNode(row.path)}>Isolate</button>
+            </div>
+          </div>)}
+          {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility overrides can target up to 5,000 nodes.</p> : null}
+        </div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
     <section className="project-panel">
-      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene plus the original imported mesh and its SHA-256 verification.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
       <div className="panel-actions">
         <button onClick={saveSceneFile}>Export scene</button>
         <label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label>

@@ -1,8 +1,9 @@
 import { createStoredZip, readStoredZip, PROJECT_PACKAGE_LIMITS } from '../../projectPackage.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './projectIO.mjs';
+import { validateNodeOverrides } from '../../assetOverrides.mjs';
 
 const FORMAT = 'holo-studio-portable-project';
-const VERSION = 1;
+const VERSION = 2;
 const MANIFEST_PATH = 'manifest.json';
 const SCENE_PATH = 'scene.holo-scene.json';
 const encoder = new TextEncoder();
@@ -36,8 +37,10 @@ async function sha256Hex(bytes) {
  * @param {any} scene
  * @param {File | null} [assetFile]
  */
-export async function createPortableScenePackage(scene, assetFile = null) {
+export async function createPortableScenePackage(scene, assetFile = null, assetOverrides = []) {
   const sceneBytes = encoder.encode(serializeSceneDocument(scene));
+  const validatedOverrides = validateNodeOverrides(assetOverrides);
+  if (!assetFile && validatedOverrides.length) throw new Error('Imported-node overrides require an imported asset');
   const entries = [];
   let assetManifest = null;
   let assetBytes = null;
@@ -62,7 +65,8 @@ export async function createPortableScenePackage(scene, assetFile = null) {
     format: FORMAT,
     version: VERSION,
     scenePath: SCENE_PATH,
-    asset: assetManifest
+    asset: assetManifest,
+    assetOverrides: validatedOverrides
   };
   entries.push({ name: MANIFEST_PATH, data: encoder.encode(JSON.stringify(manifest)) });
   entries.push({ name: SCENE_PATH, data: sceneBytes });
@@ -80,11 +84,17 @@ export async function openPortableScenePackage(input) {
 
   let manifest;
   try { manifest = JSON.parse(decoder.decode(manifestBytes)); } catch { throw new Error('Portable project manifest is invalid JSON'); }
-  exactKeys(manifest, ['format', 'version', 'scenePath', 'asset'], 'portable project manifest');
-  if (manifest.format !== FORMAT || manifest.version !== VERSION || manifest.scenePath !== SCENE_PATH) {
+  const manifestKeys = manifest?.version === 1
+    ? ['format', 'version', 'scenePath', 'asset']
+    : ['format', 'version', 'scenePath', 'asset', 'assetOverrides'];
+  exactKeys(manifest, manifestKeys, 'portable project manifest');
+  if (manifest.format !== FORMAT || ![1, VERSION].includes(manifest.version) || manifest.scenePath !== SCENE_PATH) {
     throw new Error('Unsupported portable project format or version');
   }
 
+  if (manifest.version === VERSION && !Array.isArray(manifest.assetOverrides)) throw new Error('Portable project asset overrides must be an array');
+  const assetOverrides = manifest.version === 1 ? [] : validateNodeOverrides(manifest.assetOverrides);
+  if (manifest.asset === null && assetOverrides.length) throw new Error('Imported-node overrides require an imported asset');
   const expectedEntries = new Set([MANIFEST_PATH, SCENE_PATH]);
   let assetManifest = null;
   if (manifest.asset !== null) {
@@ -109,7 +119,7 @@ export async function openPortableScenePackage(input) {
   if (!sceneBytes) throw new Error('Portable project scene is missing');
   const scene = parseSceneDocument(decoder.decode(sceneBytes));
 
-  if (!assetManifest) return { scene, asset: null };
+  if (!assetManifest) return { scene, asset: null, assetOverrides };
   const assetBytes = archive.get(assetManifest.path);
   if (!assetBytes || assetBytes.byteLength !== assetManifest.sizeBytes) throw new Error('Portable project asset size does not match its manifest');
   const digest = await sha256Hex(assetBytes);
@@ -120,6 +130,7 @@ export async function openPortableScenePackage(input) {
       name: assetManifest.name,
       bytes: new Uint8Array(assetBytes),
       sha256: assetManifest.sha256
-    }
+    },
+    assetOverrides
   };
 }
