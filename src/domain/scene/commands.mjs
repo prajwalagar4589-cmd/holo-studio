@@ -1,5 +1,20 @@
 import { validateScene } from './validateScene.mjs';
 
+function nextRelationshipId(scene) {
+  const usedIds = new Set([
+    scene.sceneId,
+    ...scene.entities.map((item) => item.id),
+    ...scene.relationships.map((item) => item.id),
+    ...scene.assets.map((item) => item.id),
+    ...scene.materials.map((item) => item.id),
+    ...(scene.revisions ?? []).map((item) => item.id)
+  ]);
+  let index = 1;
+  let relationshipId = `rel-contains-${index}`;
+  while (usedIds.has(relationshipId)) relationshipId = `rel-contains-${++index}`;
+  return relationshipId;
+}
+
 function multiplyQuaternions(a, b) {
   const [ax, ay, az, aw] = a;
   const [bx, by, bz, bw] = b;
@@ -20,8 +35,39 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
+  if (command.type === 'assembly.create') {
+    if (typeof command.entityId !== 'string' || !command.entityId.trim()) {
+      throw new TypeError('entityId must be a non-empty assembly ID');
+    }
+    if (typeof command.name !== 'string' || !command.name.trim() || command.name.length > 200) {
+      throw new TypeError('name must be a non-empty string up to 200 characters');
+    }
+    const parentId = command.parentId ?? null;
+    if (parentId !== null && typeof parentId !== 'string') throw new TypeError('parentId must be an assembly ID or null');
+    const parent = parentId === null ? null : next.entities.find((item) => item.id === parentId);
+    if (parentId !== null && !parent) throw new Error('Unknown parent assembly');
+    if (parent && parent.kind !== 'assembly') throw new Error('Parent must be an assembly');
+    next.entities.push({
+      id: command.entityId,
+      kind: 'assembly',
+      name: command.name.trim(),
+      ...(parentId === null ? {} : { parentId }),
+      transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+      attributes: {}
+    });
+    if (parentId !== null) {
+      next.relationships.push({
+        id: nextRelationshipId(next),
+        kind: 'contains',
+        from: parentId,
+        to: command.entityId
+      });
+    }
+    return validateScene(next);
+  }
+
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
 
@@ -46,18 +92,7 @@ export function applySceneCommand(scene, command) {
       if (previousContains) {
         next.relationships.push({ ...previousContains, from: command.parentId, to: entity.id });
       } else {
-        const usedIds = new Set([
-          next.sceneId,
-          ...next.entities.map((item) => item.id),
-          ...next.relationships.map((item) => item.id),
-          ...next.assets.map((item) => item.id),
-          ...next.materials.map((item) => item.id),
-          ...(next.revisions ?? []).map((item) => item.id)
-        ]);
-        let index = 1;
-        let relationshipId = `rel-contains-${index}`;
-        while (usedIds.has(relationshipId)) relationshipId = `rel-contains-${++index}`;
-        next.relationships.push({ id: relationshipId, kind: 'contains', from: command.parentId, to: entity.id });
+        next.relationships.push({ id: nextRelationshipId(next), kind: 'contains', from: command.parentId, to: entity.id });
       }
     }
   } else if (command.type === 'entity.translate') {
