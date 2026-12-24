@@ -28,6 +28,7 @@ import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import { calibrateScanRegistration } from './domain/property/scanRegistration.mjs';
+import { createPropertyScanAlignmentDocument, parsePropertyScanAlignmentDocument } from './domain/property/scanAlignmentDocument.mjs';
 import './style.css';
 
 type FrameSnapshot = {
@@ -846,6 +847,54 @@ function App() {
     });
   }
 
+  function exportPropertyScanAlignment() {
+    if (!propertyScanAsset?.sourceSha256 || !propertyScanRegistration) {
+      setEvidenceStatus('Load a scan with a SHA-256 hash and enter a known dimension before exporting alignment settings.');
+      return;
+    }
+    try {
+      const document = createPropertyScanAlignmentDocument({
+        sourceName: propertyScanAsset.name,
+        sourceSha256: propertyScanAsset.sourceSha256,
+        sourceDimensions: propertyScanAsset.dimensions,
+        knownLongestExtentMm: Number(propertyScanKnownExtentMm),
+        position: propertyScanPosition,
+        rotationYDeg: propertyScanRotationY
+      });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'holo-studio-scan-alignment.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setEvidenceStatus('Scan alignment settings exported with source SHA-256 binding. This file does not contain the scan or property project.');
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not export scan alignment settings.');
+    }
+  }
+
+  async function openPropertyScanAlignment(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    if (!propertyScanAsset?.sourceSha256) {
+      setEvidenceStatus('Load the original scan before opening its alignment settings.');
+      return;
+    }
+    try {
+      if (file.size > 64 * 1024) throw new Error('Scan alignment settings file exceeds the 64 KB limit.');
+      const alignment = parsePropertyScanAlignmentDocument(await file.text(), propertyScanAsset.sourceSha256);
+      setPropertyScanKnownExtentMm(String(alignment.alignment.knownLongestExtentMm));
+      setPropertyScanPosition(alignment.alignment.position);
+      setPropertyScanRotationY(alignment.alignment.rotationYDeg);
+      setEvidenceStatus('Scan alignment restored. The source SHA-256 matches the currently loaded scan.');
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not open scan alignment settings.');
+    }
+  }
+
   async function openFloorPlanForTracing(file: File) {
     try {
       const inspected = await inspectPropertyEvidenceFile(file, {
@@ -1004,6 +1053,8 @@ function App() {
             </div>
             <div className="panel-actions">
               <button className="secondary" onClick={() => { setPropertyScanPosition([0, 0, 0]); setPropertyScanRotationY(0); }}>Reset alignment</button>
+              <button onClick={exportPropertyScanAlignment} disabled={!propertyScanRegistration || !propertyScanAsset.sourceSha256}>Export alignment settings</button>
+              <label className="file-picker">Open alignment settings<input type="file" accept="application/json,.json" onChange={openPropertyScanAlignment} /></label>
             </div>
             <p className="muted">{propertyScanRegistration ? `Calibrated at ${propertyScanRegistration.scaleMetersPerSourceUnit.toFixed(6)} m per source unit. Scan overlay and property draft share metre coordinates.` : 'Scan remains in standalone preview mode until a valid known extent is entered.'} Source asset remains unchanged and local to this session.</p>
           </div>
