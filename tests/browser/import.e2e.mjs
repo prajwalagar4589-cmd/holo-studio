@@ -231,6 +231,16 @@ try {
   await page.getByText(/Removed supplier-datasheet.pdf from the scene/).waitFor();
   await page.getByRole('button', { name: 'Undo' }).click();
   await sourceRow.waitFor();
+  await page.getByLabel('Add a finding or design question').fill('Check clearance around the shaft before release');
+  await page.getByLabel('Severity').selectOption('warning');
+  await page.getByRole('button', { name: 'Add inspection note' }).click();
+  const inspectionNote = page.locator('.inspection-note');
+  await inspectionNote.getByText('Check clearance around the shaft before release').waitFor();
+  assert.match(await inspectionNote.innerText(), /WARNING/);
+  await inspectionNote.getByRole('button', { name: 'Resolve note' }).click();
+  assert.match(await inspectionNote.innerText(), /resolved/);
+  await inspectionNote.getByRole('button', { name: 'Delete note' }).click();
+  await page.getByText('No inspection notes for this component yet.').waitFor();
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
