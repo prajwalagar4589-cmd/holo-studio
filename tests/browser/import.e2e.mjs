@@ -242,6 +242,10 @@ try {
   assert.match(await inspectionNote.innerText(), /resolved/);
   await inspectionNote.getByRole('button', { name: 'Delete note' }).click();
   await page.getByText('No inspection notes for this component yet.').waitFor();
+  await page.getByLabel('Add a finding or design question').fill('Record final fit review before pilot handoff');
+  await page.getByLabel('Severity').selectOption('info');
+  await page.getByRole('button', { name: 'Add inspection note' }).click();
+  await page.locator('.inspection-note').getByText('Record final fit review before pilot handoff').waitFor();
 
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
@@ -304,6 +308,9 @@ try {
   const sceneDocument = JSON.parse(await readFile(scenePath, 'utf8'));
   assert.equal(sceneDocument.format, 'holo-studio-scene');
   assert.equal(sceneDocument.version, 1);
+  const exportedInspectionNote = sceneDocument.scene.entities.find(entity => entity.kind === 'annotation' && entity.attributes.text === 'Record final fit review before pilot handoff');
+  assert.ok(exportedInspectionNote, 'Inspection notes must survive scene export');
+  assert.ok(sceneDocument.scene.relationships.some(relationship => relationship.kind === 'references' && relationship.from === exportedInspectionNote.id && relationship.to === 'housing'));
   assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
   await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
   await page.getByText(/Opened AI concept:/).waitFor();
