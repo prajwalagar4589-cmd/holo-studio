@@ -369,3 +369,14 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Run #1055 passed: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite build and browser E2E.
 - CI uses mocked Ollama and local vision responses; real model inference and physical hardware remain unverified.
 - Draft review PRs: #15 (Freecode integration target) and #16 (main candidate). Neither is merged.
+
+
+## 24 December 2026 — Local API and tracker lifecycle hardening
+
+- Implemented browser Origin validation and JSON-only POST boundaries on the loopback AI service; untrusted origins receive 403 and form-encoded requests receive 415.
+- Added a shared one-at-a-time local inference gate; concurrent text/vision jobs receive 429 rather than accumulating unbounded Ollama work.
+- Added no-store/nosniff response headers.
+- MediaPipe startup is now cancellation-safe across asynchronous model and camera initialization; late resources are released after stop/restart. Hidden tabs pause inference and reset gesture state.
+- React activation now ignores stale startup completions after the user stops tracking.
+- Focused review: [PR #18](https://github.com/prajwalagar4589-cmd/holo-studio/pull/18), stacked on the full integration candidate. PR #18 is draft/open and not merged.
+- Verification run #1153: Node tests, TypeScript/Vite build, schema JSON validation and Python tests passed. Browser E2E was still in progress at this status snapshot. Real Ollama, real camera and physical wearable tests remain outstanding.
