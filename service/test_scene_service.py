@@ -299,6 +299,21 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
         self.assertEqual(status, 200)
         model.assert_called_once_with("Create a spacer", None, None)
 
+    def test_returns_429_when_local_inference_is_busy(self):
+        from threading import BoundedSemaphore
+        busy_slot = BoundedSemaphore(1)
+        self.assertTrue(busy_slot.acquire(blocking=False))
+        try:
+            with patch.object(scene_service, "MODEL_INFERENCE_SEMAPHORE", busy_slot):
+                status, payload = self.post(
+                    json.dumps({"prompt": "Create a spacer"}),
+                    {"Content-Type": "application/json", "Origin": "http://127.0.0.1:5173"}
+                )
+        finally:
+            busy_slot.release()
+        self.assertEqual(status, 429)
+        self.assertIn("already running", payload["error"])
+
 
 
 class InferenceConcurrencyTests(unittest.TestCase):
