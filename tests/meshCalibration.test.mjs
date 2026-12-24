@@ -35,7 +35,7 @@ test('uses the longest source bound for anisotropic source dimensions', () => {
 
 test('preserves unavailable volume and mass for open meshes', () => {
   const raw = analyzeTriangleMesh({ positions: [0,0,0, 1,0,0, 0,1,0] }, { mmPerUnit: 1 });
-  const result = calibrateMeshAnalysis(raw, [1, 1, 0.1], 100, 1.05);
+  const result = calibrateMeshAnalysis(raw, [1, 1, 0], 100, 1.05);
   assert.equal(result.volumeMm3, null);
   assert.equal(result.massGrams, null);
   assert.ok(Math.abs(result.surfaceAreaMm2 - 5000) < 1e-9);
