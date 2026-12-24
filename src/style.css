@@ -180,3 +180,8 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .metadata-form h4{margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9fc6dc}
 .metadata-form input,.metadata-form select{width:100%;min-width:0}
 .metadata-form .muted{margin:2px 0 0;font-size:11px;line-height:1.45}
+
+.assembly-quantity-editor{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #31546b;border-radius:9px;background:#0d1d29}
+.assembly-quantity-editor h3{margin:0;color:#a6e5ff;font-size:13px}
+.assembly-quantity-editor input{width:100%;min-width:0;padding:7px;border:1px solid #416780;border-radius:5px;background:#071722;color:#eaf7ff;font:inherit}
+.assembly-quantity-editor p{margin:0;color:#a9c3d5;font-size:11px;line-height:1.5}

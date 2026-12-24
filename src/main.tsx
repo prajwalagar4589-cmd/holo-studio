@@ -142,6 +142,7 @@ function App() {
   const [partNumberDraft, setPartNumberDraft] = useState('');
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
   const [bomQuantityDraft, setBomQuantityDraft] = useState('1');
+  const [assemblyQuantityDraft, setAssemblyQuantityDraft] = useState('1');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [variants, setVariants] = useState<any[]>([]);
@@ -905,6 +906,9 @@ function App() {
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
     : false;
+  useEffect(() => {
+    setAssemblyQuantityDraft(String(selectedAssembly?.attributes?.quantity ?? 1));
+  }, [selectedAssembly?.id, selectedAssembly?.attributes?.quantity]);
   const materialsById = useMemo(() => {
     const index = new Map<string, any>();
     scene.materials.forEach((material: any) => index.set(material.id, material));
@@ -1250,6 +1254,21 @@ function App() {
     }
   }
 
+  function saveAssemblyQuantity() {
+    if (!selectedAssembly) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updateAssemblyQuantity',
+        entityId: selectedAssembly.id,
+        quantity: Number(assemblyQuantityDraft)
+      });
+      setHistory([...history, next]);
+      setStatus(`Saved ${selectedAssembly.name} assembly quantity ${assemblyQuantityDraft}. Descendant BOM quantities will be multiplied.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save assembly quantity.');
+    }
+  }
+
   function deleteSelectedAssembly() {
     if (!selectedAssembly || selectedAssemblyHasChildren) return;
     try {
@@ -1545,6 +1564,13 @@ function App() {
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
       </button>
     </nav>
+    {selectedAssembly && <section className="assembly-quantity-editor">
+      <h3>Assembly BOM quantity</h3>
+      <label className="field-label" htmlFor="assembly-quantity">Instances of this assembly</label>
+      <input id="assembly-quantity" type="number" min="1" max="1000000" step="1" value={assemblyQuantityDraft} onChange={(event) => setAssemblyQuantityDraft(event.target.value)} />
+      <button onClick={saveAssemblyQuantity}>Save assembly quantity</button>
+      <p>Descendant part and fastener quantities are multiplied by this value, including nested assembly multipliers.</p>
+    </section>}
     <section className="ai-draft-panel">
       <div className="panel-heading">
         <div><h2>Local AI concept drafting</h2><p>Generate a preliminary parametric assembly using Ollama on this computer. No prompt is sent to a cloud model.</p></div>

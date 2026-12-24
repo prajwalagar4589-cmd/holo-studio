@@ -98,3 +98,8 @@ A part or fastener may specify a positive integer `attributes.quantity` (default
 ## Fasteners as first-class BOM components — 25 December 2026
 
 Fastener entities are selectable in the assembly tree and use the same evidence-aware metadata editor as parts. Their part number, physical material, quantity and provenance flow into the BOM. Typed thread, standard, diameter, length, grade and finish fields are still pending and must be sourced explicitly; geometry alone cannot establish a fastener standard or grade.
+
+
+## Nested assembly quantity semantics — 25 December 2026
+
+An assembly may specify a positive integer `attributes.quantity` (default 1; maximum 1,000,000). Every descendant part/fastener's own quantity is multiplied by the quantity of each ancestor assembly. Nested assembly quantities compose multiplicatively. Invalid counts and products outside JavaScript's safe-integer range are rejected. These are discrete unit counts only—not stock length, area, mass, volume, yield or scrap calculations.
