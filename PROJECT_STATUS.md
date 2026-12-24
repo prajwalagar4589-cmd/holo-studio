@@ -512,3 +512,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Status: FIX PROPOSED / CI NOT YET VERIFIED. Do not mark trace-session persistence complete until the updated browser E2E passes and a real floor plan is exercised.
 
 - Follow-up diagnostic: moving pointer clicks outside the polygon did not resolve the missing measurement. The E2E now dispatches two bubbling click events directly on the SVG surface and asserts the Add scale measurement control becomes enabled before saving. This narrows the failure to the React/SVG event path rather than silently accepting an empty trace session. Awaiting CI.
+
+- Final fixture diagnosis: the floor-plan PNG is only 64×64 px and selected room vertex handles have a 4 px minimum radius. The previous bottom-margin clicks at x=12.5%/87.5%, y=95% landed on those bottom-corner handles, which stop propagation. The fixture now clicks at x=25%/75%, y=2% in the clear top margin and waits for the visible one-observation counter. CI must confirm this.
