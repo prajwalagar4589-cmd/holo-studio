@@ -69,3 +69,8 @@ This is a visual inspection aid only:
 - it does not alter source mesh bytes;
 - it does not calculate volume or certify engineering suitability;
 - it is not a CAD kernel section operation.
+
+
+### Section-cut verification — 24 December 2026
+
+Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E. The E2E toggles the section cut and changes axis/offset on an imported assembly.
