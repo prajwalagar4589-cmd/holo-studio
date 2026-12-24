@@ -33,6 +33,11 @@
 - Stop media tracks when disabled/closed.
 - Pause inference when tab is hidden.
 - Process frames locally by default.
+- Ignore stale asynchronous tracker startup after a stop/restart; dispose any camera/model resource that resolves after cancellation.
+- Pause frame inference while the document is hidden and reset active gesture state.
+- Local AI POST endpoints reject untrusted browser Origin headers and require `application/json`.
+- Allow at most one local model inference at a time; additional requests receive HTTP 429 rather than queuing unbounded work.
+- API responses set `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 - Never use gesture recognition as a machine safety interlock.
 - Keep mouse/keyboard fallback.
 
