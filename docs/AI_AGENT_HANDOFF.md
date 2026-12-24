@@ -827,3 +827,10 @@ Append a new entry using this template:
 - Added `entity.updateAssemblyQuantity`; assembly quantity defaults to 1 and is bounded to a positive integer 1–1,000,000.
 - `buildSceneBom` multiplies part/fastener quantity by each ancestor assembly quantity, so nested multipliers compose. It rejects invalid assembly counts and unsafe integer products.
 - E2E sets a subassembly to quantity 2 and verifies a child part quantity 3 becomes 6 in BOM CSV and persists in exported scene. CI pending.
+
+
+## 25 December 2026 — Embedded source-document evidence
+- Added `source_document` assets embedded as bounded base64 data in scene JSON, with SHA-256 digest, file signature checks and integrity-checked download.
+- 2 MB per document, 4 MB total per scene. Supported types: PDF, PNG/JPEG/WebP, TXT/CSV/JSON, STEP, DXF.
+- Evidence links are field-specific. BOM CSV includes source filenames; detach is blocked while a source remains linked. Unlink/save metadata first.
+- Scene schema includes `name`/`embeddedData`; runtime validator enforces base64 and size limits. Browser E2E covers attachment, download integrity, scene persistence and BOM provenance. CI pending.
