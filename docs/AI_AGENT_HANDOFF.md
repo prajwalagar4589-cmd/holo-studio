@@ -782,3 +782,16 @@ Append a new entry using this template:
 - **Status:** Partial until unit/build/browser CI passes.
 - **Limitations or risks:** Delete command intentionally blocks non-empty assemblies and assemblies referenced by non-containment relationships. No cascade deletion is supported.
 - **Next action requested:** Run CI and verify both the disabled non-empty UI state and undo restoration. Continue with assembly-node reparenting and relationship editing only after these safety gates.
+
+
+## 2026-12-25 — ChatGPT/Codex — Nested assembly reparenting
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Extend validated reparenting from parts to assembly nodes, preserving nested descendants.
+- **Branch:** `codex/assembly-node-reparent`, stacked on PR #39 / `codex/assembly-delete-undo`.
+- **Commit / PR:** UI `77a4a6869aa30454801cfccc19e96bea1b7d9dbe`; browser E2E `8ac21f1b9c68e64bbda4ffd6d45e6029a1e5545b`. PR creation pending CI.
+- **Files changed:** `src/main.tsx`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** CI pending. Parent PR #38 passed full CI run [51649787381](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649787381); PR #39 is still running.
+- **Status:** Partial until full CI passes.
+- **Limitations or risks:** This only updates hierarchy/containment. It does not solve or preserve mechanical mates because mate/joint entities are not yet authored in the UI; cycle checks prevent moving a group below its own descendants.
+- **Next action requested:** Run CI and verify nested reparent/Undo. Then design explicit relationship and mate/joint editing with validation before any solver implementation.
