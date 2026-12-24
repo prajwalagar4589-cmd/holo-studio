@@ -407,3 +407,49 @@ test('entity.updateAssemblyQuantity rejects non-assemblies and invalid counts', 
     }), /whole number between 1 and 1000000/);
   }
 });
+
+test('source document assets attach, remain linked to evidence, and detach only when unreferenced', () => {
+  const asset = {
+    id: 'supplier-document',
+    kind: 'source_document',
+    uri: 'local-source://supplier-document',
+    mediaType: 'application/pdf',
+    name: 'supplier.pdf'
+  };
+  const attached = applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset });
+  assert.ok(attached.assets.some(item => item.id === asset.id));
+  const linked = applySceneCommand(attached, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    material: null,
+    partNumberEvidenceStatus: 'measured',
+    partNumberSourceRefs: [asset.id]
+  });
+  assert.throws(() => applySceneCommand(linked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  }), /linked to evidence/);
+  const unlinked = applySceneCommand(linked, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    material: null
+  });
+  const detached = applySceneCommand(unlinked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  });
+  assert.equal(detached.assets.some(item => item.id === asset.id), false);
+});
+
+test('source document commands reject duplicate and unknown asset IDs', () => {
+  const asset = {
+    id: 'supplier-document',
+    kind: 'source_document',
+    uri: 'local-source://supplier-document',
+    mediaType: 'application/pdf',
+    name: 'supplier.pdf'
+  };
+  const attached = applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset });
+  assert.throws(() => applySceneCommand(attached, { type: 'asset.attachSourceDocument', asset }), /already exists/);
+  assert.throws(() => applySceneCommand(attached, { type: 'asset.detachSourceDocument', assetId: 'missing' }), /Unknown source document/);
+});
