@@ -55,5 +55,5 @@ export function serializeInspectionReportCsv(rows) {
     row.sceneName, row.sceneId, row.component, row.componentId, row.hierarchyPath,
     row.partNumber, row.material, row.severity, row.status, row.createdAt, row.note, row.annotationId
   ]);
-  return [header, ...records].map(record => record.map(csvCell).join(',')).join('\\r\\n') + '\\r\\n';
+  return [header, ...records].map(record => record.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
