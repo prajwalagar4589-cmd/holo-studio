@@ -711,3 +711,5 @@ Append a new entry using this template:
 - Root cause of PR #29 browser E2E failure: the fixture clicked calibration endpoints inside the accepted AI room polygon; the polygon stops click propagation, so no calibration points were recorded and the saved measurement count was zero.
 - Follow-up branch moves both calibration clicks to the lower unobstructed strip of the plan image. The E2E assertion remains intact, preserving coverage of scale-measurement persistence.
 - Awaiting CI; do not treat this as a verified fix until the browser E2E completes. Next validate on an actual non-square plan and test mismatched image dimensions.
+
+- Additional diagnostic update: pointer-position adjustment alone did not fix the browser test. The E2E now dispatches bubbling click events directly on the SVG target and asserts the measurement button becomes enabled before saving. This explicitly checks the editor's calibration event path and should reveal whether calibration points are being registered. Await CI.
