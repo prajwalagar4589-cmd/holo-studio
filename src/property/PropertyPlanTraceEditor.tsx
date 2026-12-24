@@ -69,23 +69,24 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
     appliedRestoreRef.current = restoreSession;
     try {
       const saved = createPropertyTraceSession(restoreSession);
+      if (!saved) return;
       if (saved.imageSize && (saved.imageSize.width !== imageSize.width || saved.imageSize.height !== imageSize.height)) {
         throw new Error('Saved trace session image dimensions do not match the restored floor-plan file.');
       }
       setMode(saved.mode);
       setKnownLength(saved.knownLength);
-      setCalibrationPoints(saved.calibrationPoints);
-      setMeasurements(saved.measurements);
+      setCalibrationPoints(saved.calibrationPoints as Point[]);
+      setMeasurements(saved.measurements as Measurement[]);
       setRoomName(saved.roomName);
-      setRooms(saved.rooms);
+      setRooms(saved.rooms as RoomTrace[]);
       setSelectedRoomId(saved.selectedRoomId);
-      setRoomPoints(saved.roomPoints);
+      setRoomPoints(saved.roomPoints as Point[]);
       setEntryRoomId(saved.entryRoomId);
       setTransform(saved.transform);
       setProperty(restoredPropertyDraft ?? null);
       setSelectedWallId(saved.selectedWallId);
       setOpeningType(saved.openingType);
-      setOpeningPoints(saved.openingPoints);
+      setOpeningPoints(saved.openingPoints as Point[]);
       setOpeningNumber(saved.openingNumber);
       onPropertyChange(restoredPropertyDraft ?? null);
       setStatus('Saved floor-plan tracing session restored. Continue editing from the previous calibration and room annotations.');
