@@ -25,7 +25,7 @@ import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
-import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
+import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';\nimport type { PropertyPlanTraceEditorHandle } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import { calibrateScanRegistration } from './domain/property/scanRegistration.mjs';
@@ -93,7 +93,7 @@ function App() {
   const [propertyProjectId, setPropertyProjectId] = useState(() => `property-${crypto.randomUUID()}`);
   const [evidenceStatus, setEvidenceStatus] = useState('');
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
-  const [floorPlanName, setFloorPlanName] = useState('');
+  const [floorPlanName, setFloorPlanName] = useState('');\n  const propertyTraceEditorRef = useRef<PropertyPlanTraceEditorHandle | null>(null);
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
   const [traceSessionSnapshot, setTraceSessionSnapshot] = useState<any | null>(null);
   const traceSessionSnapshotRef = useRef<any | null>(null);
@@ -953,7 +953,7 @@ function App() {
         evidence: evidenceItems,
         assets,
         scanAlignment,
-        traceSession: traceSessionSnapshotRef.current
+        traceSession: propertyTraceEditorRef.current?.getSessionSnapshot() ?? traceSessionSnapshotRef.current
       });
       const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
       const link = document.createElement('a');
@@ -1199,7 +1199,7 @@ function App() {
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
-      {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={handleTraceSessionChange} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
+      {floorPlanUrl ? <PropertyPlanTraceEditor ref={propertyTraceEditorRef} imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={handleTraceSessionChange} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
       <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
