@@ -673,3 +673,8 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Part-number and material evidence statuses are tracked independently (`observed`, `inferred`, `ai_suggested`, `unknown`, or `measured`). Measured status requires a linked source asset for that field.
 - BOM CSV now includes separate part-number and material evidence columns. Grouped rows report `mixed` when provenance differs.
 - User-entered or linked evidence is not independently verified by Holo Studio. Browser E2E edits a component, downloads the BOM and checks the CSV contents. CI pending.
+
+### Fastener metadata in the manufacturing inspector — 25 December 2026
+- Fasteners are selectable in the assembly tree and use the same undoable part-number / physical-material metadata inspector as parts.
+- The renderer's legacy part list remains limited to geometric `part` entities; selecting a fastener does not incorrectly treat it as a legacy pen primitive.
+- Fastener metadata is included by the canonical manufacturing BOM workflow. Validate with a fastener-containing assembly before relying on production BOMs.
