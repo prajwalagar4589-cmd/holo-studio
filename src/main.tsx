@@ -94,6 +94,7 @@ function App() {
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
   const [floorPlanName, setFloorPlanName] = useState('');
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
+  const restoringPropertyProjectRef = useRef(false);
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
   const [propertyScanKnownExtentMm, setPropertyScanKnownExtentMm] = useState('');
   const [propertyScanPosition, setPropertyScanPosition] = useState<[number, number, number]>([0, 0, 0]);
@@ -110,6 +111,7 @@ function App() {
   useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
   useEffect(() => () => { if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root); }, [propertyScanAsset]);
   const handlePropertyChange = useCallback((property: any | null) => {
+    if (property === null && restoringPropertyProjectRef.current) { restoringPropertyProjectRef.current = false; return; }
     setPropertyDraft(property);
     setOpenDoorIds([]);
     if (property?.entryRoomId) setActiveRoom(property.entryRoomId);
@@ -970,6 +972,7 @@ function App() {
       }
       if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl);
       if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root);
+      restoringPropertyProjectRef.current = !!nextPlanUrl;
       setFloorPlanUrl(nextPlanUrl);
       setFloorPlanName(plan?.name ?? '');
       setPropertyDraft(parsed.propertyDraft);
