@@ -687,3 +687,9 @@ Append a new entry using this template:
 - **Limits:** 60 MB archive, 50 MB per entry, 10 entries total (manifest + at most 9 evidence files), 10 MB manifest. Unfinished trace-editor state is not saved yet; users should build the 3D draft before saving.
 - **Verification:** Unit tests added; CI pending.
 - **Next:** Persist trace-editor session state (scale observations, room polygons, entry room, opening annotations, AI suggestions only if accepted); then add project autosave/recovery and asset-version history.
+
+### Verification follow-up — portable property project — 24 December 2026
+
+- GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed unit tests, TypeScript/Vite production build, schema validation, Python service tests and browser E2E.
+- Browser E2E exported a property package containing the generated 3D draft, original floor-plan bytes and original GLB scan bytes; it then reopened the package and verified the restored floor-plan editor, scan preview and scan alignment pose.
+- This validates the generated browser fixture and current package workflow. Manual tests with real user property plans/scans and unfinished trace-session persistence remain outstanding.
