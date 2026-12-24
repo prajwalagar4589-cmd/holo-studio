@@ -565,3 +565,10 @@ Imported assemblies can now be exported as calibrated binary GLB after entering 
 
 
 **Verification — calibrated GLB export:** GitHub Actions run [#51590436949](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51590436949) passed the full automated test/build/schema/Python and browser E2E pipeline. The E2E checks a generated two-node GLB fixture; representative customer assets and physical calibration still require review.
+
+
+### 24 December 2026 — Real-estate scan registration overlay
+
+The Real-estate Studio can calibrate a locally imported 3D scan from a user-known longest extent, convert it to metres, and overlay it with the traced property draft. Manual X/Y/Z translation and Y rotation controls support alignment. The scan is cloned, leaving original bytes unchanged. This is manual registration, not automatic scan reconstruction or surveying; registration is session-only and full photo-to-3D reconstruction remains future work.
+
+**Verification — property scan registration:** GitHub Actions run [#51591642090](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51591642090) passed the full test/build/schema/Python and browser E2E pipeline. The test uses a generated local GLB fixture; real survey accuracy and photorealistic reconstruction are not established.

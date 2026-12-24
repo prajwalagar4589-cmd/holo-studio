@@ -219,3 +219,10 @@ These are product and implementation decisions for founder/Claude review. Until 
 ## Implementation update — 23 December 2026
 
 A first user-driven bridge from a floor-plan image to a walkable geometric draft is now implemented in the stacked property-tracing branch. It provides local image preflight, known-dimension calibration, manual room tracing, manual door/window annotations and entry-room first-person navigation. This does not meet the full target by itself: AI extraction, photo/scan reconstruction, photorealistic material inference, exterior entrances, furnishing and real-property evaluation remain unimplemented. See [PROPERTY_PLAN_TRACE_EDITOR.md](PROPERTY_PLAN_TRACE_EDITOR.md).
+
+
+## Scan overlay registration increment — 24 December 2026
+
+A locally imported 3D scan can now be calibrated from a user-known longest extent and overlaid with the current property draft. Manual translation (X/Y/Z metres) and Y rotation controls align the scan in the property coordinate frame. The scan clone uses metre conversion; the original source file is not mutated. The overlay is orbit-inspected, not first-person-walked while registration is active.
+
+The registration is a manual aid only. It does not automatically align scans, recover missing surfaces, infer materials or replace a survey. Registration persistence and point-correspondence alignment remain future work.

@@ -27,6 +27,7 @@ import { PropertyViewport } from './property/PropertyViewport';
 import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
+import { calibrateScanRegistration } from './domain/property/scanRegistration.mjs';
 import './style.css';
 
 type FrameSnapshot = {
@@ -89,6 +90,18 @@ function App() {
   const [floorPlanName, setFloorPlanName] = useState('');
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
+  const [propertyScanKnownExtentMm, setPropertyScanKnownExtentMm] = useState('');
+  const [propertyScanPosition, setPropertyScanPosition] = useState<[number, number, number]>([0, 0, 0]);
+  const [propertyScanRotationY, setPropertyScanRotationY] = useState(0);
+  const propertyScanRegistration = useMemo(() => {
+    const knownExtent = Number(propertyScanKnownExtentMm);
+    if (!propertyScanAsset || !Number.isFinite(knownExtent) || knownExtent <= 0) return null;
+    try {
+      return calibrateScanRegistration(propertyScanAsset.dimensions, knownExtent, propertyScanPosition, propertyScanRotationY);
+    } catch {
+      return null;
+    }
+  }, [propertyScanAsset, propertyScanKnownExtentMm, propertyScanPosition, propertyScanRotationY]);
   useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
   useEffect(() => () => { if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root); }, [propertyScanAsset]);
   const handlePropertyChange = useCallback((property: any | null) => {
@@ -814,11 +827,23 @@ function App() {
     try {
       const asset = await loadLocalAsset(file);
       setPropertyScanAsset(asset);
+      setPropertyScanKnownExtentMm('');
+      setPropertyScanPosition([0, 0, 0]);
+      setPropertyScanRotationY(0);
       setWalkMode(false);
-      setEvidenceStatus(`Loaded local 3D scan preview: ${asset.name} · ${asset.meshCount} meshes · ${asset.triangleCount.toLocaleString()} triangles. Use mouse drag to orbit and scroll to zoom.`);
+      setEvidenceStatus(`Loaded local 3D scan preview: ${asset.name} · ${asset.meshCount} meshes · ${asset.triangleCount.toLocaleString()} triangles. Enter a known dimension to align it over the property draft.`);
     } catch (error) {
       setEvidenceStatus(error instanceof Error ? error.message : 'Could not load this 3D scan preview.');
     }
+  }
+
+  function updatePropertyScanOffset(axis: number, value: number) {
+    if (!Number.isFinite(value)) return;
+    setPropertyScanPosition(current => {
+      const next: [number, number, number] = [...current];
+      next[axis] = value;
+      return next;
+    });
   }
 
   async function openFloorPlanForTracing(file: File) {
@@ -944,8 +969,8 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
-        <div className="property-hud">{propertyScanAsset ? 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
+        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset ?? undefined} scanRegistration={propertyScanRegistration} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <div className="property-hud">{propertyScanAsset ? propertyScanRegistration ? 'SCAN-TO-PLAN ALIGNMENT · CALIBRATED OVERLAY · DRAG TO ORBIT' : 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
         <button disabled={!!propertyScanAsset} onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
@@ -958,10 +983,31 @@ function App() {
         <label>Property photos <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'photo'); input.value = ''; }} /></label>
         <label>3D scan/model <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'scan'); input.value = ''; }} /></label>
         <label className="property-scan-picker">Preview a 3D scan locally <input type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/sla" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) await openPropertyScan(file); }} /></label>
-        {propertyScanAsset && <div className="evidence-item">
-          <span>{propertyScanAsset.name} · {propertyScanAsset.meshCount} meshes · {propertyScanAsset.triangleCount.toLocaleString()} triangles</span>
-          <button onClick={() => { setPropertyScanAsset(null); setEvidenceStatus('3D scan preview closed.'); }}>Close scan preview</button>
-        </div>}
+        {propertyScanAsset && <>
+          <div className="evidence-item">
+            <span>{propertyScanAsset.name} · {propertyScanAsset.meshCount} meshes · {propertyScanAsset.triangleCount.toLocaleString()} triangles</span>
+            <button onClick={() => { setPropertyScanAsset(null); setPropertyScanKnownExtentMm(''); setPropertyScanPosition([0, 0, 0]); setPropertyScanRotationY(0); setEvidenceStatus('3D scan preview closed.'); }}>Close scan preview</button>
+          </div>
+          <div className="scan-alignment-controls" data-testid="scan-alignment-controls">
+            <strong>Register scan against the property draft</strong>
+            <p>Enter the scan's known longest bounding-box extent to convert it to metres, then adjust its position and Y rotation to align it with the traced property. This is manual registration, not AI reconstruction.</p>
+            <label>Known longest scan extent (mm)
+              <input type="number" min="0.01" step="1" aria-label="Known longest scan extent (mm)" value={propertyScanKnownExtentMm} onChange={event => setPropertyScanKnownExtentMm(event.currentTarget.value)} />
+            </label>
+            <div className="scan-alignment-offsets">
+              {(['X', 'Y', 'Z'] as const).map((axis, index) => <label key={axis}>Scan offset {axis} (m)
+                <input type="number" step="0.1" aria-label={`Scan offset ${axis} (m)`} value={propertyScanPosition[index]} onChange={event => { if (event.currentTarget.value.trim() !== '') updatePropertyScanOffset(index, Number(event.currentTarget.value)); }} />
+              </label>)}
+              <label>Scan rotation Y (degrees)
+                <input type="number" step="1" aria-label="Scan rotation Y (degrees)" value={propertyScanRotationY} onChange={event => { if (event.currentTarget.value.trim() !== '') setPropertyScanRotationY(Number(event.currentTarget.value)); }} />
+              </label>
+            </div>
+            <div className="panel-actions">
+              <button className="secondary" onClick={() => { setPropertyScanPosition([0, 0, 0]); setPropertyScanRotationY(0); }}>Reset alignment</button>
+            </div>
+            <p className="muted">{propertyScanRegistration ? `Calibrated at ${propertyScanRegistration.scaleMetersPerSourceUnit.toFixed(6)} m per source unit. Scan overlay and property draft share metre coordinates.` : 'Scan remains in standalone preview mode until a valid known extent is entered.'} Source asset remains unchanged and local to this session.</p>
+          </div>
+        </>}
         {evidenceItems.length > 0 ? <div className="evidence-list">
           <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
           {evidenceItems.map((item) => <div className="evidence-item" key={item.id}><span>{item.name} · {item.role} · {item.mimeType}</span><button onClick={() => removeEvidence(item.id)}>Remove</button></div>)}
