@@ -223,3 +223,16 @@ The package uses the repository's bounded, uncompressed ZIP reader/writer: 60 MB
 **Known limitation:** this version does not persist an unfinished trace-editor session (calibration points, in-progress room polygons, unbuilt opening annotations or AI suggestions). Save after building a 3D property draft to preserve the generated geometry. A complete trace-session snapshot and richer project history remain future work. It is a local file workflow; no cloud upload occurs.
 
 **Automated verification:** GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed the full pipeline, including browser E2E for export/reopen of property geometry, original floor-plan and scan bytes, and restored scan alignment.
+
+
+## Floor-plan trace-session persistence — 24 December 2026
+
+Property package version 1 now optionally includes a validated trace-session snapshot bound to the same packaged floor-plan evidence set by project membership. It preserves:
+- source image name and dimensions;
+- calibration mode, known-length input, selected calibration points and scale observations;
+- room names, room polygons, selected/entry room and any in-progress room polygon;
+- generated plan transform, selected host wall, opening type and in-progress opening endpoints.
+
+On project open, the editor waits for the floor-plan image to load, checks its dimensions against the saved snapshot, then restores the editor state and generated property draft. Invalid snapshots are ignored with an actionable editor status.
+
+Pending AI room proposals, AI warnings, active vertex-drag pointer state, and transient camera/viewport state are not saved. The user must explicitly save the project after changes; autosave/recovery remains future work.
