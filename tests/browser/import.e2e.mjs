@@ -221,7 +221,7 @@ try {
   assert.equal(portableResult.evidenceFiles[0].name, 'supplier-spec.pdf');
   assert.deepEqual([...portableResult.evidenceFiles[0].bytes], [...await readFile(supplierSpecPath)]);
   await page.locator('input[type="file"][accept*=".holo.zip"]').setInputFiles(portablePath);
-  await page.getByText(/Opened .* evidence attachment\\(s\\) verified/).waitFor();
+  await page.getByText(/Opened .* evidence attachment[(]s[)] verified/).waitFor();
   await housingNode.click();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
