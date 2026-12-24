@@ -130,7 +130,7 @@ function App() {
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
-  const [reparentTargetId, setReparentTargetId] = useState('');
+  const [reparentTarget, setReparentTarget] = useState<{ entityId: string; parentId: string }>({ entityId: '', parentId: '' });
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const [refMm, setRefMm] = useState(140);
@@ -863,9 +863,9 @@ function App() {
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
   const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
-  useEffect(() => {
-    setReparentTargetId(selectedPart?.parentId ?? '');
-  }, [selectedPart?.id, selectedPart?.parentId]);
+  const reparentTargetId = reparentTarget.entityId === selectedPart?.id
+    ? reparentTarget.parentId
+    : (selectedPart?.parentId ?? '');
   const materialsById = useMemo(() => {
     const index = new Map<string, any>();
     scene.materials.forEach((material: any) => index.set(material.id, material));
@@ -1126,6 +1126,7 @@ function App() {
       const parentId = reparentTargetId || null;
       const next = applySceneCommand(scene, { type: 'entity.reparent', entityId: selectedPart.id, parentId });
       setHistory(current => [...current, next]);
+      setReparentTarget({ entityId: selectedPart.id, parentId: parentId ?? '' });
       setAiPreview(null);
       setGesturePreview(null);
       setStatus(parentId
@@ -1361,7 +1362,7 @@ function App() {
           </dl>
           <div className="reparent-controls" data-testid="reparent-controls">
             <label className="field-label" htmlFor="part-parent-assembly">Parent assembly</label>
-            <select id="part-parent-assembly" aria-label="Parent assembly" value={reparentTargetId} onChange={event => setReparentTargetId(event.target.value)}>
+            <select id="part-parent-assembly" aria-label="Parent assembly" value={reparentTargetId} onChange={event => setReparentTarget({ entityId: selectedPart.id, parentId: event.target.value })}>
               <option value="">Scene root</option>
               {assemblies.filter((assembly: any) => assembly.id !== selectedPart.id).map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
             </select>
