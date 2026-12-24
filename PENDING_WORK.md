@@ -832,3 +832,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Added an explicit image-coordinate bounds check for floor-plan pointer interactions, preventing letterbox-margin clicks from entering calibration, room or opening traces.
 - Added unit tests for in-bounds points, inclusive image edges, out-of-bounds margins and malformed inputs.
 - Acceptance: full unit/build/browser CI must pass with the guard enabled; later manual validation should include tall/wide floor-plan aspect ratios and responsive viewport sizes.
+
+
+## 25 December 2026 — Assembly reparenting acceptance gate
+
+- Implemented on `codex/assembly-reparent-commands`: validated `entity.reparent` command, synchronized containment relationships, top-level detach, manufacturing UI control and undoable history integration.
+- Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must verify the component moves under a new parent and Undo restores the original hierarchy.
+- Follow-up: support creating subassemblies and reparenting assembly nodes; add explicit safeguards for moving a parent with descendants; then consider mate/joint authoring only after hierarchy editing is reliable.
