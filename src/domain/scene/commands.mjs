@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -136,6 +136,16 @@ export function applySceneCommand(scene, command) {
     next.relationships = next.relationships.filter((relationship) =>
       !(relationship.kind === 'contains' && (relationship.from === target.id || relationship.to === target.id))
     );
+    return validateScene(next);
+  }
+
+  if (command.type === 'asset.attachSourceDocument') {
+    const asset = command.asset;
+    if (!asset || typeof asset !== 'object' || Array.isArray(asset) || asset.kind !== 'source_document') {
+      throw new TypeError('asset.attachSourceDocument requires a source_document asset');
+    }
+    if (next.assets.some(existing => existing.id === asset.id)) throw new Error('Source document asset ID already exists');
+    next.assets.push(structuredClone(asset));
     return validateScene(next);
   }
 
