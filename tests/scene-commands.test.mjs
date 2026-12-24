@@ -243,3 +243,30 @@ test('entity.updatePartMetadata rejects invalid targets, values and evidence sta
     type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: null, evidenceStatus: 'fabricated'
   }), /Unsupported metadata evidence status/);
 });
+
+
+test('measured BOM metadata requires a valid evidence source asset', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    material: 'ABS',
+    evidenceStatus: 'measured'
+  }), /requires at least one evidence source asset/);
+  const withEvidence = structuredClone(scene);
+  withEvidence.assets.push({
+    id: 'supplier-spec',
+    kind: 'source_document',
+    uri: 'local://supplier-spec.pdf',
+    mediaType: 'application/pdf'
+  });
+  const next = applySceneCommand(withEvidence, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    material: 'ABS',
+    evidenceStatus: 'measured',
+    sourceRefs: ['supplier-spec']
+  });
+  assert.deepEqual(next.entities.find((entity) => entity.id === 'pen-body').attributeEvidence.partNumber.sourceRefs, ['supplier-spec']);
+});
