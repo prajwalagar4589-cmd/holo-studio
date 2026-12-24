@@ -595,3 +595,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — Fasteners in BOM inspector
 - The assembly tree now makes fastener entities selectable. The metadata editor supports fastener part number, physical material, per-entity quantity and independent evidence states.
 - Fasteners are included in BOM generation. Browser E2E adds a retaining clip and verifies its CSV export. CI pending.
+
+
+## 25 December 2026 — Nested assembly BOM multipliers
+- Added validated `entity.updateAssemblyQuantity` for assembly entities; positive whole numbers 1–1,000,000, default 1.
+- BOM quantity now multiplies a part/fastener's own quantity by all ancestor assembly quantities. Nested assembly multipliers compose; invalid values and unsafe-integer results are rejected.
+- Browser E2E verifies 3 units inside a quantity-2 subassembly become 6 BOM units and that scene export persists the assembly quantity. CI pending.
