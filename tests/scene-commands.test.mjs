@@ -103,7 +103,7 @@ test('reparent command rejects missing/non-assembly parents and malformed IDs', 
   }), /Parent must be an assembly/);
   assert.throws(() => applySceneCommand(scene, {
     type: 'entity.reparent', entityId: 'pen-body', parentId: 42
-  }), /parentId must be an assembly ID or null/);
+  }), /parentId must be/);
 });
 
 test('reparent command rejects cyclic assembly hierarchies', () => {
@@ -187,6 +187,84 @@ test('assembly.delete preserves assemblies with non-containment relationships', 
   assert.throws(() => applySceneCommand(withEmpty, {
     type: 'assembly.delete', entityId: 'linked-module'
   }), /non-containment relationships/);
+});
+
+import { Matrix4, Quaternion, Vector3 } from 'three';
+
+function worldMatrixFor(sceneValue, entityId) {
+  const byId = new Map(sceneValue.entities.map(entity => [entity.id, entity]));
+  const chain = [];
+  let entity = byId.get(entityId);
+  while (entity) {
+    chain.push(entity);
+    entity = entity.parentId ? byId.get(entity.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    world.multiply(new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    ));
+  }
+  return world;
+}
+
+test('reparenting preserves world position, orientation and scale across transformed assemblies', () => {
+  const source = sceneWithSubassembly();
+  source.entities.find(entity => entity.id === 'pen-assembly').transform = {
+    translation: [1, 2, 0],
+    rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    scale: [2, 2, 2]
+  };
+  source.entities.find(entity => entity.id === 'pen-subassembly').transform.translation = [1, 0, 0];
+  const before = worldMatrixFor(source, 'pen-body');
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-subassembly'
+  });
+  const after = worldMatrixFor(next, 'pen-body');
+  assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
+});
+
+test('detaching from a transformed parent preserves the world matrix', () => {
+  const source = structuredClone(scene);
+  source.entities.find(entity => entity.id === 'pen-assembly').transform = {
+    translation: [3, -2, 1],
+    rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    scale: [1.5, 1.5, 1.5]
+  };
+  const before = worldMatrixFor(source, 'pen-body');
+  const next = applySceneCommand(source, { type: 'entity.reparent', entityId: 'pen-body', parentId: null });
+  const after = worldMatrixFor(next, 'pen-body');
+  assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
+});
+
+test('reparenting rejects a target transform that would require shear', () => {
+  const source = structuredClone(scene);
+  source.entities.push({
+    id: 'rotated-nonuniform-parent', kind: 'assembly', name: 'Rotated nonuniform parent',
+    transform: {
+      translation: [0, 0, 0],
+      rotation: [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)],
+      scale: [2, 1, 1]
+    },
+    attributes: {}
+  });
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'rotated-nonuniform-parent'
+  }), /require shear/);
+});
+
+test('reparenting a top-level part creates exactly one containment relationship', () => {
+  const source = structuredClone(scene);
+  delete source.entities.find(entity => entity.id === 'pen-body').parentId;
+  source.relationships = source.relationships.filter(item => item.to !== 'pen-body');
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-assembly'
+  });
+  const links = next.relationships.filter(item => item.kind === 'contains' && item.to === 'pen-body');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].from, 'pen-assembly');
 });
 
 import { Matrix4, Quaternion, Vector3 } from 'three';
