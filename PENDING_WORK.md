@@ -707,3 +707,14 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add regression coverage for invalid configuration and valid custom clamp bounds.
 - [ ] Verify the full Node, Python, production-build, schema and browser E2E workflow on the resulting PR head.
 - [ ] Physically test two-hand gesture ordering, occlusion, camera framing and false positives on the target laptop.
+
+
+## Added follow-up — Imported component transform editing (24 December 2026)
+
+- [x] Expose per-component local position, rotation and scale controls in the imported assembly tree.
+- [x] Preserve transform overrides when visibility or isolate controls are used.
+- [x] Persist transforms through the existing portable project manifest and retain version-1 compatibility.
+- [x] Add browser E2E for edit → save → remove → reopen → verify transform restoration.
+- [ ] Verify TypeScript build, all Node/Python tests, schema validation and browser E2E on the new stacked branch.
+- [ ] Review interaction with nested parent transforms and InstancedMesh source nodes; the editor currently targets mesh-node local transforms.
+- [ ] Validate on representative real engineering assemblies; source-unit calibration and native CAD constraints remain separate work.
