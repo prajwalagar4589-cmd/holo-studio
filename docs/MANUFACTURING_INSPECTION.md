@@ -45,3 +45,11 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The existing flat pen scene remains supported: its migrated assembly root simply renders one level of child parts.
 - Current scope is inspection/navigation only. The UI does not yet create subassemblies, reparent parts, define mates/joints, solve constraints or perform motion simulation. Selection remains available for part entities; non-part entities are shown as structural labels.
 - This is a step toward manufacturing assembly workflows, not a claim of CAD constraint solving or engineering validation.
+
+
+## Undoable assembly reparenting — 25 December 2026
+
+- The canonical scene command layer now supports `entity.reparent` for assembly, part and fastener entities. The new parent must be an assembly; the root can be selected explicitly with `parentId: null`.
+- Reparenting updates the entity's `parentId` and its `contains` relationship together. Existing relationship evidence is preserved when possible; otherwise a unique relationship ID is generated.
+- The command clones and validates the resulting scene. Self-parenting, unknown/non-assembly parents and ancestor cycles are rejected. Existing scene history makes the operation undoable.
+- The manufacturing toolbar exposes a part reparent control. The initial UI supports moving selected parts between existing assemblies or to the top level; creating new subassemblies and reparenting assembly nodes are not yet exposed in the UI.
