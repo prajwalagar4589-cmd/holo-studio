@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createGestureSession, createLandmarkSmoother, createTwoHandScaleSession } from './gestures.mjs';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
+import { getCameraFramingStatus } from './cameraFraming.mjs';
 import { createMicrophoneMonitor, listAudioInputs, speakText } from './voice';
 import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
@@ -109,6 +110,7 @@ function App() {
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
   const [cameraPreviewStream, setCameraPreviewStream] = useState<MediaStream | null>(null);
+  const [cameraFraming, setCameraFraming] = useState(() => ({ state: 'idle', message: 'Activate the camera to check shirt-mounted framing.', handCount: 0 }));
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [voiceFeedback, setVoiceFeedback] = useState(false);
   const [twoHandScaleEnabled, setTwoHandScaleEnabled] = useState(true);
@@ -251,6 +253,8 @@ function App() {
   }, []);
 
   const handleGestureLandmarks = useCallback((landmarks: Landmark[] | null, secondaryLandmarks?: Landmark[] | null) => {
+    const framing = getCameraFramingStatus([landmarks, secondaryLandmarks]);
+    setCameraFraming(current => current.state === framing.state ? current : framing);
     const smoothed = landmarks ? smootherRef.current(landmarks) : smootherRef.current(null);
     const smoothedSecondary = secondaryLandmarks ? secondarySmootherRef.current(secondaryLandmarks) : secondarySmootherRef.current(null);
     const scaleEvent = twoHandScaleEnabledRef.current
@@ -412,6 +416,7 @@ function App() {
       cancelGesturePreview();
       setReticle(null);
       setGestureStatus('off');
+      setCameraFraming({ state: 'idle', message: 'Camera is in standby.', handCount: 0 });
       setStatus('Camera gestures off. Holo Studio is in standby; mouse and keyboard controls remain available.');
       if (voiceFeedback) speakText('Holo Studio standby');
       return;
@@ -814,7 +819,11 @@ function App() {
       </div>
       {cameraPreviewStream && <div className="camera-preview">
         <video ref={cameraPreviewRef} autoPlay muted playsInline aria-label="Live local gesture camera preview" />
-        <small>LIVE CAMERA PREVIEW · LOCAL ONLY · KEEP BOTH HANDS IN FRAME</small>
+        <small>LIVE CAMERA PREVIEW · LOCAL ONLY</small>
+        <div className={`camera-framing camera-framing--${cameraFraming.state}`} role="status" aria-live="polite">
+          <span className="camera-framing-dot" aria-hidden="true" />
+          <span>FRAMING CHECK · {cameraFraming.message}</span>
+        </div>
       </div>}
       <div className="audio-source">
         <label htmlFor="holo-audio-source">Microphone input</label>
