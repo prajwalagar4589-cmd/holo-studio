@@ -500,3 +500,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - No bounding-box volume is substituted. The BOM remains per-component mesh counts/statistics and does not invent component mass or cost.
 - Added calibration unit tests and browser E2E for an open triangle GLB, including the expected surface-area result and withheld volume/mass.
 - See [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19) and [Imported Mesh Analysis](docs/IMPORTED_MESH_ANALYSIS.md).
+
+
+### Imported mesh analysis verification — 24 December 2026
+- Run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed 201 Node tests, 16 Python tests, production build, scene schema validation and browser E2E.
+- The browser test verifies a calibrated open triangle GLB displays surface area but withholds enclosed volume and mass.
+- PR #19 remains draft/open, stacked on the full integrated candidate.
