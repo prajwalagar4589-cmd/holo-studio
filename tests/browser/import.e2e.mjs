@@ -247,6 +247,27 @@ try {
   await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
   assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
 
+  // Export a calibrated GLB from the visible transformed assembly.
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).click();
+  const glbDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export calibrated GLB' }).click();
+  const glbDownload = await glbDownloadPromise;
+  const exportedGlbPath = join(temp, 'edited-calibrated.glb');
+  await glbDownload.saveAs(exportedGlbPath);
+  const exportedGlb = await readFile(exportedGlbPath);
+  assert.equal(exportedGlb.toString('ascii', 0, 4), 'glTF');
+  assert.equal(exportedGlb.readUInt32LE(4), 2);
+  const jsonLength = exportedGlb.readUInt32LE(12);
+  assert.equal(exportedGlb.readUInt32LE(16), 0x4e4f534a);
+  const exportedDocument = JSON.parse(exportedGlb.toString('utf8', 20, 20 + jsonLength).trim());
+  const exportedMeshNodes = exportedDocument.nodes.filter(node => node.mesh !== undefined);
+  assert.equal(exportedMeshNodes.length, 2, 'Both visible mesh nodes should be exported');
+  const editedMeshNode = exportedMeshNodes.find(node => node.scale?.[0] === 1.5);
+  assert.ok(editedMeshNode, 'Edited mesh scale should be present in exported GLB');
+  assert.ok(Math.abs(editedMeshNode.translation[0] - 2.5) < 1e-6, 'Edited local translation should be present');
+  assert.ok(Math.abs(editedMeshNode.rotation[2] - Math.sin(15 * Math.PI / 360)) < 1e-6, 'Edited local rotation should be present');
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
+
   const portableDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save portable project' }).click();
   const portableDownload = await portableDownloadPromise;
