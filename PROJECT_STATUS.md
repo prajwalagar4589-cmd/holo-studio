@@ -494,3 +494,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed unit tests, production build, schema validation, Python service tests and browser E2E.
 - Browser E2E verified Save/Open round-trip for the generated property draft, original floor-plan and GLB scan evidence bytes, and scan alignment.
 - Real-user files and incomplete trace-editor session persistence still require validation/implementation.
+
+
+## 24 December 2026 — Floor-plan trace-session persistence (CI pending)
+
+- **Implemented:** Property package optionally stores the floor-plan editor session as well as the generated 3D draft.
+- **Restored state:** image dimensions, calibration points/measurements, room polygons, entry/selected room, current room polygon, editor mode, transform, selected wall and in-progress opening.
+- **Integrity:** Snapshot is strictly validated and image dimensions are checked after the source floor-plan loads.
+- **Not saved:** Pending AI suggestions/warnings, active pointer drag, viewport camera; autosave remains outstanding.
+- **Verification:** Unit and browser E2E coverage added; CI pending.
