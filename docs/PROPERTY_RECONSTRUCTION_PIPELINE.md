@@ -236,3 +236,10 @@ Property package version 1 now optionally includes a validated trace-session sna
 On project open, the editor waits for the floor-plan image to load, checks its dimensions against the saved snapshot, then restores the editor state and generated property draft. Invalid snapshots are ignored with an actionable editor status.
 
 Pending AI room proposals, AI warnings, active vertex-drag pointer state, and transient camera/viewport state are not saved. The user must explicitly save the project after changes; autosave/recovery remains future work.
+
+
+## Pointer bounds guard — 25 December 2026
+
+- Floor-plan pointer conversion now rejects SVG coordinates outside the source image bounds. This matters when the responsive SVG preserves image aspect ratio and letterboxes the viewer: clicks in the surrounding margin are ignored instead of becoming invalid scale/room/opening coordinates.
+- The bounds predicate is isolated in `src/domain/property/planImageCoordinates.mjs` and covered for interior points, exact image edges, letterbox margins and malformed dimensions.
+- The calibration E2E fixture also uses coordinates safely inside the displayed source image. Full CI is required after this addition.
