@@ -730,3 +730,9 @@ Append a new entry using this template:
 - Added browser assertions for the imported legacy assembly root and its `housing`/`shaft` children.
 - Also incorporated an imperative `getSessionSnapshot()` handle plus a synchronous snapshot ref so property-project saves can read current editor state rather than relying solely on effect timing.
 - Scope remains read-only. No reparenting, mates/joints, constraints, kinematics or interference detection. CI pending.
+
+
+## 25 December 2026 — Safe assembly reparenting increment
+- Added matrix-based world-transform-preserving `entity.reparent` to `src/domain/scene/commands.mjs` using Three.js transforms. It validates parent type, rejects descendant cycles, supports detaching to scene root and rejects sheared local transforms.
+- Added inspector dropdown and Apply parent change action; commits through scene history so Undo restores the previous parent and transform.
+- Added unit tests for world matrix preservation, root detachment, invalid/missing parents, cycles and shear. Browser E2E loads a nested assembly fixture, reparents the barrel into a subassembly, checks the tree link and undoes the operation. CI pending.
