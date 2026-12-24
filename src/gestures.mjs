@@ -160,6 +160,17 @@ export function createTwoHandScaleSession({
   minScaleFactor = 0.25,
   maxScaleFactor = 4
 } = {}) {
+  if (!Number.isFinite(pinchRatioThreshold) || pinchRatioThreshold <= 0 || pinchRatioThreshold > 1) {
+    throw new RangeError('Pinch ratio threshold must be greater than zero and at most one');
+  }
+  if (!Number.isFinite(minHandDistance) || minHandDistance <= 0) {
+    throw new RangeError('Minimum hand distance must be positive and finite');
+  }
+  if (!Number.isFinite(minScaleFactor) || minScaleFactor <= 0
+      || !Number.isFinite(maxScaleFactor) || maxScaleFactor < minScaleFactor) {
+    throw new RangeError('Scale factor bounds must be positive, finite and ordered');
+  }
+
   let active = false;
   let waitingForRelease = false;
   let startDistance = 0;
