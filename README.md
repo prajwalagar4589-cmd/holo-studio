@@ -684,3 +684,5 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Supported local file types: PDF, PNG/JPEG/WebP, UTF-8 text/CSV/JSON, STEP and DXF. Each file is limited to 2 MB; content is embedded as base64 in the scene document and SHA-256 is recorded.
 - Basic signatures/format checks are applied to PDF and image files; JSON, STEP and DXF text formats receive structural checks. This is not malware scanning, document authenticity verification or engineering approval.
 - Attachments stay in the browser and exported scene; no server upload is performed. The browser regression test verifies the embedded bytes survive scene export and that the linked evidence state is retained.
+
+- Scene-embedded source documents are limited to 4 MB total per scene (in addition to the 2 MB per-file cap) to protect scene load/export size.
