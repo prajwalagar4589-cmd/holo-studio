@@ -628,3 +628,29 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Run real local Ollama/Gemma inference on the founder's Windows laptop and record latency, memory use and output quality.
 - [ ] Perform physical camera framing, gesture accuracy, double-click button and earpiece tests.
 - [ ] Complete remaining product gaps listed above; CI success does not mean production readiness.
+
+
+## 24 December 2026 — Integration hardening sprint
+
+### Local AI HTTP boundary
+- [x] Reject browser POST requests from origins outside the explicit local Vite development/preview allowlist.
+- [x] Require JSON content type on AI endpoints; reject ordinary form submissions.
+- [x] Keep origin-less requests for deliberate local CLI/test clients; keep service loopback-only.
+- [x] Add HTTP response no-store and nosniff headers.
+- [x] Add a shared one-request-at-a-time inference gate for text and vision; return 429 for contention.
+- [x] Add unit and HTTP-level tests for trusted/untrusted origins, content types and busy responses.
+- [ ] Consider a production-grade authentication/authorization design before any remote or multi-user deployment; do not expose the current local service remotely.
+
+### Camera lifecycle and performance
+- [x] Make asynchronous MediaPipe initialization cancellation-safe across model loading, camera permission and video startup.
+- [x] Dispose late-arriving resources when the user stops/restarts before initialization completes.
+- [x] Pause frame inference when the document is hidden and reset gesture state.
+- [x] Prevent a stale React startup promise from reactivating gestures after stop.
+- [ ] Browser-test stop-during-permission-prompt, rapid repeated start/stop, hidden-tab recovery and camera disconnect.
+- [ ] Measure one-hand/two-hand latency, frame rate and memory on the founder's Windows laptop and chest-mounted camera.
+
+### Verification
+- [x] Run #1153 passed Node tests, TypeScript/Vite build, scene schema validation and Python service tests.
+- [ ] Record final browser E2E outcome for run #1153.
+- [ ] Obtain Claude/Freecode review of PR #18 and parent integration PR #16.
+- [ ] Do not merge until the parent integration candidate is reviewed and founder-approved.
