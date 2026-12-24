@@ -439,6 +439,7 @@ try {
   assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-subassembly');
   await reparentPage.getByRole('button', { name: 'Undo' }).click();
   assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-assembly');
+  assert.equal(await reparentPage.getByLabel('Parent assembly').inputValue(), 'pen-assembly', 'Undo should reset the parent selector to the restored hierarchy');
   assert.deepEqual(reparentPageErrors, [], 'Reparent browser runtime errors: ' + reparentPageErrors.join('; '));
   await reparentPage.close();
 
