@@ -111,10 +111,13 @@ try {
   const fastenerScenePath = join(temp, 'fastener-metadata.holo-scene.json');
   const assemblyBomPath = join(temp, 'assembly-quantity-bom.csv');
   const assemblyScenePath = join(temp, 'assembly-quantity.holo-scene.json');
+  const sourceDocumentPath = join(temp, 'supplier-datasheet.pdf');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
   await writeFile(floorPlanPath, makePng());
+  const sourceDocumentBytes = Buffer.from('%PDF-1.7\\n% Holo Studio E2E source attachment\\n');
+  await writeFile(sourceDocumentPath, sourceDocumentBytes);
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -179,11 +182,22 @@ try {
   await housingNode.waitFor();
   await housingNode.click();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
+  await page.locator('#bom-source-document').setInputFiles(sourceDocumentPath);
+  await page.getByText(/Attached supplier-datasheet.pdf to the scene/).waitFor();
+  const sourceRow = page.locator('.source-document-row').filter({ hasText: 'supplier-datasheet.pdf' });
+  const sourceDownloadPromise = page.waitForEvent('download');
+  await sourceRow.getByRole('button', { name: 'Open' }).click();
+  const sourceDownload = await sourceDownloadPromise;
+  const openedSourcePath = join(temp, 'opened-source-document.pdf');
+  await sourceDownload.saveAs(openedSourcePath);
+  assert.deepEqual(await readFile(openedSourcePath), sourceDocumentBytes);
+  await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   await page.getByLabel('Quantity per modeled component').fill('3');
   await page.getByLabel('Part number evidence').selectOption('observed');
   await page.getByLabel('Physical material evidence').selectOption('observed');
+  await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
   const metadataSceneDownloadPromise = page.waitForEvent('download');
@@ -195,7 +209,10 @@ try {
   assert.equal(savedHousing.attributes.partNumber, 'HS-HOUSING-001');
   assert.equal(savedHousing.attributes.material, 'ABS');
   assert.equal(savedHousing.attributes.quantity, 3);
-  assert.equal(savedHousing.attributeEvidence.partNumber.status, 'observed');
+  assert.equal(savedHousing.attributeEvidence.partNumber.status, 'measured');
+  const sourceAsset = metadataSceneDocument.scene.assets.find(asset => asset.id === savedHousing.attributeEvidence.partNumber.sourceRefs[0]);
+  assert.equal(sourceAsset.name, 'supplier-datasheet.pdf');
+  assert.deepEqual(Buffer.from(sourceAsset.embeddedData.data, 'base64'), sourceDocumentBytes);
   assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
   const sceneBomDownloadPromise = page.waitForEvent('download');
@@ -208,7 +225,11 @@ try {
   assert.match(sceneBomCsv, /"HS-HOUSING-001","housing","3"/);
   assert.match(sceneBomCsv, /"ABS"/);
   assert.match(sceneBomCsv, /Material evidence/);
-  assert.match(sceneBomCsv, /"observed","observed"/);
+  assert.match(sceneBomCsv, /Part number sources/);
+  assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
+  assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
+  await sourceRow.getByRole('button', { name: 'Remove' }).click();
+  await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
   await page.getByText(/Draft manufacturing BOM exported: 4 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
