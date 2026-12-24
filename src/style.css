@@ -180,3 +180,10 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .metadata-form h4{margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9fc6dc}
 .metadata-form input,.metadata-form select{width:100%;min-width:0}
 .metadata-form .muted{margin:2px 0 0;font-size:11px;line-height:1.45}
+
+.metadata-form .check-row{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.4;color:#b8c9d5}
+.metadata-form .check-row input,.metadata-form .source-document-row input{width:auto;min-width:0;margin:2px 0 0;accent-color:#57c7e8}
+.source-document-list{display:grid;gap:8px;padding:8px;border:1px solid #29465a;border-radius:8px;background:rgba(5,16,26,.5)}
+.source-document-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:11px;overflow-wrap:anywhere}
+.source-document-row>span{font-weight:600;color:#d7e5ed}
+.source-document-row label{display:flex;gap:5px;align-items:center;color:#a9bfce}
