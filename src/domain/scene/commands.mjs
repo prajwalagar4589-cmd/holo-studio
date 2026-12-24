@@ -27,7 +27,14 @@ function reparentEntity(scene, entity, command) {
     throw new TypeError('parentId must be a non-empty assembly ID or null');
   }
   if (parentId === entity.id) throw new Error('An entity cannot parent itself');
-  if (parentId === (entity.parentId ?? null)) return;
+  if (!['assembly', 'part', 'fastener'].includes(entity.kind)) {
+    throw new Error('Only assembly, part and fastener entities can be reparented');
+  }
+  const previousContains = scene.relationships.find(relationship => relationship.kind === 'contains' && relationship.to === entity.id);
+  const containmentAlreadyMatches = parentId === null
+    ? !previousContains
+    : previousContains?.from === parentId;
+  if (parentId === (entity.parentId ?? null) && containmentAlreadyMatches) return;
 
   const entitiesById = new Map(scene.entities.map(item => [item.id, item]));
   let newParent = null;
@@ -67,6 +74,27 @@ function reparentEntity(scene, entity, command) {
     rotation: rotation.normalize().toArray(),
     scale: scale.toArray()
   };
+
+  scene.relationships = scene.relationships.filter(relationship => !(relationship.kind === 'contains' && relationship.to === entity.id));
+  if (parentId !== null) {
+    const relationshipId = previousContains?.id ?? (() => {
+      const usedIds = new Set([
+        scene.sceneId,
+        ...scene.entities.map(item => item.id),
+        ...scene.relationships.map(item => item.id),
+        ...scene.assets.map(item => item.id),
+        ...scene.materials.map(item => item.id),
+        ...(scene.revisions ?? []).map(item => item.id)
+      ]);
+      let index = 1;
+      let candidate = `rel-contains-${index}`;
+      while (usedIds.has(candidate)) candidate = `rel-contains-${++index}`;
+      return candidate;
+    })();
+    scene.relationships.push(previousContains
+      ? { ...previousContains, id: relationshipId, from: parentId, to: entity.id }
+      : { id: relationshipId, kind: 'contains', from: parentId, to: entity.id });
+  }
 }
 
 function multiplyQuaternions(a, b) {
