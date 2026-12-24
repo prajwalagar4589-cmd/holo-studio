@@ -666,3 +666,13 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Repeated part numbers are grouped only when component name and material match. Components without part numbers remain separate rows so missing identifiers stay visible.
 - Missing part numbers/materials are counted in the export status. CSV cells are quoted and formula-like values are neutralized for spreadsheet safety.
 - No cost, supplier, certification or engineering approval is inferred. Unit tests and browser download E2E added; CI pending.
+
+
+### 2026-12-25 — Codex — Evidence-aware part metadata on Freecode BOM foundation
+
+- Integrated the unique metadata editor onto the shared hierarchy/BOM branches (#42/#43) rather than keeping duplicate assembly/BOM implementations.
+- Added undoable part/fastener metadata editing for part number and physical material, with evidence status and optional linked source assets. User-entered values default to observed; measured requires a source asset.
+- Corrected BOM material extraction to use physical `attributes.material`, not renderer `materialRefs` or colour swatches.
+- Added inspector controls and browser E2E that saves metadata, exports the CSV and checks the downloaded part number/material.
+- Branch: `codex/part-metadata-on-hierarchy-bom`, stacked on PR #43. CI pending.
+- No cost, supplier, lead-time or engineering verification is inferred.
