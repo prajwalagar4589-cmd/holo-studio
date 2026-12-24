@@ -657,3 +657,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Browser E2E now covers moving a subassembly beneath another assembly and undoing that move, in addition to part reparenting and empty-assembly deletion.
 - Branch: `codex/assembly-node-reparent`, stacked on PR #39. CI pending.
 - Constraints and mechanical mates are still not implemented; this feature changes only the assembly tree structure.
+
+
+### 2026-12-25 — Codex — Canonical scene BOM export
+
+- Added a hierarchy-aware BOM builder for canonical part/fastener entities. Repeated entities group only when part number, component name and material match; unnumbered parts stay separate.
+- Exported CSV includes quantities, materials, hierarchy paths, part-number evidence and source entity IDs. Spreadsheet formula-leading values are neutralized.
+- Added summary counts for missing part numbers and unspecified materials, plus unit and browser download coverage.
+- Branch: `codex/scene-bom-export`, stacked on PR #40. CI pending.
+- No cost, supplier, lead-time or manufacturing-process data is inferred; BOM is a draft based on current scene metadata.
