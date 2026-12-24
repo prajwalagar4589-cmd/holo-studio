@@ -61,3 +61,11 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The manufacturing toolbar exposes a create-subassembly action when a part is selected. The new group is created alongside the selected part under its current parent, then selected as the target for reparenting.
 - Creation and reparenting are separate scene-history entries, so each action can be undone independently. The selected part can then be moved into the new group using the existing validated reparent command.
 - This remains structural organization only. It does not infer mechanical function, mates, clearances or assembly constraints.
+
+
+## Safe empty-assembly deletion — 25 December 2026
+
+- The canonical scene command layer now supports `assembly.delete`, but only for empty assembly nodes. A non-empty assembly is rejected so child components cannot be orphaned or silently discarded.
+- Containment relationships to/from the deleted empty assembly are removed. If non-containment relationships (for example, mates or references) still point to the assembly, deletion is rejected until those relationships are explicitly resolved.
+- The manufacturing tree allows selecting assembly nodes. The Delete empty assembly action is enabled only when the selected assembly has no child entities; the existing scene history makes deletion undoable.
+- This is conservative hierarchy cleanup, not a general cascade delete.
