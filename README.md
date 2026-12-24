@@ -500,3 +500,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - **Activation race:** The React UI now checks tracker identity after asynchronous startup so an older start promise cannot reactivate gestures after the user has stopped them.
 - **Tests:** Added async session generation tests and Python HTTP-boundary/concurrency tests. Run #1153 passed Node tests, TypeScript/Vite build, schema validation and Python service tests; browser E2E was still running when this log entry was written.
 - **Review:** [PR #18](https://github.com/prajwalagar4589-cmd/holo-studio/pull/18) is a focused draft stacked on the integrated candidate branch. No merge performed.
+
+
+### Verification follow-up — 24 December 2026
+- Run #1153 passed all jobs, including browser E2E, for the local AI request-boundary and camera lifecycle hardening.
+- The CI pipeline was updated to use read-only permissions, per-PR concurrency cancellation, job timeouts, npm cache and reproducible `npm ci` in both test and browser jobs.
+- Updated workflow run [#1154](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555207616) passed every job, including browser E2E.
+- PR #18 remains draft/open and stacked on the integrated candidate.
