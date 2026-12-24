@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createGestureSession, createLandmarkSmoother, createTwoHandScaleSession } from './gestures.mjs';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
+import { getCameraFramingStatus } from './cameraFraming.mjs';
 import { createMicrophoneMonitor, listAudioInputs, speakText } from './voice';
 import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
@@ -109,6 +110,7 @@ function App() {
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
   const [cameraPreviewStream, setCameraPreviewStream] = useState<MediaStream | null>(null);
+  const [cameraFraming, setCameraFraming] = useState(() => ({ state: 'idle', message: 'Activate the camera to check shirt-mounted framing.', handCount: 0 }));
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [voiceFeedback, setVoiceFeedback] = useState(false);
   const [twoHandScaleEnabled, setTwoHandScaleEnabled] = useState(true);
@@ -132,6 +134,7 @@ function App() {
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
+  const activationGenerationRef = useRef(0);
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
   const micMonitorRef = useRef<MicrophoneMonitor | null>(null);
   const importedBomRows = useMemo(() => importedAsset ? buildImportedBom(importedAsset.root) : [], [importedAsset]);
@@ -251,6 +254,8 @@ function App() {
   }, []);
 
   const handleGestureLandmarks = useCallback((landmarks: Landmark[] | null, secondaryLandmarks?: Landmark[] | null) => {
+    const framing = getCameraFramingStatus([landmarks, secondaryLandmarks]);
+    setCameraFraming(current => current.state === framing.state ? current : framing);
     const smoothed = landmarks ? smootherRef.current(landmarks) : smootherRef.current(null);
     const smoothedSecondary = secondaryLandmarks ? secondarySmootherRef.current(secondaryLandmarks) : secondarySmootherRef.current(null);
     const scaleEvent = twoHandScaleEnabledRef.current
@@ -407,10 +412,13 @@ function App() {
       return;
     }
     if (gestureStatus === 'active' || gestureStatus === 'starting') {
+      activationGenerationRef.current += 1;
       trackerRef.current?.stop();
       trackerRef.current = null;
       cancelGesturePreview();
       setReticle(null);
+      setCameraPreviewStream(null);
+      setCameraFraming({ state: 'idle', message: 'Camera is in standby.', handCount: 0 });
       setGestureStatus('off');
       setStatus('Camera gestures off. Holo Studio is in standby; mouse and keyboard controls remain available.');
       if (voiceFeedback) speakText('Holo Studio standby');
@@ -420,25 +428,32 @@ function App() {
       setStatus('Accept or discard the AI concept preview before activating gesture commands.');
       return;
     }
+    const activationGeneration = ++activationGenerationRef.current;
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
+    let tracker: HandTracker | null = null;
     try {
       const { createHandTracker } = await import('./handTracking');
-      const tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
+      if (activationGenerationRef.current !== activationGeneration) return;
+      tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
+      if (activationGenerationRef.current !== activationGeneration || trackerRef.current !== tracker) {
+        tracker.stop();
+        return;
+      }
       void refreshCameraDevices();
       setGestureStatus('active');
       setStatus(twoHandScaleEnabled ? 'Hand tracking active locally. Point to select, pinch-drag to move, two-hand pinch to scale, open hand to explode.' : 'Hand tracking active locally. Point to select, pinch-drag to move, open hand to explode.');
       if (voiceFeedback) speakText('Holo Studio online');
     } catch {
+      if (activationGenerationRef.current !== activationGeneration || (tracker && trackerRef.current !== tracker)) return;
       trackerRef.current = null;
       setCameraPreviewStream(null);
       setGestureStatus('error');
       setStatus('Could not start the camera. Check browser permission - mouse and keyboard controls still work.');
     }
   }
-
   toggleGesturesRef.current = toggleGestures;
 
   useEffect(() => {
@@ -814,7 +829,11 @@ function App() {
       </div>
       {cameraPreviewStream && <div className="camera-preview">
         <video ref={cameraPreviewRef} autoPlay muted playsInline aria-label="Live local gesture camera preview" />
-        <small>LIVE CAMERA PREVIEW · LOCAL ONLY · KEEP BOTH HANDS IN FRAME</small>
+        <small>LIVE CAMERA PREVIEW · LOCAL ONLY</small>
+        <div className={`camera-framing camera-framing--${cameraFraming.state}`} role="status" aria-live="polite">
+          <span className="camera-framing-dot" aria-hidden="true" />
+          <span>FRAMING CHECK · {cameraFraming.message}</span>
+        </div>
       </div>}
       <div className="audio-source">
         <label htmlFor="holo-audio-source">Microphone input</label>

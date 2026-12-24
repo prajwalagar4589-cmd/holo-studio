@@ -556,3 +556,29 @@ Append a new entry using this template:
 - Updated PR #21's branch with the latest PR #20 base using a two-parent merge commit; no source feature changes were introduced by the sync.
 - GitHub Actions run [#1182](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
 - PR #21 reports clean mergeability and remains draft/open.
+
+
+## 2026-12-24 — ChatGPT — Chest-camera framing feedback
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Improve the first-build shirt/collar camera setup with live framing feedback using the existing local hand landmarks.
+- **Branch:** `codex/chest-camera-framing-calibration`.
+- **Commit / PR:** Implementation branch opened from the current PR #21 stack; PR link to be added after CI is available.
+- **Files changed:** `src/cameraFraming.mjs`, `tests/cameraFraming.test.mjs`, `src/main.tsx`, `src/style.css`, `docs/CHEST_CAMERA_FRAMING.md`.
+- **Tests run and results:** Added five deterministic Node tests for no-hands, one/two-hand good framing, edge warnings, small-hand warnings and malformed input. Tests have not yet been executed in this remote editing session; CI must verify them.
+- **Status:** Implemented as advisory UI logic; hardware/camera framing remains unverified.
+- **Limitations or risks:** Landmark bounds indicate image framing only. They do not estimate physical distance, camera orientation, calibration accuracy or tracking confidence. The user must validate the shirt clip in real conditions.
+- **Next action requested:** Run CI and review the UI. On the founder's laptop, test collar/button-placket camera placement with hands low near chest level, both seated and standing. Tune thresholds only from recorded test observations.
+
+
+## 2026-12-24 — ChatGPT — Cancel-safe camera startup
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Prevent late MediaPipe/WASM/model/camera startup from reopening the camera after the user has cancelled activation, including cancellation while the dynamic module import is pending.
+- **Branch:** `codex/chest-camera-framing-calibration`.
+- **Commit / PR:** [PR #22](https://github.com/prajwalagar4589-cmd/holo-studio/pull/22), follow-up commits on the same branch.
+- **Files changed:** `src/asyncSession.mjs`, `tests/asyncSession.test.mjs`, `src/handTracking.ts`, `src/main.tsx`.
+- **Tests run and results:** Added three deterministic generation-gate tests. The helper tests will be executed locally; GitHub Actions must verify TypeScript build and the full suite. Physical permission-prompt cancellation still needs browser validation.
+- **Status:** Implemented; automated CI pending.
+- **Limitations or risks:** MediaPipe WASM/model assets still download from their configured public CDNs on first use. Camera frames remain local. This change does not make model assets offline-capable.
+- **Next action requested:** Review cancellation paths and confirm that a late permission prompt cannot reactivate tracking after standby.

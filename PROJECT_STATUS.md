@@ -408,3 +408,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ### Section-cut branch integration check — 24 December 2026
 - PR #21 was updated with the latest PR #20 base; GitHub reports clean mergeability.
 - Run #1182 passed all jobs including browser E2E on the synchronised head.
+
+
+## 2026-12-24 — Chest-camera framing feedback
+
+- **Implemented (CI pending):** Live advisory framing status based on existing local hand landmarks; no additional camera stream or data transfer.
+- **Not verified:** Actual shirt/collar clip position, seated/standing comfort, lighting tolerance and target-laptop tracking performance.
+- **Next:** Run automated CI, then validate with the founder's actual camera and shirt setup.

@@ -140,3 +140,6 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .plan-trace-room-list span{color:#819eaf;font-size:11px}
 .room-vertex-handle{cursor:grab;touch-action:none}
 .room-vertex-handle:active{cursor:grabbing}
+
+
+.camera-framing{display:flex;align-items:center;gap:7px;margin-top:3px;padding:7px 8px;border:1px solid #31546b;border-radius:6px;background:#0b1d2a;color:#a9c3d5;font-size:10px;line-height:1.4}.camera-framing-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#7897aa}.camera-framing--good .camera-framing-dot{background:#65c7a0;box-shadow:0 0 8px #65c7a0}.camera-framing--edge .camera-framing-dot,.camera-framing--small .camera-framing-dot{background:#e6b75b}.camera-framing--none .camera-framing-dot{background:#7897aa}
