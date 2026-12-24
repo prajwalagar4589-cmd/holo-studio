@@ -909,6 +909,8 @@ function App() {
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
     setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
     setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
+    setAnnotationDraft('');
+    setAnnotationSeverity('info');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
