@@ -9,7 +9,7 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/w
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 export interface HandTracker {
-  start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void>;
+  start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void, onStreamEnded?: () => void): Promise<void>;
   stop(): void;
 }
 
@@ -52,7 +52,7 @@ export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandT
     landmarker = null;
   }
 
-  async function start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void> {
+  async function start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void, onStreamEnded?: () => void): Promise<void> {
     if (running) return;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser or context');
     running = true;
@@ -147,6 +147,7 @@ export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandT
         if (isCurrent()) {
           onLandmarks(null, null);
           stop();
+          onStreamEnded?.();
         }
       };
       document.addEventListener('visibilitychange', onVisibilityChange);
