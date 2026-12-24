@@ -98,11 +98,13 @@ export function applySceneCommand(scene, command) {
     if (typeof command.partNumber === 'string' && command.partNumber.length > 128) {
       throw new RangeError('partNumber must be 128 characters or fewer');
     }
-    if (command.materialId !== null && typeof command.materialId !== 'string') {
-      throw new TypeError('materialId must be a material ID or null');
+    if (command.material !== null && typeof command.material !== 'string') {
+      throw new TypeError('material must be a string or null');
     }
-    const material = command.materialId === null ? null : next.materials.find((item) => item.id === command.materialId);
-    if (command.materialId !== null && !material) throw new Error('Unknown material');
+    if (typeof command.material === 'string' && command.material.length > 128) {
+      throw new RangeError('material must be 128 characters or fewer');
+    }
+    const material = typeof command.material === 'string' ? command.material.trim() : '';
     const evidenceStatus = command.evidenceStatus ?? 'observed';
     if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
       throw new Error('Unsupported metadata evidence status');
@@ -122,15 +124,15 @@ export function applySceneCommand(scene, command) {
     }
 
     if (material) {
-      entity.materialRefs = [material.id];
+      entity.attributes.material = material;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
-      entity.attributeEvidence.materialRefs = {
+      entity.attributeEvidence.material = {
         status: evidenceStatus,
-        notes: 'Material selected by a user in Holo Studio.'
+        notes: 'Physical material entered by a user in Holo Studio.'
       };
     } else {
-      delete entity.materialRefs;
-      if (entity.attributeEvidence) delete entity.attributeEvidence.materialRefs;
+      delete entity.attributes.material;
+      if (entity.attributeEvidence) delete entity.attributeEvidence.material;
     }
     if (entity.attributeEvidence && Object.keys(entity.attributeEvidence).length === 0) delete entity.attributeEvidence;
     return validateScene(next);
