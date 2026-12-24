@@ -394,3 +394,17 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Original source bytes and SHA-256 verification are retained; overrides are applied only after asset integrity checks.
 - Run #1170 passed 205/205 Node tests, 16/16 Python tests, production build, schema validation and browser E2E.
 - PR #20 is open/draft and stacked on PR #19 and PR #16; not merged.
+
+
+## 24 December 2026 — Imported mesh section-cut prototype
+
+- Added reversible X/Y/Z visual half-space clipping in the manufacturing imported-model viewport.
+- Material clipping state is preserved/restored; source asset bytes are unchanged.
+- No cap generation, section drawing, cross-sectional area or CAD validation.
+- Run #1177 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16; not merged.
+
+
+### Section-cut branch integration check — 24 December 2026
+- PR #21 was updated with the latest PR #20 base; GitHub reports clean mergeability.
+- Run #1182 passed all jobs including browser E2E on the synchronised head.

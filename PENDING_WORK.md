@@ -660,3 +660,20 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Run #1170 passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - [ ] Add transform editing with undo/redo and portable round-trip only after a clear UX/coordinate convention.
 - [ ] Add section analysis and STEP/native CAD support.
+
+
+## 24 December 2026 — Visual section cut
+
+- [x] Add reversible X/Y/Z half-space clipping plane to imported model viewport.
+- [x] Add axis, offset and center controls.
+- [x] Preserve existing material clipping planes and restore on cleanup.
+- [x] Add unit and browser E2E coverage.
+- [x] Run #1177 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- [ ] Add capped section geometry only after robust topology/triangulation handling is specified and tested.
+- [ ] Validate sectioning on real large engineering models and profile performance.
+
+
+### Stacked branch verification — 24 December 2026
+- [x] Synchronise PR #21 with the latest PR #20 base.
+- [x] Run #1182 passed full test/build/schema/browser E2E on the synchronised head.
+- [ ] Complete human code review and founder approval before merging any PR in the stack.

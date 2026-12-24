@@ -11,6 +11,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
+import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
 import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
@@ -69,6 +70,12 @@ function FrameStats({ onSample }: { onSample: (value: FrameSnapshot) => void }) 
   return null;
 }
 
+function createClippingRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.localClippingEnabled = true;
+  return renderer;
+}
+
 function App() {
   const [workspace, setWorkspace] = useState<'rnd' | 'property'>('rnd');
   const [walkMode, setWalkMode] = useState(false);
@@ -118,6 +125,9 @@ function App() {
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const [assetKnownLongestExtentMm, setAssetKnownLongestExtentMm] = useState('');
   const [assetMaterial, setAssetMaterial] = useState('ABS');
+  const [sectionEnabled, setSectionEnabled] = useState(false);
+  const [sectionAxis, setSectionAxis] = useState<'x' | 'y' | 'z'>('x');
+  const [sectionOffset, setSectionOffset] = useState(0);
   const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
@@ -137,6 +147,15 @@ function App() {
       return null;
     }
   }, [importedAsset, assetKnownLongestExtentMm, assetMaterial]);
+  useEffect(() => {
+    if (!importedAsset || !sectionEnabled) return;
+    try {
+      return applyLocalSectionPlane(importedAsset.root, createSectionPlane(sectionAxis, sectionOffset));
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not apply the section cut.');
+    }
+  }, [importedAsset, sectionEnabled, sectionAxis, sectionOffset]);
+
   const importedMeshRows = useMemo(() => {
     if (!importedAsset) return [];
     const rows: Array<{ path: string; name: string; visible: boolean; triangles: number }> = [];
@@ -519,6 +538,9 @@ function App() {
       setImportedAsset(asset);
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
+      setSectionEnabled(false);
+      setSectionAxis('x');
+      setSectionOffset(0);
       setAssetStatus(`Loaded ${asset.name}: ${asset.meshCount} meshes, ${asset.triangleCount.toLocaleString()} triangles. Source units remain unspecified.`);
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not import this 3D asset.');
@@ -585,6 +607,9 @@ function App() {
       setImportedAsset(candidateAsset);
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
+      setSectionEnabled(false);
+      setSectionAxis('x');
+      setSectionOffset(0);
       setAiPreview(null);
       setSelected('');
       setExploded(false);
@@ -851,7 +876,7 @@ function App() {
             ? 'FPS: measuring…'
             : `FPS: ${frameStats.fps.toFixed(1)} · P95: ${frameStats.p95FrameTimeMs?.toFixed(1) ?? '—'} ms`}
         </div>
-        <Canvas camera={{ position: [3, 2, 6], fov: 42 }} onPointerMissed={() => setSelected('')}>
+        <Canvas gl={createClippingRenderer} camera={{ position: [3, 2, 6], fov: 42 }} onPointerMissed={() => setSelected('')}>
           <SceneRig gestureRef={gestureSceneRef} />
           <FrameStats onSample={setFrameStats} />
           <ambientLight intensity={1.5} />
@@ -997,6 +1022,19 @@ function App() {
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
+        <div className="section-controls" data-testid="section-controls">
+          <label><input type="checkbox" aria-label="Enable section cut" checked={sectionEnabled} onChange={(event) => setSectionEnabled(event.target.checked)} /> Enable visual section cut</label>
+          <label>Section axis
+            <select aria-label="Section axis" value={sectionAxis} onChange={(event) => setSectionAxis(event.target.value as 'x' | 'y' | 'z')} disabled={!sectionEnabled}>
+              <option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option>
+            </select>
+          </label>
+          <label>Section offset · {sectionOffset.toFixed(2)} scene units
+            <input aria-label="Section offset" type="range" min={-(importedAsset.fitScale * Math.max(...importedAsset.dimensions) / 2)} max={importedAsset.fitScale * Math.max(...importedAsset.dimensions) / 2} step={Math.max(0.01, importedAsset.fitScale * Math.max(...importedAsset.dimensions) / 100)} value={sectionOffset} onChange={(event) => setSectionOffset(Number(event.target.value))} disabled={!sectionEnabled} />
+          </label>
+          <button className="secondary" onClick={() => setSectionOffset(0)} disabled={!sectionEnabled}>Center cut</button>
+          <p className="muted">Visual half-space clipping only. The cut is not capped and is not a CAD section, volume calculation or engineering validation.</p>
+        </div>
         <div className="asset-tree" data-testid="imported-assembly-tree">
           <div className="asset-tree-header">
             <strong>Assembly components · {importedMeshRows.length}</strong>
@@ -1011,7 +1049,7 @@ function App() {
           </div>)}
           {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility overrides can target up to 5,000 nodes.</p> : null}
         </div>
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>

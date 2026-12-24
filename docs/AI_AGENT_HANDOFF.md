@@ -537,3 +537,22 @@ Append a new entry using this template:
 - **Verification:** [Run #1170](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556919525) passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E. Browser E2E hides and isolates two GLB mesh components, saves a portable project, reopens it and verifies the hidden state is restored.
 - **Limitations:** This is visibility control, not a full CAD feature tree, component transform editor, assembly constraints or native mesh rewrite/export. Child-index paths are stable only for the same source asset hierarchy. The portable file stores original bytes plus overrides.
 - **Next:** Review PR #20 after PR #19 and PR #16; add component transforms only with undo/redo and portable round-trip coverage. Then implement section analysis and STEP/native CAD support.
+
+
+## 2026-12-24 — ChatGPT/Codex — Imported mesh visual section cuts
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add a reversible visual section cut for imported manufacturing meshes.
+- **Branch:** `codex/imported-mesh-section-analysis`.
+- **PR:** [PR #21](https://github.com/prajwalagar4589-cmd/holo-studio/pull/21), stacked on PR #20 → PR #19 → PR #16.
+- **Changes:** Added X/Y/Z world-axis half-space clipping, offset and center controls. Three.js local clipping is enabled in the R&D renderer. Existing material clipping planes are preserved and restored on cleanup. The cut is explicitly not capped and does not alter source geometry.
+- **Tests:** Added unit tests for plane construction, invalid axis/offset, shared materials, material arrays and restoration. Browser E2E toggles sectioning and changes axis/offset on an imported two-mesh GLB.
+- **Verification:** Corrected the React Three Fiber renderer factory signature to accept both HTMLCanvasElement and OffscreenCanvas. Run #1177 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- **Limitations:** Visual half-space clipping only; no cap generation, section drawing, cross-sectional area, geometry rewrite or CAD tolerance validation.
+- **Next:** Consider capped section geometry only with robust topology handling and tests.
+
+
+### Rebase verification follow-up — 24 December 2026
+- Updated PR #21's branch with the latest PR #20 base using a two-parent merge commit; no source feature changes were introduced by the sync.
+- GitHub Actions run [#1182](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
+- PR #21 reports clean mergeability and remains draft/open.
