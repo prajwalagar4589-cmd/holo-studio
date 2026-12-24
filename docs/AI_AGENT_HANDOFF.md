@@ -524,5 +524,5 @@ Append a new entry using this template:
 ### Verification follow-up — 24 December 2026
 - GitHub Actions run #1153 completed successfully, including browser E2E.
 - The CI workflow was then tightened with read-only repository permissions, per-PR concurrency cancellation, timeouts, npm cache and `npm ci` in both jobs.
-- GitHub Actions run [#1154](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555207616) passed end-to-end on the updated workflow: Node tests, TypeScript/Vite build, schema validation, Python service tests and browser E2E.
+- GitHub Actions run [#1159](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555207616) passed end-to-end on the updated workflow: Node tests, TypeScript/Vite build, schema validation, Python service tests and browser E2E.
 - PR #18 remains draft/open, stacked on the integrated candidate; no merge was performed.
