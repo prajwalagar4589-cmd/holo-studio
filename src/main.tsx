@@ -259,6 +259,7 @@ function App() {
       setAssetStatus(error instanceof Error ? error.message : 'Could not restore the imported assembly.');
     }
   }
+  useEffect(() => { setSelectedImportedNodePath(null); }, [importedAsset]);
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
