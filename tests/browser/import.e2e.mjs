@@ -246,6 +246,15 @@ try {
   await page.getByLabel('Severity').selectOption('info');
   await page.getByRole('button', { name: 'Add inspection note' }).click();
   await page.locator('.inspection-note').getByText('Record final fit review before pilot handoff').waitFor();
+  const inspectionReportPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export inspection report' }).click();
+  const inspectionReportDownload = await inspectionReportPromise;
+  const inspectionReportPath = join(temp, 'inspection-report.csv');
+  await inspectionReportDownload.saveAs(inspectionReportPath);
+  const inspectionReportCsv = await readFile(inspectionReportPath, 'utf8');
+  assert.match(inspectionReportCsv, /Record final fit review before pilot handoff/);
+  assert.match(inspectionReportCsv, /housing/);
+  assert.match(inspectionReportCsv, /Severity/);
 
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
