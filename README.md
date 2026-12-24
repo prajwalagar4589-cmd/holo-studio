@@ -598,3 +598,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - GitHub Actions run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): unit tests, production build, schema validation and Python service tests passed; browser E2E was still running when this note was prepared.
 - Branch: `codex/property-trace-session-save`; PR #29. Do not merge until browser E2E and review pass.
 - Next engineering focus after this persistence gate: return to the primary manufacturing R&D workflow, especially assembly-level structure, reusable part relationships and CAD interoperability.
+
+
+### 2026-12-25 — Codex — Manufacturing assembly hierarchy foundation
+
+- Added a renderer-independent hierarchy builder for canonical scene entities, preserving nested parent/child structure and source order while rejecting duplicate IDs, missing parents, cycles and unreachable nodes.
+- Replaced the flat manufacturing sidebar list with a recursive tree that displays nested assembly groups and component parts. The existing legacy pen assembly remains supported.
+- Added unit tests for nested subassemblies, multiple roots, missing parents, duplicate IDs and cyclic/unreachable structures.
+- Branch: `codex/manufacturing-assembly-tree`, stacked on PR #29. Automated CI is pending.
+- Explicit limitations: no UI for creating/reparenting subassemblies, no mate/joint authoring, no constraint solver or motion simulation. Manufacturing R&D remains the primary product direction; real estate remains secondary.
