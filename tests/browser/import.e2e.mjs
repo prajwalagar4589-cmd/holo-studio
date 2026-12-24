@@ -106,11 +106,19 @@ try {
   const fixturePath = join(temp, 'fixture.glb');
   const assemblyPath = join(temp, 'assembly.glb');
   const scenePath = join(temp, 'roundtrip.holo-scene.json');
+  const nestedScenePath = join(temp, 'nested-assemblies.holo-scene.json');
   const bomPath = join(temp, 'fixture-bom.csv');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
   await writeFile(floorPlanPath, makePng());
+  const nestedScene = JSON.parse(await readFile(join(root, 'tests/fixtures/scene-pen.valid.json'), 'utf8'));
+  nestedScene.entities.push({
+    id: 'pen-subassembly', kind: 'assembly', name: 'Pen internals', parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: { purpose: 'Browser reparenting fixture' }
+  });
+  await writeFile(nestedScenePath, JSON.stringify(nestedScene));
 
   await waitForServer('http://127.0.0.1:5173');
   browser = await chromium.launch({
@@ -414,6 +422,25 @@ try {
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
+
+  // Reparenting changes the canonical parent link while preserving world-space transforms and remains undoable.
+  const reparentPage = await browser.newPage();
+  const reparentPageErrors = [];
+  reparentPage.on('pageerror', error => reparentPageErrors.push(error.message));
+  await reparentPage.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
+  await reparentPage.locator('.project-panel input[type="file"]').first().setInputFiles(nestedScenePath);
+  await reparentPage.getByText(/Opened Pen Prototype/).waitFor();
+  const barrelNode = reparentPage.locator('[data-testid="assembly-tree-node-pen-body"]');
+  assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-assembly');
+  await barrelNode.getByRole('button', { name: 'Barrel' }).click();
+  await reparentPage.getByLabel('Parent assembly').selectOption('pen-subassembly');
+  await reparentPage.getByRole('button', { name: 'Apply parent change' }).click();
+  await reparentPage.getByText(/Moved Barrel into Pen internals; world transform preserved/).waitFor();
+  assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-subassembly');
+  await reparentPage.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-assembly');
+  assert.deepEqual(reparentPageErrors, [], 'Reparent browser runtime errors: ' + reparentPageErrors.join('; '));
+  await reparentPage.close();
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
   process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated mesh analysis, visual section cut, component hide/isolate, portable override round-trip, BOM export and property walkthrough toggle.\n');
