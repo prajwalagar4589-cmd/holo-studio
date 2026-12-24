@@ -310,7 +310,7 @@ test('entity.updatePartMetadata clears optional part number and physical materia
 test('entity.updatePartMetadata rejects invalid targets, values and evidence states', () => {
   assert.throws(() => applySceneCommand(scene, {
     type: 'entity.updatePartMetadata', entityId: 'pen-assembly', partNumber: 'A', material: null
-  }), /only on part or fastener/);
+  }), /only be edited on part or fastener/);
   assert.throws(() => applySceneCommand(scene, {
     type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 123, material: null
   }), /partNumber must be a string or null/);
