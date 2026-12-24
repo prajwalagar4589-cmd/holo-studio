@@ -505,3 +505,17 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-24 — ChatGPT/Codex — Local API and camera lifecycle hardening
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Close local browser-to-service request abuse paths, prevent unbounded local model contention, and make camera tracker start/stop lifecycle cancellation-safe.
+- **Branch:** `codex/local-api-boundary-hardening`.
+- **Commit / PR:** [PR #18](https://github.com/prajwalagar4589-cmd/holo-studio/pull/18), stacked on `codex/complete-software-build-2026-12-24`. Code commits include `a698f74` (tracker lifecycle), `f124220` (local API origin/content-type guards), `4f5b5c6` (single-inference gate), and `14b9c59` (direct test-runner discovery).
+- **Files changed:** `service/scene_service.py`, `service/test_scene_service.py`, `src/handTracking.ts`, new `src/asyncSession.mjs`, new `tests/async-session.test.mjs`, `src/main.tsx`, `docs/LOCAL_AI_DRAFTING.md`, `docs/SECURITY_AND_SAFETY_REVIEW.md`.
+- **Changes:** Local AI POST endpoints reject untrusted browser Origin headers and non-JSON content types; local CLI requests without Origin remain supported. A shared semaphore allows one Ollama inference at a time and returns HTTP 429 for contention. Responses use no-store/nosniff headers. MediaPipe startup uses generation tokens so stop/restart cancels pending asynchronous initialization and late camera/model resources are disposed. Frame inference pauses when the document is hidden and tracking state resets.
+- **Tests run and results:** GitHub Actions run [#1153](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51554798707) — Node tests, TypeScript/Vite build, schema JSON check and Python service tests passed. Browser E2E was still running at the time of this entry; record its final result in a follow-up entry.
+- **Status:** Implemented; awaiting final browser E2E result and Claude/Freecode review.
+- **Limitations or risks:** This is local-development hardening, not authentication for a multi-user/remote service. Keep the Python service bound to loopback. Real Ollama/Gemma inference, target-laptop performance and physical camera behaviour remain unverified.
+- **Next action requested:** Review PR #18; verify browser E2E result; then run the actual Windows local stack and test camera permission denial, stop-during-start, tab hide/show, external-camera disconnect and repeated start/stop. Do not merge PR #18 until its parent integration PR #16 is accepted and the stacked review is complete.
