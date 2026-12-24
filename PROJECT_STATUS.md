@@ -514,3 +514,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Follow-up diagnostic: moving pointer clicks outside the polygon did not resolve the missing measurement. The E2E now dispatches two bubbling click events directly on the SVG surface and asserts the Add scale measurement control becomes enabled before saving. This narrows the failure to the React/SVG event path rather than silently accepting an empty trace session. Awaiting CI.
 
 - Final fixture diagnosis: the floor-plan PNG is only 64×64 px and selected room vertex handles have a 4 px minimum radius. The previous bottom-margin clicks at x=12.5%/87.5%, y=95% landed on those bottom-corner handles, which stop propagation. The fixture now clicks at x=25%/75%, y=2% in the clear top margin and waits for the visible one-observation counter. CI must confirm this.
+
+
+## 25 December 2026 — Imported mesh surface measurement
+
+- Added `src/domain/measurement/surfaceDistance.mjs` and unit tests for calibrated 3D distance between two user-picked imported-mesh surface points.
+- Integrated a two-click measurement mode in the manufacturing imported-asset inspector. It requires a user-known longest bounding-box extent, reverses viewport fit scaling, marks both picks in the viewport, and reports the straight-line distance in millimetres.
+- Changing calibration or importing/removing a model clears stale measurements. Browser E2E covers the calibration gate and arm/cancel controls; unit tests cover math and invalid inputs.
+- Limits: straight-line chord only; not surface-path distance, GD&T, tolerance analysis or production metrology. Physical comparison and repeatability remain untested. CI pending.
