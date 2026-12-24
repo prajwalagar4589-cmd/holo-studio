@@ -77,3 +77,10 @@ test('rejects malformed part number metadata rather than silently exporting it',
   next.entities.find((entity) => entity.id === 'pen-body').attributes.partNumber = 123;
   assert.throws(() => buildSceneBom(next), /invalid partNumber/);
 });
+
+
+test('rejects malformed physical material metadata instead of using visual color as a substitute', () => {
+  const next = structuredClone(fixture);
+  next.entities.find((entity) => entity.id === 'pen-body').attributes.material = 42;
+  assert.throws(() => buildSceneBom(next), /invalid material attribute/);
+});
