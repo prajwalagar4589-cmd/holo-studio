@@ -797,3 +797,9 @@ Append a new entry using this template:
 - **Next action requested:** Run CI and verify nested reparent/Undo. Then design explicit relationship and mate/joint editing with validation before any solver implementation.
 
 - Hardening over the initial structural workflow: reparenting now computes the new local TRS from old/new world matrices, rejects shear/singular parents, synchronizes containment links, and works for assembly nodes as well as parts. Unit tests cover transformed parents, detaching, shear rejection and top-level containment creation. Full CI pending.
+
+
+## 25 December 2026 — Draft manufacturing BOM export
+- Added hierarchy-aware BOM generation for canonical part/fastener entities. CSV columns: part number, component, quantity, material, hierarchy path, evidence status and entity IDs.
+- Grouping requires part number + component + material match; missing part numbers remain separate. CSV values are quoted and formula-like leading characters neutralized.
+- Added browser download E2E and unit tests. Remaining validation: manually reviewed real assembly, repeated part/fastener counts, revision-aware BOMs, purchased parts, suppliers/costs from trusted data. No costs or certifications inferred.
