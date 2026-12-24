@@ -10,13 +10,13 @@ function nonNegativeVector(values) {
  * Calibrate the existing unit-scale mesh analysis from a user-known longest side.
  * The source geometry is not mutated. Volume remains unavailable if topology checks failed.
  */
-export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSideMm, densityGPerCm3) {
+export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestExtentMm, densityGPerCm3) {
   if (!analysis || typeof analysis !== 'object') throw new TypeError('Mesh analysis is required');
   if (!nonNegativeVector(sourceDimensions)) {
     throw new RangeError('Source dimensions must be three non-negative finite values with at least one positive value');
   }
-  if (!positiveFinite(knownLongestSideMm) || knownLongestSideMm > 100000) {
-    throw new RangeError('Known longest side must be greater than zero and at most 100000 mm');
+  if (!positiveFinite(knownLongestExtentMm) || knownLongestExtentMm > 100000) {
+    throw new RangeError('Known longest bounding-box extent must be greater than zero and at most 100000 mm');
   }
   if (!nonNegativeVector(analysis.dimensionsMm)) {
     throw new TypeError('Mesh analysis dimensions are invalid');
@@ -28,7 +28,7 @@ export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSi
     throw new RangeError('Material density must be positive and finite');
   }
 
-  const mmPerUnit = knownLongestSideMm / Math.max(...sourceDimensions);
+  const mmPerUnit = knownLongestExtentMm / Math.max(...sourceDimensions);
   const areaScale = mmPerUnit ** 2;
   const volumeScale = mmPerUnit ** 3;
   const volumeMm3 = analysis.volumeMm3 === null
@@ -50,6 +50,6 @@ export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSi
     massGrams,
     densityGPerCm3: densityGPerCm3 ?? null,
     mmPerUnit,
-    calibration: 'user-known-longest-side'
+    calibration: 'user-known-bounding-extent'
   };
 }
