@@ -669,3 +669,9 @@ Append a new entry using this template:
 - **Boundary:** Sidecar does not contain the scan, floor plan, room model, evidence or full property project. It is registration metadata only.
 - **Verification:** Unit and browser round-trip coverage added; CI pending on this branch head.
 - **Next:** Design a complete property project package with source assets, provenance, room geometry and scan registration; preserve hash checks and local-first handling.
+
+### Verification follow-up — source-bound scan alignment sidecar — 24 December 2026
+
+- GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed Node tests, TypeScript/Vite build, scene schema validation, Python service tests and browser E2E.
+- Browser E2E exported a sidecar, reset scan alignment, reopened the sidecar against the same imported GLB and verified translation/rotation restoration.
+- This verifies the sidecar and UI round-trip only. It does not save the floor plan, room geometry, scan bytes or complete property project.
