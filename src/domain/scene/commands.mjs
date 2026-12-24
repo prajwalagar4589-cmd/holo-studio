@@ -187,35 +187,40 @@ export function applySceneCommand(scene, command) {
     if (typeof command.material === 'string' && command.material.length > 128) {
       throw new RangeError('material must be 128 characters or fewer');
     }
-    const evidenceStatus = command.evidenceStatus ?? 'observed';
-    if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
-      throw new Error('Unsupported metadata evidence status');
-    }
-    const sourceRefs = command.sourceRefs ?? [];
-    if (!Array.isArray(sourceRefs) || sourceRefs.some(id => typeof id !== 'string')) {
-      throw new TypeError('sourceRefs must be an array of asset IDs');
-    }
-    const uniqueSourceRefs = [...new Set(sourceRefs)];
+
     const knownAssetIds = new Set(next.assets.map(asset => asset.id));
-    if (uniqueSourceRefs.some(id => !knownAssetIds.has(id))) {
-      throw new Error('Metadata evidence references an unknown source asset');
-    }
-    if (evidenceStatus === 'measured' && uniqueSourceRefs.length === 0) {
-      throw new Error('Measured metadata requires at least one evidence source asset');
-    }
-    const evidence = {
-      status: evidenceStatus,
-      ...(uniqueSourceRefs.length ? { sourceRefs: uniqueSourceRefs } : {}),
-      method: 'User-entered in Holo Studio inspector',
-      notes: 'User-supplied manufacturing metadata; verify against source documentation before release.'
+    const buildFieldEvidence = (statusValue, refsValue, fieldLabel) => {
+      const status = statusValue ?? command.evidenceStatus ?? 'observed';
+      if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(status)) {
+        throw new Error(`Unsupported ${fieldLabel} evidence status`);
+      }
+      const refs = refsValue ?? command.sourceRefs ?? [];
+      if (!Array.isArray(refs) || refs.some(id => typeof id !== 'string')) {
+        throw new TypeError(`${fieldLabel} sourceRefs must be an array of asset IDs`);
+      }
+      const sourceRefs = [...new Set(refs)];
+      if (sourceRefs.some(id => !knownAssetIds.has(id))) {
+        throw new Error(`${fieldLabel} evidence references an unknown source asset`);
+      }
+      if (status === 'measured' && sourceRefs.length === 0) {
+        throw new Error(`Measured ${fieldLabel} requires at least one evidence source asset`);
+      }
+      return {
+        status,
+        ...(sourceRefs.length ? { sourceRefs } : {}),
+        method: 'User-entered in Holo Studio inspector',
+        notes: `${fieldLabel} entered by a user in Holo Studio.`
+      };
     };
+
     const partNumber = typeof command.partNumber === 'string' ? command.partNumber.trim() : '';
     const material = typeof command.material === 'string' ? command.material.trim() : '';
-
     if (partNumber) {
       entity.attributes.partNumber = partNumber;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
-      entity.attributeEvidence.partNumber = { ...evidence, notes: 'Part number entered by a user in Holo Studio.' };
+      entity.attributeEvidence.partNumber = buildFieldEvidence(
+        command.partNumberEvidenceStatus, command.partNumberSourceRefs, 'Part number'
+      );
     } else {
       delete entity.attributes.partNumber;
       if (entity.attributeEvidence) delete entity.attributeEvidence.partNumber;
@@ -223,7 +228,9 @@ export function applySceneCommand(scene, command) {
     if (material) {
       entity.attributes.material = material;
       entity.attributeEvidence = entity.attributeEvidence ?? {};
-      entity.attributeEvidence.material = { ...evidence, notes: 'Physical material entered by a user in Holo Studio.' };
+      entity.attributeEvidence.material = buildFieldEvidence(
+        command.materialEvidenceStatus, command.materialSourceRefs, 'Physical material'
+      );
     } else {
       delete entity.attributes.material;
       if (entity.attributeEvidence) delete entity.attributeEvidence.material;
