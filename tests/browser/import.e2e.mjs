@@ -337,10 +337,18 @@ try {
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
-  // Keep calibration clicks outside the accepted room polygon; its SVG click handler intentionally stops propagation.
-  await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.95 } });
-  await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.95 } });
-  await page.getByRole('button', { name: 'Add scale measurement' }).click();
+  // Dispatch on the SVG surface itself so accepted room polygons/vertex handles cannot intercept calibration input.
+  await planSvg.evaluate((svg, xRatio) => {
+    const bounds = svg.getBoundingClientRect();
+    svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: bounds.left + bounds.width * xRatio, clientY: bounds.top + bounds.height * 0.95 }));
+  }, 0.125);
+  await planSvg.evaluate((svg, xRatio) => {
+    const bounds = svg.getBoundingClientRect();
+    svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: bounds.left + bounds.width * xRatio, clientY: bounds.top + bounds.height * 0.95 }));
+  }, 0.875);
+  const addMeasurementButton = page.getByRole('button', { name: 'Add scale measurement' });
+  assert.equal(await addMeasurementButton.isEnabled(), true, 'Two calibration endpoints should enable scale measurement');
+  await addMeasurementButton.click();
   await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
   await page.getByRole('button', { name: 'Build 3D property draft' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
