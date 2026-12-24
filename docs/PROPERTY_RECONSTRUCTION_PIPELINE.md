@@ -221,3 +221,5 @@ The Real-estate Studio now has a local `.holo-property` ZIP package workflow. Ve
 The package uses the repository's bounded, uncompressed ZIP reader/writer: 60 MB total, 50 MB per entry, 10 archive entries (one manifest plus at most nine evidence files). Metadata is capped at 10 MB. Import validates archive paths/CRC, schema, geometry, evidence metadata and each asset hash before applying state.
 
 **Known limitation:** this version does not persist an unfinished trace-editor session (calibration points, in-progress room polygons, unbuilt opening annotations or AI suggestions). Save after building a 3D property draft to preserve the generated geometry. A complete trace-session snapshot and richer project history remain future work. It is a local file workflow; no cloud upload occurs.
+
+**Automated verification:** GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed the full pipeline, including browser E2E for export/reopen of property geometry, original floor-plan and scan bytes, and restored scan alignment.
