@@ -40,7 +40,7 @@ test('groups repeated part numbers only when component and material match', () =
   const bodyRow = rows.find((row) => row.partNumber === 'PEN-BODY-001');
   assert.equal(bodyRow.quantity, 2);
   assert.deepEqual(bodyRow.entityIds, ['pen-body', 'pen-body-copy']);
-  assert.equal(bodyRow.hierarchyPaths, undefined);
+  assert.deepEqual(bodyRow.hierarchyPaths, ['Pen assembly / Barrel']);
   assert.equal(bodyRow.hierarchyPath, 'Pen assembly / Barrel');
 });
 
