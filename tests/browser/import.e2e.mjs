@@ -316,7 +316,7 @@ try {
   assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/);
 
   // Explicitly selected floor-plan image is sent to the local vision adapter for room suggestions.
-  await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles(floorPlanPath);
+  await page.locator('.evidence-panel input[type="file"]').nth(2).setInputFiles(floorPlanPath);
   await page.getByRole('button', { name: /Suggest rooms with local AI/ }).click();
   await page.getByText(/Local Gemma 3 suggested 1 room outline/).waitFor();
   assert.equal(propertyVisionPayload.image_type, 'image/png');
@@ -345,7 +345,7 @@ try {
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
   // A supplied 3D scan can be previewed with orbit controls, then closed to return to the property draft.
-  await page.locator('.evidence-panel input[type="file"]').nth(4).setInputFiles(fixturePath);
+  await page.locator('.evidence-panel input[type="file"]').nth(5).setInputFiles(fixturePath);
   await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/).waitFor();
   const scanAlignment = page.getByTestId('scan-alignment-controls');
   await scanAlignment.getByLabel('Known longest scan extent (mm)').fill('1000');
@@ -369,8 +369,28 @@ try {
   await page.getByText(/Scan alignment restored/).waitFor();
   assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
   assert.equal(await scanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
+  const propertyProjectDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save property project' }).click();
+  const propertyProjectDownload = await propertyProjectDownloadPromise;
+  const propertyProjectPath = join(temp, 'demo-property.holo-property');
+  await propertyProjectDownload.saveAs(propertyProjectPath);
+  const propertyProjectEntries = readStoredZip(new Uint8Array(await readFile(propertyProjectPath)));
+  assert.equal(propertyProjectEntries.has('project.json'), true);
+  assert.equal(propertyProjectEntries.size, 3, 'Project should include manifest, floor plan and scan bytes');
+  const propertyProjectManifest = JSON.parse(new TextDecoder().decode(propertyProjectEntries.get('project.json')));
+  assert.equal(propertyProjectManifest.format, 'holo-studio-property-project');
+  assert.equal(propertyProjectManifest.propertyDraft.rooms.length, 1);
+  assert.deepEqual(propertyProjectManifest.evidence.map(item => item.role).sort(), ['floor_plan', 'scan']);
+  assert.equal(propertyProjectManifest.assets.length, 2);
   await page.getByRole('button', { name: 'Close scan preview' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+  await page.locator('.evidence-panel input[type="file"]').nth(0).setInputFiles(propertyProjectPath);
+  await page.getByText(/Opened Untitled property: 2 evidence file/).waitFor();
+  await page.locator('.property-hud').getByText(/SCAN-TO-PLAN ALIGNMENT/).waitFor();
+  const restoredScanAlignment = page.getByTestId('scan-alignment-controls');
+  assert.equal(await restoredScanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
+  assert.equal(await restoredScanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
+  await page.locator('.plan-trace-editor').getByText(/Floor-plan reconstruction workspace/).waitFor();
 
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
