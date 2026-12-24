@@ -376,7 +376,14 @@ try {
   assert.equal(await scanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
   const propertyProjectDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save property project' }).click();
-  const propertyProjectDownload = await propertyProjectDownloadPromise;
+  let propertyProjectDownload;
+  try {
+    propertyProjectDownload = await propertyProjectDownloadPromise;
+  } catch (error) {
+    const saveStatus = await page.locator('.evidence-panel [role="status"]').innerText();
+    process.stdout.write(`Property project save status at download timeout: ${saveStatus}\\n`);
+    throw error;
+  }
   const propertyProjectPath = join(temp, 'demo-property.holo-property');
   await propertyProjectDownload.saveAs(propertyProjectPath);
   const propertyProjectEntries = readStoredZip(new Uint8Array(await readFile(propertyProjectPath)));
