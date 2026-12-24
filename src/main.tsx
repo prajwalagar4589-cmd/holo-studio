@@ -29,6 +29,7 @@ import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFi
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import { calibrateScanRegistration } from './domain/property/scanRegistration.mjs';
 import { createPropertyScanAlignmentDocument, parsePropertyScanAlignmentDocument } from './domain/property/scanAlignmentDocument.mjs';
+import { createPropertyProjectPackage, parsePropertyProjectPackage } from './domain/property/propertyProjectPackage.mjs';
 import './style.css';
 
 type FrameSnapshot = {
@@ -86,6 +87,9 @@ function App() {
   const [activeRoom, setActiveRoom] = useState('living');
   const [openDoorIds, setOpenDoorIds] = useState<string[]>([]);
   const [evidenceItems, setEvidenceItems] = useState<any[]>([]);
+  const [evidenceFiles, setEvidenceFiles] = useState<Map<string, File>>(() => new Map());
+  const [propertyProjectName, setPropertyProjectName] = useState('Untitled property');
+  const [propertyProjectId, setPropertyProjectId] = useState(() => `property-${crypto.randomUUID()}`);
   const [evidenceStatus, setEvidenceStatus] = useState('');
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
   const [floorPlanName, setFloorPlanName] = useState('');
@@ -812,6 +816,7 @@ function App() {
       const next = [...evidenceItems, ...inspected];
       const manifest = createPropertyEvidenceManifest(next);
       setEvidenceItems(manifest.assets);
+      setEvidenceFiles(current => { const nextFiles = new Map(current); Array.from(files).forEach((file, index) => nextFiles.set(inspected[index].id, file)); return nextFiles; });
       setEvidenceStatus(`Local checks passed for ${inspected.length} file(s). Nothing has been uploaded or transmitted.`);
     } catch (error) {
       setEvidenceStatus(error instanceof Error ? error.message : 'Could not inspect selected evidence.');
@@ -821,6 +826,7 @@ function App() {
   function removeEvidence(id: string) {
     const next = evidenceItems.filter((item) => item.id !== id);
     setEvidenceItems(next);
+    setEvidenceFiles(current => { const files = new Map(current); files.delete(id); return files; });
     setEvidenceStatus(next.length ? 'Evidence list updated locally.' : 'Local evidence list cleared.');
   }
 
@@ -828,6 +834,12 @@ function App() {
     try {
       const asset = await loadLocalAsset(file);
       setPropertyScanAsset(asset);
+      const inspected = await inspectPropertyEvidenceFile(file, { id: `evidence-${crypto.randomUUID()}`, role: 'scan' });
+      if (!evidenceItems.some(item => item.sha256 === inspected.sha256)) {
+        const manifest = createPropertyEvidenceManifest([...evidenceItems, inspected]);
+        setEvidenceItems(manifest.assets);
+        setEvidenceFiles(current => new Map(current).set(inspected.id, file));
+      }
       setPropertyScanKnownExtentMm('');
       setPropertyScanPosition([0, 0, 0]);
       setPropertyScanRotationY(0);
@@ -895,6 +907,93 @@ function App() {
     }
   }
 
+  async function savePropertyProject() {
+    try {
+      if (evidenceItems.length > 9) throw new Error('Portable property projects currently support up to 9 evidence files. Remove unused evidence before saving.');
+      const assets = await Promise.all(evidenceItems.map(async item => {
+        const file = evidenceFiles.get(item.id);
+        if (!file) throw new Error(`Original file bytes are unavailable for ${item.name}. Re-select that evidence before saving a portable project.`);
+        return { id: item.id, bytes: new Uint8Array(await file.arrayBuffer()) };
+      }));
+      const scanAlignment = propertyScanAsset?.sourceSha256 && propertyScanRegistration
+        ? createPropertyScanAlignmentDocument({
+            sourceName: propertyScanAsset.name,
+            sourceSha256: propertyScanAsset.sourceSha256,
+            sourceDimensions: propertyScanAsset.dimensions,
+            knownLongestExtentMm: Number(propertyScanKnownExtentMm),
+            position: propertyScanPosition,
+            rotationYDeg: propertyScanRotationY
+          })
+        : null;
+      const archive = await createPropertyProjectPackage({
+        project: { id: propertyProjectId, name: propertyProjectName },
+        propertyDraft,
+        evidence: evidenceItems,
+        assets,
+        scanAlignment
+      });
+      const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${propertyProjectName.trim().replace(/[^a-z0-9_-]+/gi, '-') || 'holo-property'}.holo-property`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setEvidenceStatus(`Portable property project saved with ${evidenceItems.length} verified evidence file(s). Floor-plan tracing edits not yet built into a 3D draft are not included.`);
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not save property project.');
+    }
+  }
+
+  async function openPropertyProject(file: File) {
+    try {
+      if (file.size > 60 * 1024 * 1024) throw new Error('Property project exceeds the 60 MB package limit.');
+      const parsed = await parsePropertyProjectPackage(new Uint8Array(await file.arrayBuffer()));
+      const restoredFiles = new Map<string, File>();
+      for (const asset of parsed.assets) {
+        const metadata = parsed.evidence.find(item => item.id === asset.id);
+        if (!metadata) throw new Error('Property package contains an unindexed evidence file.');
+        restoredFiles.set(asset.id, new File([asset.bytes], metadata.name, { type: metadata.mimeType }));
+      }
+      const plan = parsed.evidence.find(item => item.role === 'floor_plan' && item.mimeType.startsWith('image/'));
+      let nextPlanUrl = '';
+      if (plan) {
+        const planFile = restoredFiles.get(plan.id)!;
+        nextPlanUrl = URL.createObjectURL(planFile);
+      }
+      const scan = parsed.evidence.find(item => item.role === 'scan');
+      let nextScan: ImportedAsset | null = null;
+      if (scan) {
+        const scanFile = restoredFiles.get(scan.id)!;
+        nextScan = await loadLocalAsset(scanFile);
+      }
+      if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl);
+      if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root);
+      setFloorPlanUrl(nextPlanUrl);
+      setFloorPlanName(plan?.name ?? '');
+      setPropertyDraft(parsed.propertyDraft);
+      setEvidenceItems(parsed.evidence);
+      setEvidenceFiles(restoredFiles);
+      setPropertyProjectId(parsed.project.id);
+      setPropertyProjectName(parsed.project.name);
+      setPropertyScanAsset(nextScan);
+      setWalkMode(false);
+      if (parsed.scanAlignment && nextScan) {
+        setPropertyScanKnownExtentMm(String(parsed.scanAlignment.alignment.knownLongestExtentMm));
+        setPropertyScanPosition([parsed.scanAlignment.alignment.position[0], parsed.scanAlignment.alignment.position[1], parsed.scanAlignment.alignment.position[2]]);
+        setPropertyScanRotationY(parsed.scanAlignment.alignment.rotationYDeg);
+      } else {
+        setPropertyScanKnownExtentMm('');
+        setPropertyScanPosition([0, 0, 0]);
+        setPropertyScanRotationY(0);
+      }
+      setEvidenceStatus(`Opened ${parsed.project.name}: ${parsed.evidence.length} evidence file(s) and ${parsed.propertyDraft ? 'a saved 3D property draft' : 'no generated 3D draft'} restored. Unbuilt tracing edits are not part of this package version.`);
+    } catch (error) {
+      setEvidenceStatus(error instanceof Error ? error.message : 'Could not open property project.');
+    }
+  }
+
   async function openFloorPlanForTracing(file: File) {
     try {
       const inspected = await inspectPropertyEvidenceFile(file, {
@@ -907,6 +1006,7 @@ function App() {
       if (!evidenceItems.some((item) => item.sha256 === inspected.sha256)) {
         const manifest = createPropertyEvidenceManifest([...evidenceItems, inspected]);
         setEvidenceItems(manifest.assets);
+        setEvidenceFiles(current => new Map(current).set(inspected.id, file));
       }
       setFloorPlanUrl(URL.createObjectURL(file));
       setFloorPlanName(file.name);
@@ -1026,6 +1126,9 @@ function App() {
       </nav>
       <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
       <section className="evidence-panel">
+        <div><h2>Property project</h2><p>Portable local project archive · original evidence, verified hashes, generated 3D draft and scan alignment.</p></div>
+        <label>Project name <input value={propertyProjectName} maxLength={120} onChange={event => setPropertyProjectName(event.target.value)} /></label>
+        <div className="panel-actions"><button onClick={() => void savePropertyProject()}>Save property project</button><label className="file-picker">Open property project<input type="file" accept=".holo-property,.zip,application/zip" onChange={async event => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) await openPropertyProject(file); }} /></label></div>
         <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. AI analysis is never automatic; if requested in the floor-plan editor, the selected image is sent only to local Ollama on this computer.</p></div>
         <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
         <label>Open a floor-plan image for tracing <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (event) => { const input = event.currentTarget; const file = input.files?.[0]; if (file) await openFloorPlanForTracing(file); input.value = ''; }} /></label>
@@ -1062,7 +1165,7 @@ function App() {
         {evidenceItems.length > 0 ? <div className="evidence-list">
           <p>{evidenceItems.length} local evidence item(s) · {(evidenceItems.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(2)} MB</p>
           {evidenceItems.map((item) => <div className="evidence-item" key={item.id}><span>{item.name} · {item.role} · {item.mimeType}</span><button onClick={() => removeEvidence(item.id)}>Remove</button></div>)}
-          <button onClick={() => { setEvidenceItems([]); setEvidenceStatus('Local evidence list cleared.'); }}>Clear evidence list</button>
+          <button onClick={() => { setEvidenceItems([]); setEvidenceFiles(new Map()); setEvidenceStatus('Local evidence list cleared.'); }}>Clear evidence list</button>
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
