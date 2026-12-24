@@ -379,3 +379,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Open/invalid meshes withhold volume and mass. No bounding-box volume fallback; BOM rows remain counts/statistics only.
 - Added calibration unit tests and browser E2E for a planar open GLB mesh.
 - PR #19 is open/draft and stacked on the integrated candidate. Run #1156 passed the current functional slice; a terminology-only follow-up run is pending.
+
+
+## 24 December 2026 — Imported assembly visibility and portable package v2
+
+- Added per-mesh Hide/Show, Isolate and Show all/reset controls.
+- Persisted validated child-index-path visibility overrides in portable package manifest v2; v1 packages remain readable.
+- Original source bytes and SHA-256 verification are retained; overrides are applied only after asset integrity checks.
+- Run #1170 passed 205/205 Node tests, 16/16 Python tests, production build, schema validation and browser E2E.
+- PR #20 is open/draft and stacked on PR #19 and PR #16; not merged.
