@@ -510,3 +510,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - PR #29's unit suite and production build passed, but browser E2E exposed a fixture issue: its calibration clicks landed inside the accepted room polygon, whose click handler deliberately stops propagation.
 - Opened follow-up PR #30 to move those calibration clicks to an unobstructed part of the floor-plan SVG. The test still verifies that a scale measurement is saved in the package and restored with the trace session.
 - Status: FIX PROPOSED / CI NOT YET VERIFIED. Do not mark trace-session persistence complete until the updated browser E2E passes and a real floor plan is exercised.
+
+- Follow-up diagnostic: moving pointer clicks outside the polygon did not resolve the missing measurement. The E2E now dispatches two bubbling click events directly on the SVG surface and asserts the Add scale measurement control becomes enabled before saving. This narrows the failure to the React/SVG event path rather than silently accepting an empty trace session. Awaiting CI.
