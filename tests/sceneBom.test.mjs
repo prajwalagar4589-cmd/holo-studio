@@ -10,8 +10,10 @@ function withPartNumbers() {
   const body = next.entities.find((entity) => entity.id === 'pen-body');
   const refill = next.entities.find((entity) => entity.id === 'pen-refill');
   body.attributes.partNumber = 'PEN-BODY-001';
+  body.attributes.material = 'ABS';
   body.attributeEvidence = { ...body.attributeEvidence, partNumber: { status: 'measured', sourceRefs: [] } };
   refill.attributes.partNumber = 'PEN-REFILL-001';
+  refill.attributes.material = 'PP';
   return next;
 }
 
@@ -23,9 +25,10 @@ test('builds hierarchy-aware BOM rows with explicit missing metadata', () => {
   assert.equal(body.hierarchyPath, 'Pen assembly / Barrel');
   assert.equal(body.quantity, 1);
   assert.equal(body.partNumberEvidence, 'measured');
-  assert.equal(body.missingMaterial, true);
+  assert.equal(body.material, 'ABS');
+  assert.equal(body.missingMaterial, false);
   assert.deepEqual(sceneBomSummary(rows), {
-    lines: 2, quantity: 2, missingPartNumbers: 0, missingMaterials: 2
+    lines: 2, quantity: 2, missingPartNumbers: 0, missingMaterials: 0
   });
 });
 
@@ -73,4 +76,24 @@ test('rejects malformed part number metadata rather than silently exporting it',
   const next = structuredClone(fixture);
   next.entities.find((entity) => entity.id === 'pen-body').attributes.partNumber = 123;
   assert.throws(() => buildSceneBom(next), /invalid partNumber/);
+});
+
+
+test('rejects malformed physical material metadata instead of using visual color as a substitute', () => {
+  const next = structuredClone(fixture);
+  next.entities.find((entity) => entity.id === 'pen-body').attributes.material = 42;
+  assert.throws(() => buildSceneBom(next), /invalid material attribute/);
+});
+
+
+test('does not combine a repeated part number when physical material differs', () => {
+  const next = withPartNumbers();
+  const copy = structuredClone(next.entities.find((entity) => entity.id === 'pen-body'));
+  copy.id = 'pen-body-aluminium';
+  copy.attributes.material = 'Aluminium';
+  next.entities.push(copy);
+  next.relationships.push({ id: 'rel-assembly-body-aluminium', kind: 'contains', from: 'pen-assembly', to: 'pen-body-aluminium' });
+  const matchingRows = buildSceneBom(next).filter((row) => row.partNumber === 'PEN-BODY-001');
+  assert.equal(matchingRows.length, 2);
+  assert.deepEqual(matchingRows.map((row) => row.material), ['ABS', 'Aluminium']);
 });
