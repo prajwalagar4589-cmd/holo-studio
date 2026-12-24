@@ -35,8 +35,27 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
+  if (command.type === 'assembly.delete') {
+    const target = next.entities.find((item) => item.id === command.entityId);
+    if (!target) throw new Error('Unknown entity');
+    if (target.kind !== 'assembly') throw new Error('Only assembly entities can be deleted with assembly.delete');
+    const children = next.entities.filter((item) => item.parentId === target.id);
+    if (children.length > 0) throw new Error('Cannot delete a non-empty assembly; move or delete its children first');
+    const blockingRelationships = next.relationships.filter((relationship) =>
+      (relationship.from === target.id || relationship.to === target.id) && relationship.kind !== 'contains'
+    );
+    if (blockingRelationships.length > 0) {
+      throw new Error('Cannot delete an assembly with non-containment relationships; resolve those relationships first');
+    }
+    next.entities = next.entities.filter((item) => item.id !== target.id);
+    next.relationships = next.relationships.filter((relationship) =>
+      !(relationship.kind === 'contains' && (relationship.from === target.id || relationship.to === target.id))
+    );
+    return validateScene(next);
+  }
+
   if (command.type === 'assembly.create') {
     if (typeof command.entityId !== 'string' || !command.entityId.trim()) {
       throw new TypeError('entityId must be a non-empty assembly ID');
