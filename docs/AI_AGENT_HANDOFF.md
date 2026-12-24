@@ -631,3 +631,11 @@ Append a new entry using this template:
 - **Safety/accuracy boundary:** Export requires a user-known longest extent. Wrong calibration yields wrong scale. Visual section cuts are not baked; hidden nodes are omitted. GLB is mesh interchange, not STEP/native CAD, constraints, tolerance validation or manufacturing certification.
 - **Verification:** Browser E2E checks GLB container, visible mesh count and edited transforms. Full CI is pending; no local run is claimed.
 - **Review focus:** Verify glTF metre conversion, nested node transforms, material fidelity, and round-trip import/export on representative assets.
+
+
+### Verification follow-up — calibrated GLB export — 24 December 2026
+
+- GitHub Actions run [#51590436949](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51590436949) passed on the PR #25 head.
+- The test job passed `npm test`, `npm run build`, scene schema JSON validation and Python service tests.
+- The browser E2E job passed. It calibrated a two-node imported GLB, edited one node's position/rotation/scale, exported the visible assembly, inspected the binary GLB/JSON node transforms, and continued through portable project save/reopen.
+- This verifies the deterministic fixture path only. Representative OBJ/STL/GLB material fidelity, large assemblies and target-device performance remain untested.
