@@ -188,3 +188,72 @@ test('assembly.delete preserves assemblies with non-containment relationships', 
     type: 'assembly.delete', entityId: 'linked-module'
   }), /non-containment relationships/);
 });
+
+
+function sceneWithEditableMaterial() {
+  const next = structuredClone(scene);
+  next.materials.push({
+    id: 'material-abs',
+    name: 'ABS',
+    baseColor: '#246b9c',
+    roughness: 0.55,
+    metalness: 0
+  });
+  return validateScene(next);
+}
+
+test('entity.updatePartMetadata writes part number, material and user evidence immutably', () => {
+  const source = sceneWithEditableMaterial();
+  const before = structuredClone(source);
+  const next = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    materialId: 'material-abs',
+    evidenceStatus: 'observed'
+  });
+  const body = next.entities.find((entity) => entity.id === 'pen-body');
+  assert.equal(body.attributes.partNumber, 'PN-1001');
+  assert.deepEqual(body.materialRefs, ['material-abs']);
+  assert.equal(body.attributeEvidence.partNumber.status, 'observed');
+  assert.equal(body.attributeEvidence.materialRefs.status, 'observed');
+  assert.deepEqual(source, before);
+  assert.equal(validateScene(next), next);
+});
+
+test('entity.updatePartMetadata clears optional part number and material metadata', () => {
+  const source = sceneWithEditableMaterial();
+  const withMetadata = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    materialId: 'material-abs'
+  });
+  const cleared = applySceneCommand(withMetadata, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    materialId: null
+  });
+  const body = cleared.entities.find((entity) => entity.id === 'pen-body');
+  assert.equal(body.attributes.partNumber, undefined);
+  assert.equal(body.materialRefs, undefined);
+  assert.equal(body.attributeEvidence?.partNumber, undefined);
+  assert.equal(body.attributeEvidence?.materialRefs, undefined);
+});
+
+test('entity.updatePartMetadata rejects invalid targets, materials, values and evidence states', () => {
+  const source = sceneWithEditableMaterial();
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-assembly', partNumber: 'A', materialId: null
+  }), /only on part or fastener/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 123, materialId: null
+  }), /partNumber must be a string or null/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', materialId: 'missing'
+  }), /Unknown material/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', materialId: null, evidenceStatus: 'fabricated'
+  }), /Unsupported metadata evidence status/);
+});
