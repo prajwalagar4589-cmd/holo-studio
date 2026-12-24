@@ -103,3 +103,8 @@ Fastener entities are selectable in the assembly tree and use the same evidence-
 ## Nested assembly quantity semantics — 25 December 2026
 
 An assembly may specify a positive integer `attributes.quantity` (default 1; maximum 1,000,000). Every descendant part/fastener's own quantity is multiplied by the quantity of each ancestor assembly. Nested assembly quantities compose multiplicatively. Invalid counts and products outside JavaScript's safe-integer range are rejected. These are discrete unit counts only—not stock length, area, mass, volume, yield or scrap calculations.
+
+
+## Embedded manufacturing source evidence — 25 December 2026
+
+Source documents can be attached to a scene as bounded `source_document` assets. Supported formats are PDF, PNG/JPEG/WebP, TXT/CSV/JSON, STEP and DXF; each file is limited to 2 MB and total embedded source data to 4 MB per scene. Upload validates file signatures or text structure, stores a SHA-256 digest, and download verifies the digest. Documents can be linked independently to part-number and material evidence; BOM CSV lists their names. A linked source cannot be detached until evidence is unlinked and saved. Hash verification proves byte integrity only—not authenticity, correctness or engineering approval.
