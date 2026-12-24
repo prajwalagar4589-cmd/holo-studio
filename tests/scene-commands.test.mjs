@@ -346,3 +346,46 @@ test('measured metadata requires a valid linked source for each measured field',
   assert.deepEqual(body.attributeEvidence.partNumber.sourceRefs, ['supplier-spec']);
   assert.equal(body.attributeEvidence.material.status, 'observed');
 });
+
+
+test('asset.attachEvidence adds a typed local evidence source to the canonical scene', () => {
+  const next = applySceneCommand(scene, {
+    type: 'asset.attachEvidence',
+    asset: {
+      id: 'supplier-spec',
+      kind: 'source_document',
+      name: 'supplier-spec.pdf',
+      uri: 'evidence://supplier-spec',
+      mediaType: 'application/pdf',
+      sha256: 'a'.repeat(64)
+    }
+  });
+  assert.deepEqual(next.assets.at(-1), {
+    id: 'supplier-spec',
+    kind: 'source_document',
+    name: 'supplier-spec.pdf',
+    uri: 'evidence://supplier-spec',
+    mediaType: 'application/pdf',
+    sha256: 'a'.repeat(64)
+  });
+  assert.equal(scene.assets.some((asset) => asset.id === 'supplier-spec'), false);
+});
+
+test('asset.attachEvidence rejects inconsistent types, unsafe names and invalid URIs', () => {
+  const base = {
+    id: 'supplier-spec',
+    kind: 'source_document',
+    name: 'supplier-spec.pdf',
+    uri: 'evidence://supplier-spec',
+    mediaType: 'application/pdf'
+  };
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'asset.attachEvidence', asset: { ...base, kind: 'source_image' }
+  }), /kind and media type/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'asset.attachEvidence', asset: { ...base, name: '../supplier-spec.pdf' }
+  }), /simple local filename/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'asset.attachEvidence', asset: { ...base, uri: 'https://example.invalid/spec.pdf' }
+  }), /ID and URI are invalid/);
+});
