@@ -691,3 +691,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - BOM generation multiplies each part/fastener quantity by every ancestor assembly quantity, including nested assemblies. Invalid or unsafe-integer products are rejected.
 - Browser E2E sets a subassembly quantity to 2 and verifies a child component with quantity 3 exports as 6 units in the BOM and persists in the scene JSON.
 - This is a discrete count multiplier only; it does not infer material length/mass/area or represent production yield/scrap. CI pending.
+
+
+### Embedded manufacturing source documents — 25 December 2026
+- Parts/fasteners can attach source documents (PDF, PNG/JPEG/WebP, TXT/CSV/JSON, STEP and DXF), embedded in the scene with SHA-256 digest and integrity verification.
+- Per-document size is capped at 2 MB; total embedded source data per scene is capped at 4 MB. File signatures/UTF-8/JSON structure are checked before attachment.
+- Source assets can be linked independently to part-number and material evidence. BOM CSV includes linked source filenames. A source cannot be removed while evidence references it; unlink and save metadata first.
+- Scene schema and runtime validator now permit bounded `embeddedData`. Browser E2E verifies attachment, integrity-checked download, scene persistence, BOM provenance and linked-removal protection. CI pending.
