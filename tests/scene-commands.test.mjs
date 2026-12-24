@@ -400,3 +400,12 @@ test('asset.attachSourceDocument embeds a validated source document immutably', 
     asset: { ...asset, embeddedData: { encoding: 'base64', data: 'not base64!' } }
   }), /embeddedData is invalid/);
 });
+
+test('scene validation rejects null embedded payloads without throwing a runtime type error', () => {
+  const invalid = structuredClone(scene);
+  invalid.assets.push({
+    id: 'null-embedded', kind: 'source_document', uri: 'local-source://null-embedded',
+    mediaType: 'application/pdf', embeddedData: null
+  });
+  assert.throws(() => validateScene(invalid), /embeddedData is invalid/);
+});
