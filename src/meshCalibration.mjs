@@ -2,19 +2,23 @@ function positiveFinite(value) {
   return Number.isFinite(value) && value > 0;
 }
 
+function nonNegativeVector(values) {
+  return Array.isArray(values) && values.length === 3 && values.every(value => Number.isFinite(value) && value >= 0) && Math.max(...values) > 0;
+}
+
 /**
  * Calibrate the existing unit-scale mesh analysis from a user-known longest side.
  * The source geometry is not mutated. Volume remains unavailable if topology checks failed.
  */
 export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSideMm, densityGPerCm3) {
   if (!analysis || typeof analysis !== 'object') throw new TypeError('Mesh analysis is required');
-  if (!Array.isArray(sourceDimensions) || sourceDimensions.length !== 3 || !sourceDimensions.every(positiveFinite)) {
+  if (!nonNegativeVector(sourceDimensions)) {
     throw new RangeError('Source dimensions must be three positive finite values');
   }
   if (!positiveFinite(knownLongestSideMm) || knownLongestSideMm > 100000) {
     throw new RangeError('Known longest side must be greater than zero and at most 100000 mm');
   }
-  if (!Array.isArray(analysis.dimensionsMm) || analysis.dimensionsMm.length !== 3 || !analysis.dimensionsMm.every(positiveFinite)) {
+  if (!nonNegativeVector(analysis.dimensionsMm)) {
     throw new TypeError('Mesh analysis dimensions are invalid');
   }
   if (!positiveFinite(analysis.surfaceAreaMm2) || !Array.isArray(analysis.warnings)) {
