@@ -1403,7 +1403,7 @@ function App() {
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
       <button disabled={!selected} onClick={moveSelected}>Move selected</button>
-      <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
+      <button disabled={history.length < 2} onClick={() => { setHistory(history.slice(0, -1)); setReparentTarget({ entityId: '', parentId: '' }); }}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
       <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
