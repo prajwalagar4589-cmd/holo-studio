@@ -509,3 +509,25 @@ test('scene validation requires every annotation to have one valid component tar
   badText.entities.find(item => item.id === 'annotation-validation').attributes.text = '';
   assert.throws(() => validateScene(badText), /annotation text is invalid/);
 });
+
+test('scene validation keeps inspection annotations outside physical containment', () => {
+  const valid = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-not-in-tree',
+    targetEntityId: 'pen-body',
+    text: 'Check surface finish',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const nested = structuredClone(valid);
+  nested.entities.find(item => item.id === 'annotation-not-in-tree').parentId = 'pen-assembly';
+  assert.throws(() => validateScene(nested), /cannot be part of the physical assembly hierarchy/);
+  const contained = structuredClone(valid);
+  contained.relationships.push({
+    id: 'rel-invalid-annotation-containment',
+    kind: 'contains',
+    from: 'pen-assembly',
+    to: 'annotation-not-in-tree'
+  });
+  assert.throws(() => validateScene(contained), /cannot contain an inspection annotation/);
+});
