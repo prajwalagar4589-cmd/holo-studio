@@ -47,3 +47,144 @@ test('rejects non-normalized rotations and non-positive scale factors', () => {
     type: 'entity.scale', entityId: 'pen-body', factors: [1, 0, 1]
   }), /positive finite numbers/);
 });
+
+
+function sceneWithSubassembly() {
+  const next = structuredClone(scene);
+  next.entities.push({
+    id: 'pen-subassembly',
+    kind: 'assembly',
+    name: 'Grip module',
+    parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: {}
+  });
+  next.relationships.push({
+    id: 'rel-assembly-subassembly',
+    kind: 'contains',
+    from: 'pen-assembly',
+    to: 'pen-subassembly'
+  });
+  return validateScene(next);
+}
+
+test('reparent command moves a part and keeps contains relationship in sync', () => {
+  const source = sceneWithSubassembly();
+  const before = structuredClone(source);
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent',
+    entityId: 'pen-body',
+    parentId: 'pen-subassembly'
+  });
+  const body = next.entities.find((entity) => entity.id === 'pen-body');
+  const relation = next.relationships.find((item) => item.kind === 'contains' && item.to === 'pen-body');
+  assert.equal(body.parentId, 'pen-subassembly');
+  assert.equal(relation.from, 'pen-subassembly');
+  assert.deepEqual(source, before);
+  assert.equal(validateScene(next), next);
+});
+
+test('reparent command can detach an entity to top level and removes stale containment', () => {
+  const next = applySceneCommand(scene, {
+    type: 'entity.reparent',
+    entityId: 'pen-body',
+    parentId: null
+  });
+  assert.equal(next.entities.find((entity) => entity.id === 'pen-body').parentId, undefined);
+  assert.equal(next.relationships.some((item) => item.kind === 'contains' && item.to === 'pen-body'), false);
+});
+
+test('reparent command rejects missing/non-assembly parents and malformed IDs', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'missing'
+  }), /Unknown parent assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-refill'
+  }), /Parent must be an assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 42
+  }), /parentId must be an assembly ID or null/);
+});
+
+test('reparent command rejects cyclic assembly hierarchies', () => {
+  const nested = sceneWithSubassembly();
+  assert.throws(() => applySceneCommand(nested, {
+    type: 'entity.reparent',
+    entityId: 'pen-assembly',
+    parentId: 'pen-subassembly'
+  }), /parent hierarchy contains a cycle/);
+});
+
+
+test('assembly.create creates a nested subassembly with a synchronized contains relationship', () => {
+  const next = applySceneCommand(scene, {
+    type: 'assembly.create',
+    entityId: 'pen-grip-module',
+    name: 'Grip module',
+    parentId: 'pen-assembly'
+  });
+  const assembly = next.entities.find((entity) => entity.id === 'pen-grip-module');
+  const relation = next.relationships.find((item) => item.kind === 'contains' && item.to === 'pen-grip-module');
+  assert.equal(assembly.kind, 'assembly');
+  assert.equal(assembly.parentId, 'pen-assembly');
+  assert.equal(assembly.transform.rotation[3], 1);
+  assert.equal(relation.from, 'pen-assembly');
+  assert.equal(validateScene(next), next);
+  assert.equal(scene.entities.some((entity) => entity.id === 'pen-grip-module'), false);
+});
+
+test('assembly.create supports top-level assemblies and rejects invalid names or parents', () => {
+  const topLevel = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'top-level-module', name: 'Module', parentId: null
+  });
+  assert.equal(topLevel.entities.find((entity) => entity.id === 'top-level-module').parentId, undefined);
+  assert.equal(topLevel.relationships.some((item) => item.to === 'top-level-module'), false);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-name', name: '  ', parentId: null
+  }), /name must be a non-empty string/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-parent', name: 'Module', parentId: 'pen-body'
+  }), /Parent must be an assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'pen-body', name: 'Duplicate', parentId: null
+  }), /duplicate ID/);
+});
+
+
+test('assembly.delete removes an empty assembly and its containment relationship', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'empty-module', name: 'Empty module', parentId: 'pen-assembly'
+  });
+  const next = applySceneCommand(withEmpty, { type: 'assembly.delete', entityId: 'empty-module' });
+  assert.equal(next.entities.some((entity) => entity.id === 'empty-module'), false);
+  assert.equal(next.relationships.some((item) => item.from === 'empty-module' || item.to === 'empty-module'), false);
+  assert.equal(validateScene(next), next);
+});
+
+test('assembly.delete rejects non-empty, non-assembly and unknown targets', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-assembly'
+  }), /non-empty assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-body'
+  }), /Only assembly entities/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'missing'
+  }), /Unknown entity/);
+});
+
+test('assembly.delete preserves assemblies with non-containment relationships', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'linked-module', name: 'Linked module', parentId: null
+  });
+  withEmpty.relationships.push({
+    id: 'rel-module-body-reference',
+    kind: 'references',
+    from: 'linked-module',
+    to: 'pen-body'
+  });
+  validateScene(withEmpty);
+  assert.throws(() => applySceneCommand(withEmpty, {
+    type: 'assembly.delete', entityId: 'linked-module'
+  }), /non-containment relationships/);
+});
