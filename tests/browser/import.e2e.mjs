@@ -225,6 +225,7 @@ try {
   assert.match(await sectionControls.innerText(), /Visual half-space clipping only/);
   await sectionToggle.uncheck();
   const assemblyRows = page.locator('.asset-tree-row');
+  const assemblyWraps = page.locator('.asset-tree-row-wrap');
   assert.equal(await assemblyRows.count(), 2);
   await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
@@ -232,7 +233,7 @@ try {
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await assemblyRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
   await assemblyRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
-  const transformEditor = assemblyRows.nth(0).getByTestId('asset-transform-editor');
+  const transformEditor = assemblyWraps.nth(0).getByTestId('asset-transform-editor');
   await transformEditor.getByLabel('Position X').fill('2.5');
   await transformEditor.getByLabel('Rotation Z').fill('15');
   await transformEditor.getByLabel('Scale X').fill('1.5');
@@ -266,11 +267,12 @@ try {
   await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
   await page.getByText(/Opened roundtrip\.holo\.zip; scene and assembly\.glb asset verified/).waitFor();
   const restoredRows = page.locator('.asset-tree-row');
+  const restoredWraps = page.locator('.asset-tree-row-wrap');
   assert.equal(await restoredRows.count(), 2);
   await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await restoredRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
   await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
-  const restoredEditor = restoredRows.nth(0).getByTestId('asset-transform-editor');
+  const restoredEditor = restoredWraps.nth(0).getByTestId('asset-transform-editor');
   await restoredEditor.getByLabel('Position X').waitFor();
   assert.equal(await restoredEditor.getByLabel('Position X').inputValue(), '2.5');
   assert.equal(await restoredEditor.getByLabel('Rotation Z').inputValue(), '15');
@@ -278,7 +280,7 @@ try {
   await page.getByRole('button', { name: 'Show all / reset' }).click();
   await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
   await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
-  const resetEditor = restoredRows.nth(0).getByTestId('asset-transform-editor');
+  const resetEditor = restoredWraps.nth(0).getByTestId('asset-transform-editor');
   assert.equal(await resetEditor.getByLabel('Position X').inputValue(), '0');
   assert.equal(await resetEditor.getByLabel('Rotation Z').inputValue(), '0');
   assert.equal(await resetEditor.getByLabel('Scale X').inputValue(), '1');
