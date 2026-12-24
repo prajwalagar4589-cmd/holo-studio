@@ -629,3 +629,5 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - The command computes old and new parent world matrices and derives a new local transform, preserving world position/orientation/scale when representable. It rejects missing/non-assembly parents, descendant cycles and transforms that would require shear.
 - Reparent operations are committed as normal undoable scene revisions. Unit tests compare world matrices and cover invalid/cyclic/sheared cases; browser E2E verifies moving a part into a subassembly and undoing it.
 - This is hierarchy editing only; no mates, joints, constraint solver, kinematics or interference analysis. CI pending.
+
+- Reparenting also keeps canonical `contains` relationships synchronized: existing containment links are moved, stale links are removed on detach, and a unique link is created when a top-level entity is attached.
