@@ -308,6 +308,16 @@ def draft(prompt, model=None, base_parts=None):
     }
 
 
+def is_allowed_request_origin(origin):
+    """Allow non-browser local clients, but reject every untrusted browser origin."""
+    return origin is None or origin in ALLOWED_ORIGINS
+
+
+def is_json_content_type(content_type):
+    """Accept JSON with optional parameters; reject form and text submissions."""
+    return isinstance(content_type, str) and content_type.split(";", 1)[0].strip().lower() == "application/json"
+
+
 class Handler(BaseHTTPRequestHandler):
     def _cors(self):
         origin = self.headers.get("Origin")
@@ -337,6 +347,11 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(404, {"error": "Not found"})
 
     def do_POST(self):
+        origin = self.headers.get("Origin")
+        if not is_allowed_request_origin(origin):
+            return self.respond(403, {"error": "Untrusted request origin"})
+        if not is_json_content_type(self.headers.get("Content-Type", "")):
+            return self.respond(415, {"error": "Content-Type must be application/json"})
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if self.path == "/draft":
