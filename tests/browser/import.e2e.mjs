@@ -216,6 +216,9 @@ try {
   // Import a two-component assembly, hide one part, isolate the other, and persist the override.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(assemblyPath);
   await page.getByText(/Loaded assembly\.glb: 2 meshes, 2 triangles/).waitFor();
+  const assemblyAssetPanel = page.locator('.asset-panel');
+  await assemblyAssetPanel.getByLabel('Known longest bounding-box extent (mm)').fill('300');
+  await page.getByRole('button', { name: 'Export calibrated GLB' }).waitFor();
   const sectionControls = page.getByTestId('section-controls');
   const sectionToggle = sectionControls.getByLabel('Enable section cut');
   await sectionToggle.check();
