@@ -84,3 +84,16 @@ test('rejects malformed physical material metadata instead of using visual color
   next.entities.find((entity) => entity.id === 'pen-body').attributes.material = 42;
   assert.throws(() => buildSceneBom(next), /invalid material attribute/);
 });
+
+
+test('does not combine a repeated part number when physical material differs', () => {
+  const next = withPartNumbers();
+  const copy = structuredClone(next.entities.find((entity) => entity.id === 'pen-body'));
+  copy.id = 'pen-body-aluminium';
+  copy.attributes.material = 'Aluminium';
+  next.entities.push(copy);
+  next.relationships.push({ id: 'rel-assembly-body-aluminium', kind: 'contains', from: 'pen-assembly', to: 'pen-body-aluminium' });
+  const matchingRows = buildSceneBom(next).filter((row) => row.partNumber === 'PEN-BODY-001');
+  assert.equal(matchingRows.length, 2);
+  assert.deepEqual(matchingRows.map((row) => row.material), ['ABS', 'Aluminium']);
+});
