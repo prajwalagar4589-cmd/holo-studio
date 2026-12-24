@@ -505,3 +505,16 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-25 — ChatGPT — Live room-boundary editing feedback
+
+- **From / to:** ChatGPT → Prajwal, Claude and Cursor.
+- **Task:** Make floor-plan vertex editing report whether the current room polygon remains valid while the user drags a vertex.
+- **Branch:** `codex/property-live-validation-feedback-2026-12-25`, based on `codex/complete-software-build-2026-12-24`.
+- **Commit / PR:** `53ba26797d4a411bc85383736e8ccdb142b9d277`; PR not yet opened.
+- **Files changed:** `src/property/PropertyPlanTraceEditor.tsx`.
+- **Tests run and results:** Not run in this session. The existing `validateRoomTrace` validator is reused; browser pointer interaction and TypeScript/Vite build still require CI/manual verification.
+- **Status:** Implemented in branch; verification pending.
+- **Limitations or risks:** The editor still permits the user to leave an invalid outline in place; the existing build-draft validation remains the final guard. Feedback is based on traced polygon geometry, not semantic room recognition.
+- **Next action requested:** Run full CI and manually drag vertices through valid, self-intersecting and out-of-bounds positions. Consider adding an explicit invalid-state visual marker and disabling Build draft until every room is valid, while retaining an accessible explanation of the error.
