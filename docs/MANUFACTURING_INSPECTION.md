@@ -84,3 +84,11 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - Rows group repeated entities only when part number, component name and material all match. Entities without a part number remain separate rows so missing identifiers are visible rather than guessed.
 - Output includes quantity, material, hierarchy path(s), part-number evidence state and source entity IDs. CSV cells are quoted and spreadsheet formula-leading values are neutralized.
 - The export reports missing part numbers and unspecified materials. It does not invent part numbers, costs, suppliers, lead times, manufacturing process or certification status.
+
+
+## Evidence-aware part metadata editor — 25 December 2026
+
+- The inspector can now edit a selected part/fastener's part number and physical material. These values are stored in canonical entity attributes and become available to the scene BOM exporter.
+- The physical material attribute is deliberately separate from the renderer's `materialRefs`/colour swatches. A blue render material does not imply aluminium, steel or any other physical material.
+- Each saved value carries an evidence state. User-entered values default to `observed`; `measured` metadata requires at least one linked source asset. The UI does not claim to verify values.
+- Changes are canonical scene commands and therefore undoable. BOM export reports missing identifiers/materials and preserves unnumbered components as separate rows.
