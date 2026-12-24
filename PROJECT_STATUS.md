@@ -584,3 +584,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Separate evidence provenance is stored for each field. Measured status requires a valid linked source asset; values are still user-declared and Holo Studio does not verify the source contents.
 - BOM export reads physical `attributes.material`, not visual material/color references, and now includes a separate material-evidence column. Mixed evidence in grouped rows is reported as `mixed`.
 - Browser E2E edits metadata and verifies the downloaded CSV. CI pending.
+
+
+## 25 December 2026 — Per-component BOM quantity
+- Added validated `attributes.quantity` for part/fastener metadata, constrained to whole numbers 1–1,000,000. Missing values default to 1.
+- BOM grouping sums per-entity quantities and summary totals now represent required units. Scene export preserves the override.
+- Assembly-level quantity multipliers are not implemented. Unit and browser E2E pending CI.
