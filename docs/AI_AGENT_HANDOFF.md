@@ -821,3 +821,9 @@ Append a new entry using this template:
 ## 25 December 2026 — Fastener metadata UI
 - Tree selection now includes `fastener` entities, and the evidence-aware metadata inspector supports their part number, physical material and quantity fields.
 - Browser E2E creates a retaining clip fastener entity, edits its metadata and confirms the BOM CSV includes it. Typed thread/standard/grade fields remain pending; do not infer these from mesh shape.
+
+
+## 25 December 2026 — Assembly-level BOM quantity
+- Added `entity.updateAssemblyQuantity`; assembly quantity defaults to 1 and is bounded to a positive integer 1–1,000,000.
+- `buildSceneBom` multiplies part/fastener quantity by each ancestor assembly quantity, so nested multipliers compose. It rejects invalid assembly counts and unsafe integer products.
+- E2E sets a subassembly to quantity 2 and verifies a child part quantity 3 becomes 6 in BOM CSV and persists in exported scene. CI pending.
