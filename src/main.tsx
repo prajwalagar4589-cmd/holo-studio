@@ -884,15 +884,15 @@ function App() {
     return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
       {entity.kind === 'assembly'
         ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
-        : entity.kind === 'part'
-          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}</button>
-          : <div className="tree-group">{entity.name} · {entity.kind}</div>}
+        : entity.kind === 'part' || entity.kind === 'fastener'
+          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}</button>
+          : <div className="tree-group">{entity.name} · {entity.kind}</div>
       {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
     </div>;
   };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
-  const selectedPart = parts.find((part: any) => part.id === selected);
+  const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
