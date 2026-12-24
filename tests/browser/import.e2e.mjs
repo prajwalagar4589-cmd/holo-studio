@@ -219,6 +219,12 @@ try {
   const assemblyAssetPanel = page.locator('.asset-panel');
   await assemblyAssetPanel.getByLabel('Known longest bounding-box extent (mm)').fill('300');
   await page.getByRole('button', { name: 'Export calibrated GLB' }).waitFor();
+  const surfaceMeasureControls = assemblyAssetPanel.getByTestId('surface-measure-controls');
+  const surfaceMeasureButton = surfaceMeasureControls.getByRole('button', { name: 'Measure two surface points' });
+  assert.equal(await surfaceMeasureButton.isEnabled(), true, 'A user-calibrated imported mesh should enable surface measurement');
+  await surfaceMeasureButton.click();
+  await surfaceMeasureControls.getByText('Click the first surface point in the 3D viewport.').waitFor();
+  await surfaceMeasureControls.getByRole('button', { name: 'Cancel measurement' }).click();
   const sectionControls = page.getByTestId('section-controls');
   const sectionToggle = sectionControls.getByLabel('Enable section cut');
   await sectionToggle.check();
