@@ -795,3 +795,5 @@ Append a new entry using this template:
 - **Status:** Partial until full CI passes.
 - **Limitations or risks:** This only updates hierarchy/containment. It does not solve or preserve mechanical mates because mate/joint entities are not yet authored in the UI; cycle checks prevent moving a group below its own descendants.
 - **Next action requested:** Run CI and verify nested reparent/Undo. Then design explicit relationship and mate/joint editing with validation before any solver implementation.
+
+- Hardening over the initial structural workflow: reparenting now computes the new local TRS from old/new world matrices, rejects shear/singular parents, synchronizes containment links, and works for assembly nodes as well as parts. Unit tests cover transformed parents, detaching, shear rejection and top-level containment creation. Full CI pending.
