@@ -13,7 +13,7 @@ type PropertyViewportProps = {
   onRoomChange?: (roomId: string) => void;
   property?: any;
   scanAsset?: any | null;
-  scanRegistration?: { scaleMetersPerSourceUnit: number; position: [number, number, number]; rotationYRadians: number } | null;
+  scanRegistration?: { scaleMetersPerSourceUnit: number; position: number[]; rotationYRadians: number } | null;
 };
 
 type PropertySceneProps = PropertyViewportProps & { property: any; showCamera?: boolean };
@@ -225,7 +225,7 @@ export function PropertyViewport({ walkMode, openDoorIds = [], onDoorToggle, onR
       <color attach="background" args={['#101d27']} />
       {scanAsset && calibratedScanObject && scanRegistration ? <>
         <PropertyScene property={property} walkMode={false} openDoorIds={openDoorIds} onDoorToggle={onDoorToggle} onRoomChange={onRoomChange} showCamera={false} />
-        <group position={scanRegistration.position} rotation={[0, scanRegistration.rotationYRadians, 0]}>
+        <group position={[scanRegistration.position[0], scanRegistration.position[1], scanRegistration.position[2]]} rotation={[0, scanRegistration.rotationYRadians, 0]}>
           <primitive object={calibratedScanObject} />
         </group>
         <ScanOrbitControls />
