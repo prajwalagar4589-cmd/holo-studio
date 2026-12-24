@@ -879,3 +879,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 ### BOM quantity follow-up
 - Add assembly-level quantity multipliers only after defining whether they multiply all descendant part/fastener quantities and how nested assemblies compose.
 - Keep part/fastener quantity a positive integer; no fractional units. For stock length, area, mass or fluid volume, add separate typed units rather than overloading this count.
+
+
+### Fastener follow-up
+- Add typed fastener fields (standard, thread form/size, nominal diameter, length, grade/class, finish, handedness) with validated units and evidence provenance.
+- Keep fasteners as first-class BOM rows; do not infer standard or grade from geometry alone.
