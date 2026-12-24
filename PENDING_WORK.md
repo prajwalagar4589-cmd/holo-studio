@@ -860,3 +860,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/assembly-node-reparent`: selected assembly nodes can be moved under another assembly or to top level using the existing cycle-safe command. Descendant structure is preserved and Undo restores the original tree.
 - Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must move a subassembly under another group and verify the indentation/Undo result.
 - Follow-up: relationship editing and mechanical mate/joint semantics require a separate design; do not infer constraints from simple containment.
+
+- Validate matrix-preserving reparenting against rotated/scaled parent assemblies. Shear-producing cases must remain rejected; do not silently approximate. Keep `parentId` and `contains` relationships synchronized. Assembly deletion remains limited to empty groups.
