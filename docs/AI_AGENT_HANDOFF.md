@@ -518,3 +518,9 @@ Append a new entry using this template:
 - **Verification:** Earlier run [#1156](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555880209) passed all configured checks including browser E2E after the calibration input test correction. A terminology-only follow-up run for the latest branch head is pending.
 - **Limitations:** This is an aggregate mesh-derived estimate, not CAD-kernel validation. Self-intersections, nested cavity semantics, vertex manifoldness and CAD tolerances are not fully checked. The result depends on the user-supplied bounding extent. Aggregate mass is not allocated to individual BOM rows.
 - **Next:** Verify the latest CI run; review the inspector with a closed real engineering mesh and an open mesh; only then consider STEP/native CAD support.
+
+
+### Verification follow-up — 24 December 2026
+- GitHub Actions run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed on the calibrated mesh inspector code: 201/201 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- Browser E2E verified the open triangle GLB calibration path: calibrated surface area is displayed, while enclosed volume and mass remain withheld.
+- PR #19 remains draft/open and stacked on PR #16. No merge was performed.
