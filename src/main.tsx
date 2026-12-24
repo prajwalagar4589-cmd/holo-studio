@@ -23,6 +23,7 @@ import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
+import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
 import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
@@ -785,6 +786,18 @@ function App() {
 
   const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
   sceneRef.current = scene;
+  const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities), [scene.entities]);
+  const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
+    const entity = node.entity;
+    return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
+      {entity.kind === 'assembly'
+        ? <button className={selected === '' && depth === 0 ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ {entity.name}</button>
+        : entity.kind === 'part'
+          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}</button>
+          : <div className="tree-group">{entity.name} · {entity.kind}</div>}
+      {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
+    </div>;
+  };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
   const materialsById = useMemo(() => {
@@ -1186,8 +1199,9 @@ function App() {
       <aside className="workspace-panel parts-panel">
         <h2>Model hierarchy</h2>
         <p className="panel-kicker">Assembly · {parts.length} components</p>
-        <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
-        {parts.map((part: any) => <button key={part.id} className={selected === part.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(part.id)}>◈ {part.name}</button>)}
+        <div aria-label="Nested assembly hierarchy">
+          {assemblyTree.map((node: any) => renderAssemblyTreeNode(node))}
+        </div>
       </aside>
       <section className="viewport" aria-label="Interactive 3D assembly test bench">
         <div className="performance-readout" aria-live="off">
