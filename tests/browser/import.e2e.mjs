@@ -181,6 +181,17 @@ try {
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '0px');
   await page.getByRole('button', { name: 'Undo' }).click();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+  await page.getByLabel('New subassembly name').fill('Drive module');
+  await page.getByRole('button', { name: 'Create subassembly' }).click();
+  await page.getByText(/Created subassembly Drive module/).waitFor();
+  await page.getByLabel('Reparent selected part to assembly').selectOption({ label: 'Drive module' });
+  await page.getByRole('button', { name: 'Reparent part' }).click();
+  await page.getByText(/housing moved under Drive module/).waitFor();
+  assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '24px');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await assemblyPanel.getByText('Drive module', { exact: true }).waitFor({ state: 'detached' });
 
   // Refinement sends the current validated parts as context and remains discardable.
   await page.locator('input[aria-label="Refine current assembly"]').check();
