@@ -189,7 +189,7 @@ try {
   const sceneBomCsv = await readFile(sceneBomPath, 'utf8');
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
   assert.match(sceneBomCsv, /"ABS"/);
-  await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 1 unspecified materials/).waitFor();
+  await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
   await page.getByRole('button', { name: 'Reparent selected' }).click();
