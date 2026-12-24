@@ -39,7 +39,7 @@ test('inspection report sorts critical findings first and neutralizes CSV formul
   assert.equal(report[0].severity, 'critical');
   const csv = serializeInspectionReportCsv(report);
   assert.match(csv, /Severity/);
-  assert.match(csv, /" '=HYPERLINK/);
+  assert.match(csv, /"'=HYPERLINK/);
   assert.match(csv, /Pen assembly \/ Barrel/);
 });
 
