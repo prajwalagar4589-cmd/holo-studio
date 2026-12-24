@@ -693,3 +693,15 @@ Append a new entry using this template:
 - GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed unit tests, TypeScript/Vite production build, schema validation, Python service tests and browser E2E.
 - Browser E2E exported a property package containing the generated 3D draft, original floor-plan bytes and original GLB scan bytes; it then reopened the package and verified the restored floor-plan editor, scan preview and scan alignment pose.
 - This validates the generated browser fixture and current package workflow. Manual tests with real user property plans/scans and unfinished trace-session persistence remain outstanding.
+
+
+## 2026-12-24 — ChatGPT — Floor-plan trace-session persistence
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Extend portable property project packages to preserve in-progress floor-plan reconstruction, not just the generated 3D draft.
+- **Branch:** `codex/property-trace-session-save`, stacked on PR #28 → #27 → #26 → #25 → #24 → #23.
+- **Changes:** Added strict trace-session validation and snapshot/restore wiring for calibration points, scale measurements, room polygons, entry/selected room, in-progress room polygon, editor mode, generated plan transform, selected host wall and in-progress opening annotation. Package save includes the trace snapshot; open waits for the restored plan image, verifies dimensions, restores editor state and generated draft.
+- **Files:** `src/domain/property/propertyTraceSession.mjs`, `tests/propertyTraceSession.test.mjs`, `src/domain/property/propertyProjectPackage.mjs`, `src/property/PropertyPlanTraceEditor.tsx`, `src/main.tsx`, package/browser tests and project docs.
+- **Not saved:** Pending AI room proposals/warnings, active pointer drag, viewport camera state; no autosave yet.
+- **Verification:** Unit and browser E2E coverage added; CI pending.
+- **Next:** Run full CI and test with multiple real plan files, including reopen after changing source image; then add crash recovery/autosave and project versioning.
