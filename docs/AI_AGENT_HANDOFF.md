@@ -705,3 +705,16 @@ Append a new entry using this template:
 - **Not saved:** Pending AI room proposals/warnings, active pointer drag, viewport camera state; no autosave yet.
 - **Verification:** Unit and browser E2E coverage added; CI pending.
 - **Next:** Run full CI and test with multiple real plan files, including reopen after changing source image; then add crash recovery/autosave and project versioning.
+
+
+## 2026-12-25 — ChatGPT/Codex — Property trace-session save race correction
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Correct the browser E2E failure in the trace-session persistence branch.
+- **Branch:** `codex/property-trace-session-save`.
+- **Commit / PR:** Editor fix `4386a0078c184803af6ed7c13e5d6362b0fcf97a`; E2E synchronization `436f7aaabace1c6abf333b09b75032080ec61de2`; [PR #29](https://github.com/prajwalagar4589-cmd/holo-studio/pull/29).
+- **Files changed:** `src/property/PropertyPlanTraceEditor.tsx`, `tests/browser/import.e2e.mjs`; current documentation updates record this handoff.
+- **Tests run and results:** GitHub Actions run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): Node tests passed, production build passed, schema validation passed and Python service tests passed. Browser E2E was still running at the time of this handoff.
+- **Status:** Partial until browser E2E succeeds.
+- **Limitations or risks:** The correction specifically closes the measurement-snapshot race. Other editor state continues to mirror through the React effect; continue testing save timing around room edits, wall/opening edits and restore transitions. No real-world floor-plan accuracy claim is made.
+- **Next action requested:** Check the final browser job on run #51646403511. If it passes, update PR #29's verification section. Then return to the primary manufacturing track: inspect current scene/assembly model and implement a small, testable assembly-relationship capability without breaking the existing flat scene workflow.
