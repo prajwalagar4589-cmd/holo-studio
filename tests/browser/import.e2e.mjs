@@ -237,6 +237,14 @@ try {
   await transformEditor.getByLabel('Rotation Z').fill('15');
   await transformEditor.getByLabel('Scale X').fill('1.5');
   assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
+  // Visibility and isolate operations must not erase local transform overrides.
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Isolate' }).click();
+  await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
 
   const portableDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save portable project' }).click();
@@ -269,6 +277,11 @@ try {
   assert.equal(await restoredEditor.getByLabel('Scale X').inputValue(), '1.5');
   await page.getByRole('button', { name: 'Show all / reset' }).click();
   await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
+  await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const resetEditor = restoredRows.nth(0).getByTestId('asset-transform-editor');
+  assert.equal(await resetEditor.getByLabel('Position X').inputValue(), '0');
+  assert.equal(await resetEditor.getByLabel('Rotation Z').inputValue(), '0');
+  assert.equal(await resetEditor.getByLabel('Scale X').inputValue(), '1');
   await page.getByRole('button', { name: 'Remove model' }).click();
 
   // The property workspace remains available as a separate, honest prototype.
