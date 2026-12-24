@@ -488,3 +488,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Limits:** 60 MB package, 50 MB per file, max 9 evidence files, 10 MB metadata manifest.
 - **Not yet persisted:** unfinished trace-editor state before the 3D draft is built.
 - **Verification:** Unit tests added; GitHub Actions pending.
+
+### Portable property project — automated verification passed — 24 December 2026
+
+- GitHub Actions run [#51638554230](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51638554230) passed unit tests, production build, schema validation, Python service tests and browser E2E.
+- Browser E2E verified Save/Open round-trip for the generated property draft, original floor-plan and GLB scan evidence bytes, and scan alignment.
+- Real-user files and incomplete trace-editor session persistence still require validation/implementation.
