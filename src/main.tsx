@@ -916,7 +916,7 @@ function App() {
         ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
         : entity.kind === 'part' || entity.kind === 'fastener'
           ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}</button>
-          : <div className="tree-group">{entity.name} · {entity.kind}</div>
+          : <div className="tree-group">{entity.name} · {entity.kind}</div>}
       {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
     </div>;
   };
