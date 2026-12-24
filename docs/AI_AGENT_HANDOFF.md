@@ -810,3 +810,9 @@ Append a new entry using this template:
 - Separate part-number/material evidence states are supported. `measured` requires a valid linked asset reference; the source content is not independently verified by Holo Studio.
 - BOM CSV now uses physical material metadata rather than renderer material refs and exports both part-number and material evidence statuses, including `mixed` for grouped rows with differing provenance.
 - Browser E2E fills part number/material/evidence, saves a scene revision, exports CSV and checks the downloaded contents. CI pending.
+
+## 25 December 2026 — Fastener metadata inspector coverage
+- Fixed the inspector selection gap: `fastener` entities are now selectable in the assembly tree and resolve to the same evidence-aware metadata editor as `part` entities.
+- Kept the legacy geometry renderer's `parts` collection restricted to `kind: part`; fasteners remain canonical BOM components without being coerced into the old pen primitive renderer.
+- Added a domain regression test for saving part number, physical material and independent evidence states on a fastener.
+- Verification still required: run unit tests, production build, schema/Python checks and browser E2E on a fastener-containing assembly. Do not mark this change verified until CI passes.
