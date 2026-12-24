@@ -379,3 +379,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Open/invalid meshes withhold volume and mass. No bounding-box volume fallback; BOM rows remain counts/statistics only.
 - Added calibration unit tests and browser E2E for a planar open GLB mesh.
 - PR #19 is open/draft and stacked on the integrated candidate. Run #1156 passed the current functional slice; a terminology-only follow-up run is pending.
+
+
+### Imported mesh inspector verification — 24 December 2026
+- Run #1166 passed 201/201 Node tests, 16/16 Python tests, TypeScript/Vite production build, schema validation and browser E2E.
+- The browser E2E verifies calibrated surface area and volume/mass withholding for an open GLB mesh.
+- PR #19 remains open/draft and unmerged pending review.
