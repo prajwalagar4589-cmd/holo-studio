@@ -70,8 +70,8 @@ function FrameStats({ onSample }: { onSample: (value: FrameSnapshot) => void }) 
   return null;
 }
 
-function createClippingRenderer(defaults: THREE.WebGLRendererParameters) {
-  const renderer = new THREE.WebGLRenderer(defaults);
+function createClippingRenderer(canvas: HTMLCanvasElement) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.localClippingEnabled = true;
   return renderer;
 }
