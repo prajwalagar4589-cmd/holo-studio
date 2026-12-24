@@ -24,8 +24,10 @@ import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
+import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
 import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
+import type { PropertyPlanTraceEditorHandle } from './property/PropertyPlanTraceEditor';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import { calibrateScanRegistration } from './domain/property/scanRegistration.mjs';
@@ -94,8 +96,14 @@ function App() {
   const [evidenceStatus, setEvidenceStatus] = useState('');
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
   const [floorPlanName, setFloorPlanName] = useState('');
+  const propertyTraceEditorRef = useRef<PropertyPlanTraceEditorHandle | null>(null);
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
   const [traceSessionSnapshot, setTraceSessionSnapshot] = useState<any | null>(null);
+  const traceSessionSnapshotRef = useRef<any | null>(null);
+  const handleTraceSessionChange = useCallback((session: any | null) => {
+    traceSessionSnapshotRef.current = session;
+    setTraceSessionSnapshot(session);
+  }, []);
   const [restoreTraceSession, setRestoreTraceSession] = useState<any | null>(null);
   const restoringPropertyProjectRef = useRef(false);
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
@@ -839,6 +847,18 @@ function App() {
 
   const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
   sceneRef.current = scene;
+  const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities), [scene.entities]);
+  const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
+    const entity = node.entity;
+    return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
+      {entity.kind === 'assembly'
+        ? <button className={selected === '' && depth === 0 ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ {entity.name}</button>
+        : entity.kind === 'part'
+          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}</button>
+          : <div className="tree-group">{entity.name} · {entity.kind}</div>}
+      {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
+    </div>;
+  };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
   const materialsById = useMemo(() => {
@@ -989,7 +1009,7 @@ function App() {
         evidence: evidenceItems,
         assets,
         scanAlignment,
-        traceSession: traceSessionSnapshot
+        traceSession: propertyTraceEditorRef.current?.getSessionSnapshot() ?? traceSessionSnapshotRef.current
       });
       const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
       const link = document.createElement('a');
@@ -1033,6 +1053,7 @@ function App() {
       setFloorPlanUrl(nextPlanUrl);
       setFloorPlanName(plan?.name ?? '');
       setPropertyDraft(parsed.propertyDraft);
+      traceSessionSnapshotRef.current = parsed.traceSession;
       setTraceSessionSnapshot(parsed.traceSession);
       setRestoreTraceSession(parsed.traceSession);
       setEvidenceItems(parsed.evidence);
@@ -1072,6 +1093,7 @@ function App() {
       }
       setFloorPlanUrl(URL.createObjectURL(file));
       setFloorPlanName(file.name);
+      traceSessionSnapshotRef.current = null;
       setTraceSessionSnapshot(null);
       setRestoreTraceSession(null);
       setPropertyDraft(null);
@@ -1233,15 +1255,16 @@ function App() {
         </div> : <p>No property evidence selected yet.</p>}
         <p role="status">{evidenceStatus}</p>
       </section>
-      {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={setTraceSessionSnapshot} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
+      {floorPlanUrl ? <PropertyPlanTraceEditor ref={propertyTraceEditorRef} imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} onSessionChange={handleTraceSessionChange} restoreSession={restoreTraceSession} restoredPropertyDraft={propertyDraft} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
       <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
         <h2>Model hierarchy</h2>
         <p className="panel-kicker">Assembly · {parts.length} components</p>
-        <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
-        {parts.map((part: any) => <button key={part.id} className={selected === part.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(part.id)}>◈ {part.name}</button>)}
+        <div aria-label="Nested assembly hierarchy">
+          {assemblyTree.map((node: any) => renderAssemblyTreeNode(node))}
+        </div>
       </aside>
       <section className="viewport" aria-label="Interactive 3D assembly test bench">
         <div className="performance-readout" aria-live="off">

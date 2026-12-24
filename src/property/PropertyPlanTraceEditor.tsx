@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { applyPlanOpeningAnnotations } from '../domain/property/applyPlanOpeningAnnotations.mjs';
 import { buildPropertyFromTracedPlan, createPlanMeasurement, validateRoomTrace } from '../domain/property/planTraceWorkflow.mjs';
 import { mapWorldPointToPlan } from '../domain/property/planScaleCalibration.mjs';
 import { createPropertyTraceSession } from '../domain/property/propertyTraceSession.mjs';
+import { isPlanImagePointWithinBounds } from '../domain/property/planImageCoordinates.mjs';
 
 type Point = [number, number];
 type RoomTrace = { id: string; name: string; pixelBoundary: Point[] };
 type Measurement = { pixelStart: Point; pixelEnd: Point; pixelDistance: number; knownLengthMeters: number };
 type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void; onSessionChange?: (session: any) => void; restoreSession?: any | null; restoredPropertyDraft?: any | null };
+export type PropertyPlanTraceEditorHandle = { getSessionSnapshot: () => any | null };
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = '';
@@ -17,7 +19,8 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange, onSessionChange, restoreSession, restoredPropertyDraft }: Props) {
+export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorHandle, Props>(function PropertyPlanTraceEditor(props, ref) {
+  const { imageUrl, imageName, onPropertyChange, onSessionChange, restoreSession, restoredPropertyDraft } = props;
   const svgRef = useRef<SVGSVGElement | null>(null);
   const aiRequestRef = useRef<AbortController | null>(null);
   const appliedRestoreRef = useRef<any | null>(null);
@@ -42,6 +45,28 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
   const [openingPoints, setOpeningPoints] = useState<Point[]>([]);
   const [openingNumber, setOpeningNumber] = useState(1);
   const [status, setStatus] = useState('Calibrate the plan using a dimension you know from the property.');
+
+  useImperativeHandle(ref, () => ({
+    getSessionSnapshot: () => imageSize ? createPropertyTraceSession({
+      schemaVersion: 1,
+      imageName,
+      imageSize,
+      mode,
+      knownLength,
+      calibrationPoints,
+      measurements,
+      roomName,
+      rooms,
+      selectedRoomId,
+      roomPoints,
+      entryRoomId,
+      transform,
+      selectedWallId,
+      openingType,
+      openingPoints,
+      openingNumber
+    }) : null
+  }), [imageName, imageSize, mode, knownLength, calibrationPoints, measurements, roomName, rooms, selectedRoomId, roomPoints, entryRoomId, transform, selectedWallId, openingType, openingPoints, openingNumber]);
 
   useEffect(() => {
     setImageSize(null);
@@ -195,7 +220,11 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
     point.x = event.clientX;
     point.y = event.clientY;
     const local = point.matrixTransform(matrix.inverse());
-    return [local.x, local.y];
+    // The SVG can letterbox the source image to preserve its aspect ratio.
+    // Ignore clicks in the viewer margin instead of recording impossible plan coordinates.
+    const imagePoint: Point = [local.x, local.y];
+    if (!isPlanImagePointWithinBounds(imagePoint, imageSize)) return null;
+    return imagePoint;
   }
 
   function handleImageClick(event: React.MouseEvent<SVGSVGElement>) {
@@ -513,4 +542,4 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange,
       <p className="muted">Manual tracing stays in this browser session. If requested, the selected image is sent only to the local Ollama service on this computer for room-outline suggestions; no cloud model is called. AI outlines require review and acceptance. Wall height/thickness are defaults, door/window spans remain manual, and a floor plan does not reveal unseen surfaces or materials.</p>
     </section>
   );
-}
+});
