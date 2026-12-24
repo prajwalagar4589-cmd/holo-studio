@@ -428,3 +428,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Implemented (CI pending):** Two-hand scale sessions now reject invalid pinch thresholds, hand-distance thresholds and scale-factor bounds at construction.
 - **Automated coverage added:** Invalid configuration and custom clamp-bound regression tests.
 - **Not verified:** Full CI on this follow-up head or physical two-hand tracking accuracy.
+
+
+## 24 December 2026 — Imported component transform editing
+
+- **Implemented (CI pending):** Imported mesh nodes can now edit local position, rotation and scale in the assembly tree.
+- **Persistence:** Portable project overrides preserve visibility and transforms; Show all / reset restores captured source transforms.
+- **Boundary:** Position remains in source-local units; this is not native CAD editing, constraint solving or geometry rewriting.
+- **Verification:** Browser E2E covers edit/save/reopen/restore but awaits GitHub Actions for this branch head.
