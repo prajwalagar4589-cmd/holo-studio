@@ -640,3 +640,11 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added command tests for nested/top-level creation, invalid parents, blank names and duplicate IDs. Browser E2E covers create, reparent and undo sequence.
 - Branch: `codex/subassembly-create-workflow`, stacked on PR #37. CI pending.
 - Limits: structural organization only; no mechanical mate/joint definitions, constraint solver, kinematics, interference checks or automated functional grouping.
+
+
+### 2026-12-25 — Codex — Safe empty-assembly deletion
+
+- Added a conservative `assembly.delete` command. It deletes only empty assemblies, removes their containment links and refuses to discard assemblies that still have children or non-containment relationships.
+- Assembly groups can now be selected in the model tree. The toolbar enables Delete empty assembly only when the selected group is empty; deletion is undoable through the existing scene history.
+- Added unit tests for successful deletion, non-empty/non-assembly/unknown targets and relationship safety. Browser E2E covers create → reparent → undo → delete empty group → undo deletion → undo creation.
+- Branch: `codex/assembly-delete-undo`, stacked on PR #38. CI pending.
