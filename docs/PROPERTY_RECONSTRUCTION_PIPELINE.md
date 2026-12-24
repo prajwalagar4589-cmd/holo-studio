@@ -208,3 +208,16 @@ The Real-estate Studio can export and reopen a small `.json` alignment sidecar c
 Opening the sidecar requires the original scan to be loaded first and verifies its SHA-256 before applying any alignment. The sidecar is capped at 64 KB and does not embed the scan, floor-plan image, property draft, room geometry or evidence manifest. It is alignment metadata only, not a complete property project file.
 
 **Verification:** GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed the sidecar unit/browser tests. The sidecar persists only scan alignment metadata; it is not a complete property project.
+
+
+## Portable property project package — 24 December 2026
+
+The Real-estate Studio now has a local `.holo-property` ZIP package workflow. Version 1 stores:
+- project ID/name and the validated generated 3D property draft;
+- the evidence manifest and original bytes for each included floor-plan/photo/scan evidence item;
+- SHA-256 checks for every evidence file, revalidated on open;
+- optional scan calibration/pose metadata, bound to the matching included scan.
+
+The package uses the repository's bounded, uncompressed ZIP reader/writer: 60 MB total, 50 MB per entry, 10 archive entries (one manifest plus at most nine evidence files). Metadata is capped at 10 MB. Import validates archive paths/CRC, schema, geometry, evidence metadata and each asset hash before applying state.
+
+**Known limitation:** this version does not persist an unfinished trace-editor session (calibration points, in-progress room polygons, unbuilt opening annotations or AI suggestions). Save after building a 3D property draft to preserve the generated geometry. A complete trace-session snapshot and richer project history remain future work. It is a local file workflow; no cloud upload occurs.
