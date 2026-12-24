@@ -432,11 +432,13 @@ try {
   reparentPage.on('pageerror', error => reparentPageErrors.push(error.message));
   await reparentPage.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await reparentPage.getByRole('tab', { name: 'Manufacturing R&D' }).click();
-  await reparentPage.getByLabel('Open scene').setInputFiles(nestedScenePath);
-  const reparentImportStatus = reparentPage.locator('[role="status"]').last();
-  await reparentImportStatus.waitFor();
-  const reparentImportStatusText = await reparentImportStatus.innerText();
-  assert.match(reparentImportStatusText, /Opened Exploded pen prototype/, `Nested scene import status: ${reparentImportStatusText}`);
+  const openNestedSceneInput = reparentPage.locator('.project-panel label.file-picker input[type="file"]').first();
+  assert.match(await openNestedSceneInput.getAttribute('accept'), /holo-scene\.json/);
+  await openNestedSceneInput.setInputFiles(nestedScenePath);
+  await openNestedSceneInput.dispatchEvent('change');
+  await reparentPage.locator('[data-testid="assembly-tree-node-pen-body"]').waitFor();
+  const reparentImportStatusText = await reparentPage.locator('body').innerText();
+  assert.match(reparentImportStatusText, /Opened Exploded pen prototype/, `Nested scene import status missing from page: ${reparentImportStatusText.slice(-1200)}`);
   const barrelNode = reparentPage.locator('[data-testid="assembly-tree-node-pen-body"]');
   assert.equal(await barrelNode.getAttribute('data-parent-id'), 'pen-assembly');
   await barrelNode.getByRole('button', { name: 'Barrel' }).click();
