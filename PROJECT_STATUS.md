@@ -503,3 +503,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Integrity:** Snapshot is strictly validated and image dimensions are checked after the source floor-plan loads.
 - **Not saved:** Pending AI suggestions/warnings, active pointer drag, viewport camera; autosave remains outstanding.
 - **Verification:** Unit and browser E2E coverage added; CI pending.
+
+
+## 25 December 2026 — Trace-session browser test correction
+
+- PR #29's unit suite and production build passed, but browser E2E exposed a fixture issue: its calibration clicks landed inside the accepted room polygon, whose click handler deliberately stops propagation.
+- Opened follow-up PR #30 to move those calibration clicks to an unobstructed part of the floor-plan SVG. The test still verifies that a scale measurement is saved in the package and restored with the trace session.
+- Status: FIX PROPOSED / CI NOT YET VERIFIED. Do not mark trace-session persistence complete until the updated browser E2E passes and a real floor plan is exercised.
