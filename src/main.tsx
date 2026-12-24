@@ -806,7 +806,7 @@ function App() {
     if (!files || files.length === 0) return;
     setEvidenceStatus('Inspecting selected files locally…');
     try {
-      const inspected = [];
+      const inspected: any[] = [];
       for (const file of Array.from(files)) {
         inspected.push(await inspectPropertyEvidenceFile(file, {
           id: `evidence-${crypto.randomUUID()}`,
