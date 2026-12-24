@@ -116,7 +116,7 @@ try {
   await writeFile(fixturePath, makeGlb());
   await writeFile(assemblyPath, makeGlb(true));
   await writeFile(floorPlanPath, makePng());
-  const sourceDocumentBytes = Buffer.from('%PDF-1.7\\n% Holo Studio E2E source attachment\\n');
+  const sourceDocumentBytes = Buffer.from('%PDF-1.7\n% Holo Studio E2E source attachment\n');
   await writeFile(sourceDocumentPath, sourceDocumentBytes);
 
   await waitForServer('http://127.0.0.1:5173');
