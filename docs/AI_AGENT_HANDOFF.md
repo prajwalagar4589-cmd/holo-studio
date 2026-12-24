@@ -832,3 +832,5 @@ Append a new entry using this template:
 - Each annotation must reference exactly one part or fastener; scene validation rejects missing/multiple/non-component targets and malformed note fields.
 - Inspector displays notes for the selected component and supports add, resolve/reopen and delete. Annotations are omitted from the physical assembly tree.
 - Added command/schema unit tests and browser UI lifecycle coverage. CI/build/E2E execution remains pending.
+
+- Added a separate inspection-report CSV export. It includes component identity, hierarchy path, part number/material, severity, status, timestamp and note text; CSV formula injection is neutralized. Keep it separate from the BOM and do not present it as a compliance certificate.
