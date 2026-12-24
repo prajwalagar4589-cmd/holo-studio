@@ -666,3 +666,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added summary counts for missing part numbers and unspecified materials, plus unit and browser download coverage.
 - Branch: `codex/scene-bom-export`, stacked on PR #40. CI pending.
 - No cost, supplier, lead-time or manufacturing-process data is inferred; BOM is a draft based on current scene metadata.
+
+
+### 2026-12-25 — Codex — Evidence-aware BOM metadata editing
+
+- Added an undoable `entity.updatePartMetadata` command for part number and physical material, with evidence status and optional linked source assets.
+- Added inspector fields for part number, physical material and evidence state. Measured metadata is accepted only with a source asset; ordinary user entry is labelled observed, not independently verified.
+- Corrected BOM material extraction to use the physical `attributes.material` field rather than visual `materialRefs`/colour swatches.
+- Added unit tests for metadata updates/clears, evidence requirements, physical-material grouping and invalid metadata; browser E2E now saves metadata and checks downloaded BOM contents.
+- Branch: `codex/part-metadata-editor`, stacked on PR #41. CI pending.
