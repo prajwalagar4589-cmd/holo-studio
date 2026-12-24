@@ -1450,7 +1450,7 @@ function App() {
       </select>
       <button disabled={!selectedPart && !selectedAssembly} onClick={reparentSelected}>Reparent selected</button>
       <button disabled={!selectedAssembly || selectedAssemblyHasChildren} onClick={deleteSelectedAssembly}>Delete empty assembly</button>
-      <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
+      <button disabled={history.length < 2} onClick={() => { setHistory(history.slice(0, -1)); setReparentTargetId(null); }}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
       <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
