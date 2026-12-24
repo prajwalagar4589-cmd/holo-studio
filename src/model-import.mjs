@@ -63,6 +63,7 @@ export function buildImportedParts(root,{format='obj',sourceUnits='mm',sourceNam
   let totalVertices=0;
   root.traverse(object=>{
     if(!object.isMesh || !object.geometry?.attributes?.position) return;
+    if(object.isSkinnedMesh || object.geometry.morphAttributes?.position?.length) throw new Error('Skinned or morph-animated meshes are not supported yet. Export a static mesh before importing.');
     const source=object.geometry;
     const vertexCount=source.attributes.position.count;
     if(vertexCount<3) return;
