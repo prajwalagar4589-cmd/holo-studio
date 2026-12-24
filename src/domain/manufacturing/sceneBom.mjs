@@ -34,6 +34,25 @@ export function buildSceneBom(scene) {
       throw new RangeError(`Part ${entity.id} has an invalid BOM quantity`);
     }
     const quantity = rawQuantity ?? 1;
+    let assemblyMultiplier = 1;
+    let ancestor = entity.parentId ? entityById.get(entity.parentId) : null;
+    while (ancestor) {
+      if (ancestor.kind === 'assembly') {
+        const ancestorQuantity = ancestor.attributes.quantity;
+        if (ancestorQuantity !== undefined && (!Number.isSafeInteger(ancestorQuantity) || ancestorQuantity < 1 || ancestorQuantity > 1000000)) {
+          throw new RangeError(`Assembly ${ancestor.id} has an invalid BOM quantity`);
+        }
+        assemblyMultiplier *= ancestorQuantity ?? 1;
+        if (!Number.isSafeInteger(assemblyMultiplier)) {
+          throw new RangeError('Nested assembly quantities exceed the safe integer range');
+        }
+      }
+      ancestor = ancestor.parentId ? entityById.get(ancestor.parentId) : null;
+    }
+    const effectiveQuantity = quantity * assemblyMultiplier;
+    if (!Number.isSafeInteger(effectiveQuantity)) {
+      throw new RangeError(`Part ${entity.id} has an effective BOM quantity outside the safe integer range`);
+    }
     const component = entity.name;
     const groupingKey = partNumber
       ? `part-number:${partNumber}|component:${component}|material:${material}`
@@ -64,7 +83,7 @@ export function buildSceneBom(scene) {
       };
       rowsByKey.set(groupingKey, row);
     }
-    row.quantity += quantity;
+    row.quantity += effectiveQuantity;
     if (!row.hierarchyPaths.includes(hierarchyPath)) row.hierarchyPaths.push(hierarchyPath);
     row.entityIds.push(entity.id);
     if (row.partNumberEvidence !== partNumberEvidence) row.partNumberEvidence = 'mixed';
