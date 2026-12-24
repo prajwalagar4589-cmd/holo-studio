@@ -505,3 +505,22 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-24 — ChatGPT/Codex — Imported mesh analysis inspector
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Connect the existing topology-aware triangle-mesh analysis to the manufacturing imported-model inspector without inventing volume or mass.
+- **Branch:** `codex/imported-mesh-analysis-inspector`.
+- **PR:** [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19), stacked on `codex/complete-software-build-2026-12-24`.
+- **Changes:** Added `calibrateMeshAnalysis` to scale precomputed mesh dimensions, surface area and valid enclosed volume from a user-known longest axis-aligned bounding-box extent. The R&D inspector lets users enter that dimension and select an explicit material-density assumption. It displays dimensions, surface area, topology status, mesh volume and estimated mass. Volume/mass remain withheld for open/invalid meshes; no bounding-box fallback is used.
+- **Tests:** Added unit tests for closed meshes, calibration, open meshes, planar/degenerate geometry and invalid calibration. Browser E2E imports an open triangle GLB, calibrates it and verifies surface area while volume and mass remain withheld.
+- **Verification:** Earlier run [#1163](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555880209) passed all configured checks including browser E2E after the calibration input test correction. A terminology-only follow-up run for the latest branch head is pending.
+- **Limitations:** This is an aggregate mesh-derived estimate, not CAD-kernel validation. Self-intersections, nested cavity semantics, vertex manifoldness and CAD tolerances are not fully checked. The result depends on the user-supplied bounding extent. Aggregate mass is not allocated to individual BOM rows.
+- **Next:** Verify the latest CI run; review the inspector with a closed real engineering mesh and an open mesh; only then consider STEP/native CAD support.
+
+
+### Verification follow-up — 24 December 2026
+- GitHub Actions run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed on the calibrated mesh inspector code: 201/201 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- Browser E2E verified the open triangle GLB calibration path: calibrated surface area is displayed, while enclosed volume and mass remain withheld.
+- PR #19 remains draft/open and stacked on PR #16. No merge was performed.

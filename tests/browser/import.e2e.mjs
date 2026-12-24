@@ -194,6 +194,12 @@ try {
   const assetPanel = page.locator('.asset-panel');
   assert.match(await assetPanel.innerText(), /fixture\.glb/);
   assert.match(await assetPanel.innerText(), /Source units remain unspecified/);
+  await assetPanel.getByLabel('Known longest bounding-box extent (mm)').fill('100');
+  const meshAnalysis = assetPanel.getByTestId('imported-mesh-analysis');
+  await meshAnalysis.waitFor();
+  assert.match(await meshAnalysis.innerText(), /5000\.00 mm²/);
+  assert.match(await meshAnalysis.innerText(), /Enclosed volume[\s\S]*Withheld/);
+  assert.match(await meshAnalysis.innerText(), /Estimated mass[\s\S]*Unavailable/);
   const bomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export draft BOM (CSV)' }).click();
   const bomDownload = await bomDownloadPromise;
@@ -268,7 +274,7 @@ try {
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
-  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import/BOM export and property walkthrough toggle.\n');
+  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated surface analysis, topology-based volume withholding, BOM export and property walkthrough toggle.\n');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

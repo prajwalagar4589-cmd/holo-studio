@@ -628,3 +628,22 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Run real local Ollama/Gemma inference on the founder's Windows laptop and record latency, memory use and output quality.
 - [ ] Perform physical camera framing, gesture accuracy, double-click button and earpiece tests.
 - [ ] Complete remaining product gaps listed above; CI success does not mean production readiness.
+
+
+## 24 December 2026 — Imported mesh analysis integration
+
+- [x] Wire the precomputed triangle-mesh analysis into the imported-model inspector.
+- [x] Calibrate source units from a user-supplied longest axis-aligned bounding-box extent.
+- [x] Scale bounds, area and volume with dimensionally correct powers of the calibration factor.
+- [x] Require explicit material density for mass estimates; never infer material from the imported file.
+- [x] Withhold volume/mass for open, degenerate, non-manifold or inconsistently wound geometry.
+- [x] Add unit and browser E2E coverage for closed-mesh calculations and open/planar-mesh withholding.
+- [ ] Validate the estimates against known real engineering models with trusted dimensions and compare against a CAD kernel.
+- [ ] Add per-component analysis only after hierarchy, transforms and disconnected-shell semantics are handled correctly.
+- [ ] Continue with section analysis, hide/isolate and STEP/native CAD import after this inspector increment is reviewed.
+
+
+### Imported mesh analysis verification — 24 December 2026
+- [x] Run #1166: 201 Node tests, 16 Python tests, production build, schema validation and browser E2E passed.
+- [ ] Compare calibrated mesh analysis against trusted CAD measurements on closed real engineering models.
+- [ ] Review PR #19 and the parent integrated candidate before merging.

@@ -490,3 +490,19 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
 - The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
 - See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.
+
+
+### Imported mesh analysis in R&D inspector — 24 December 2026
+
+- Connected the existing topology-aware triangle-mesh analysis to the imported GLB/glTF/OBJ/STL inspector.
+- Users can calibrate the imported model from a known longest axis-aligned bounding-box extent in millimetres and choose an explicit material-density assumption for aggregate mass estimation.
+- Displays calibrated bounds, surface area and topology status. Enclosed volume and mass are shown only when the mesh passes the edge-closure and consistent-winding screen; open/invalid meshes show these values as withheld/unavailable.
+- No bounding-box volume is substituted. The BOM remains per-component mesh counts/statistics and does not invent component mass or cost.
+- Added calibration unit tests and browser E2E for an open triangle GLB, including the expected surface-area result and withheld volume/mass.
+- See [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19) and [Imported Mesh Analysis](docs/IMPORTED_MESH_ANALYSIS.md).
+
+
+### Imported mesh analysis verification — 24 December 2026
+- Run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed 201 Node tests, 16 Python tests, production build, scene schema validation and browser E2E.
+- The browser test verifies a calibrated open triangle GLB displays surface area but withholds enclosed volume and mass.
+- PR #19 remains draft/open, stacked on the full integrated candidate.

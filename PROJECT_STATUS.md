@@ -369,3 +369,19 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Run #1055 passed: 196/196 Node tests, 16/16 Python tests, TypeScript/Vite build and browser E2E.
 - CI uses mocked Ollama and local vision responses; real model inference and physical hardware remain unverified.
 - Draft review PRs: #15 (Freecode integration target) and #16 (main candidate). Neither is merged.
+
+
+## 24 December 2026 — Imported mesh analysis inspector
+
+- Wired the topology-aware triangle-mesh analyser into the manufacturing imported-model panel.
+- Added user-known longest bounding-box extent calibration; dimensions, surface area and valid volume are scaled consistently.
+- Added an explicit material-density assumption for aggregate mesh-derived mass estimates.
+- Open/invalid meshes withhold volume and mass. No bounding-box volume fallback; BOM rows remain counts/statistics only.
+- Added calibration unit tests and browser E2E for a planar open GLB mesh.
+- PR #19 is open/draft and stacked on the integrated candidate. Run #1163 passed the current functional slice; a terminology-only follow-up run is pending.
+
+
+### Imported mesh inspector verification — 24 December 2026
+- Run #1166 passed 201/201 Node tests, 16/16 Python tests, TypeScript/Vite production build, schema validation and browser E2E.
+- The browser E2E verifies calibrated surface area and volume/mass withholding for an open GLB mesh.
+- PR #19 remains open/draft and unmerged pending review.

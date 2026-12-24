@@ -87,6 +87,13 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .asset-metrics small{display:block;color:#7398ad;font-size:11px}
 .asset-metrics b{color:#eaf7ff;font-size:14px}
 .asset-warning{margin:5px 0;color:#d8c28f;font-size:12px}
+.asset-analysis-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:12px 0}
+.asset-analysis-controls label{align-self:end;color:#a9c3d5;font-size:12px}
+.asset-analysis-controls input,.asset-analysis-controls select{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #416780;border-radius:6px;background:#0b1823;color:#e1eff8}
+.asset-analysis{margin:12px 0;padding:10px;border:1px solid #31546b;border-radius:8px;background:#0b1d2a}
+.asset-analysis .metric-grid{margin-top:0}
+@media(max-width:700px){.asset-analysis-controls{grid-template-columns:1fr}.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .file-picker{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #416780;border-radius:6px;background:#19374b;color:#e1eff8;font-size:13px;cursor:pointer}
 .file-picker input{max-width:240px;color:#a9c3d5;font-size:11px}
 .project-panel .panel-actions{margin-bottom:0}

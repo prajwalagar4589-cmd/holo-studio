@@ -1,6 +1,6 @@
 # Imported triangle-mesh analysis
 
-**Status:** Implemented as a pure analysis module with unit tests. It is not yet wired to the file picker/importer or the React inspector.
+**Status:** The topology-aware analysis module is wired into the imported-model inspector on the current review branch. The browser UI now calibrates source coordinates from a user-supplied longest bounding-box extent.
 
 ## Purpose
 
@@ -44,3 +44,21 @@ This module does not load GLB, glTF, OBJ, STL or STEP files. It does not alter s
 
 - Non-indexed triangle buffers are converted to a welded index representation using quantized coordinate keys; the default tolerance is (10^{-8}) scene units. A too-small tolerance relative to coordinate magnitude is rejected rather than allowing unsafe integer quantization.
 - The returned `edgeClosed` flag means every non-degenerate undirected edge appears exactly twice. It is not a proof of vertex-manifoldness or absence of self-intersection; those checks remain out of scope.
+
+
+## Imported-model inspector integration
+
+The local GLB/glTF/OBJ/STL importer computes a renderer-independent aggregate triangle analysis once, before viewport fit scaling. The R&D inspector now exposes that analysis after the user enters a known longest **axis-aligned bounding-box extent** in millimetres.
+
+- The calibration factor is the supplied known extent divided by the largest source-coordinate bound.
+- Bounds/dimensions, surface area and (when available) enclosed volume are scaled using the appropriate first, second or third power of that factor.
+- A user-selected material density is an explicit assumption used only for an aggregate mass estimate. The app does not infer material from the file.
+- Open, non-manifold, degenerate or inconsistently wound geometry continues to show volume/mass as unavailable. There is no bounding-box-volume fallback.
+- The analysis is aggregate for the imported asset. It is not apportioned to individual BOM rows; the draft BOM continues to report component counts and mesh statistics only.
+
+The UI labels the result as a mesh estimate and keeps the limitations visible. The user-provided dimension is a calibration input, not an independently verified measurement.
+
+
+## Automated integration verification — 24 December 2026
+
+GitHub Actions run #1166 passed 201 Node tests, 16 Python service tests, TypeScript/Vite production build, scene schema validation and browser E2E. The browser E2E verifies the open triangle GLB fixture is calibrated and displays surface area while withholding volume and mass.
