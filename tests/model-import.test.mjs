@@ -82,3 +82,13 @@ test('binary GLB parser imports a triangle using glTF metre units',async()=>{
   assert.equal(parts[0].sourceUnits,'m');
   assert.ok(Math.abs(parts[0].size[0]-20)<1e-6);
 });
+
+test('GLB with external resource references is rejected without fetching',async()=>{
+  const json=Buffer.from(JSON.stringify({asset:{version:'2.0'},buffers:[{uri:'https://example.invalid/remote.bin',byteLength:4}]}));
+  const padding=(4-json.length%4)%4,chunk=Buffer.concat([json,Buffer.alloc(padding,0x20)]);
+  const header=Buffer.alloc(12);header.writeUInt32LE(0x46546c67,0);header.writeUInt32LE(2,4);header.writeUInt32LE(20+chunk.length,8);
+  const chunkHeader=Buffer.alloc(8);chunkHeader.writeUInt32LE(chunk.length,0);chunkHeader.writeUInt32LE(0x4e4f534a,4);
+  const bytes=Buffer.concat([header,chunkHeader,chunk]);
+  const file={name:'external.glb',size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+  await assert.rejects(()=>parseEngineeringFile(file),/references external files/);
+});
