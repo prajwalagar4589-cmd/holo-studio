@@ -15,6 +15,7 @@ function csvCell(value) {
 export function buildSceneBom(scene) {
   validateScene(scene);
   const entityById = new Map(scene.entities.map((entity) => [entity.id, entity]));
+  const sourceNameById = new Map(scene.assets.map(asset => [asset.id, asset.name || asset.id]));
   const rowsByKey = new Map();
 
   for (const entity of scene.entities) {
@@ -69,6 +70,8 @@ export function buildSceneBom(scene) {
     const hierarchyPath = hierarchy.join(' / ');
     const partNumberEvidence = entity.attributeEvidence?.partNumber?.status ?? 'unknown';
     const materialEvidence = entity.attributeEvidence?.material?.status ?? 'unknown';
+    const partNumberSources = (entity.attributeEvidence?.partNumber?.sourceRefs ?? []).map(id => sourceNameById.get(id) ?? id);
+    const materialSources = (entity.attributeEvidence?.material?.sourceRefs ?? []).map(id => sourceNameById.get(id) ?? id);
     let row = rowsByKey.get(groupingKey);
     if (!row) {
       row = {
@@ -79,7 +82,9 @@ export function buildSceneBom(scene) {
         hierarchyPaths: [],
         entityIds: [],
         partNumberEvidence,
-        materialEvidence
+        materialEvidence,
+        partNumberSources: [],
+        materialSources: []
       };
       rowsByKey.set(groupingKey, row);
     }
@@ -89,6 +94,8 @@ export function buildSceneBom(scene) {
     row.entityIds.push(entity.id);
     if (row.partNumberEvidence !== partNumberEvidence) row.partNumberEvidence = 'mixed';
     if (row.materialEvidence !== materialEvidence) row.materialEvidence = 'mixed';
+    for (const source of partNumberSources) if (!row.partNumberSources.includes(source)) row.partNumberSources.push(source);
+    for (const source of materialSources) if (!row.materialSources.includes(source)) row.materialSources.push(source);
   }
 
   return [...rowsByKey.values()].map((row) => ({
@@ -111,7 +118,7 @@ export function sceneBomSummary(rows) {
 }
 
 export function serializeSceneBomCsv(rows) {
-  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Entity IDs'];
+  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Part number sources', 'Material sources', 'Entity IDs'];
   const records = rows.map((row) => [
     row.partNumber,
     row.component,
@@ -120,6 +127,8 @@ export function serializeSceneBomCsv(rows) {
     row.hierarchyPath,
     row.partNumberEvidence,
     row.materialEvidence,
+    (row.partNumberSources ?? []).join('; '),
+    (row.materialSources ?? []).join('; '),
     row.entityIds.join('; ')
   ]);
   return [header, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n') + '\r\n';
