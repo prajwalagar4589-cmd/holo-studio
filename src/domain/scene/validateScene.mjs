@@ -161,6 +161,17 @@ export function validateScene(scene) {
       fail(`${field}.mediaType is invalid`);
     }
     if (asset.sha256 !== undefined && !/^[a-fA-F0-9]{64}$/.test(asset.sha256)) fail(`${field}.sha256 is invalid`);
+    if (asset.name !== undefined && (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200 || /[\\/\\0]/.test(asset.name))) {
+      fail(`${field}.name is invalid`);
+    }
+    if (asset.embeddedData !== undefined) {
+      if (asset.kind !== 'source_document' || !isObject(asset.embeddedData) || asset.embeddedData.encoding !== 'base64'
+          || typeof asset.embeddedData.data !== 'string' || asset.embeddedData.data.length > 2796204
+          || asset.embeddedData.data.length % 4 !== 0
+          || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(asset.embeddedData.data)) {
+        fail(`${field}.embeddedData is invalid or exceeds the 2 MB source-document limit`);
+      }
+    }
   }
 
   for (const [index, revision] of (scene.revisions ?? []).entries()) {
