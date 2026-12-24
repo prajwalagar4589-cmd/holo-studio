@@ -337,7 +337,7 @@ try {
   await page.getByRole('button', { name: /1 · Calibrate/ }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
-  // Use the clear top margin: the room polygon and its editable vertex handles must not capture these clicks.
+  // The selected room's corner handles intercept clicks near the image edges; use the unobstructed top margin.
   await planSvg.click({ position: { x: planBox.width * 0.25, y: planBox.height * 0.02 } });
   await planSvg.click({ position: { x: planBox.width * 0.75, y: planBox.height * 0.02 } });
   const addMeasurementButton = page.getByRole('button', { name: 'Add scale measurement' });
