@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -136,6 +136,21 @@ export function applySceneCommand(scene, command) {
     next.relationships = next.relationships.filter((relationship) =>
       !(relationship.kind === 'contains' && (relationship.from === target.id || relationship.to === target.id))
     );
+    return validateScene(next);
+  }
+
+  if (command.type === 'asset.detachSourceDocument') {
+    if (typeof command.assetId !== 'string' || !command.assetId.trim()) {
+      throw new TypeError('assetId must be a non-empty source document ID');
+    }
+    const index = next.assets.findIndex(asset => asset.id === command.assetId && asset.kind === 'source_document');
+    if (index < 0) throw new Error('Unknown source document asset');
+    const isReferenced = next.entities.some(entity => Object.values(entity.attributeEvidence ?? {})
+      .some(evidence => evidence.sourceRefs?.includes(command.assetId)))
+      || next.relationships.some(relationship => relationship.evidence?.sourceRefs?.includes(command.assetId))
+      || next.materials.some(material => material.evidence?.sourceRefs?.includes(command.assetId));
+    if (isReferenced) throw new Error('Cannot remove a source document while it is linked to evidence; unlink and save the metadata first');
+    next.assets.splice(index, 1);
     return validateScene(next);
   }
 
