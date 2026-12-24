@@ -1,4 +1,73 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { validateScene } from './validateScene.mjs';
+
+function entityWorldMatrix(entity, entitiesById) {
+  const chain = [];
+  let current = entity;
+  while (current) {
+    chain.push(current);
+    current = current.parentId ? entitiesById.get(current.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    const local = new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    );
+    world.multiply(local);
+  }
+  return world;
+}
+
+function reparentEntity(scene, entity, command) {
+  if (!Object.hasOwn(command, 'parentId')) throw new TypeError('parentId is required; use null to move the entity to the scene root');
+  const parentId = command.parentId;
+  if (parentId !== null && (typeof parentId !== 'string' || !parentId.trim())) {
+    throw new TypeError('parentId must be a non-empty assembly ID or null');
+  }
+  if (parentId === entity.id) throw new Error('An entity cannot parent itself');
+  if (parentId === (entity.parentId ?? null)) return;
+
+  const entitiesById = new Map(scene.entities.map(item => [item.id, item]));
+  let newParent = null;
+  if (parentId !== null) {
+    newParent = entitiesById.get(parentId);
+    if (!newParent) throw new Error('Unknown target assembly');
+    if (newParent.kind !== 'assembly') throw new Error('Target parent must be an assembly');
+    let ancestor = newParent;
+    while (ancestor) {
+      if (ancestor.id === entity.id) throw new Error('Cannot move an entity into its own descendant');
+      ancestor = ancestor.parentId ? entitiesById.get(ancestor.parentId) : null;
+    }
+  }
+
+  const oldWorld = entityWorldMatrix(entity, entitiesById);
+  const parentWorld = newParent ? entityWorldMatrix(newParent, entitiesById) : new Matrix4();
+  const determinant = parentWorld.determinant();
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
+    throw new Error('Target assembly has a singular world transform');
+  }
+  const local = parentWorld.clone().invert().multiply(oldWorld);
+  const position = new Vector3();
+  const rotation = new Quaternion();
+  const scale = new Vector3();
+  local.decompose(position, rotation, scale);
+  const recomposed = new Matrix4().compose(position, rotation, scale);
+  const magnitude = Math.max(1, ...local.elements.map(value => Math.abs(value)));
+  const error = Math.max(...local.elements.map((value, index) => Math.abs(value - recomposed.elements[index])));
+  if (!Number.isFinite(error) || error / magnitude > 1e-8) {
+    throw new Error('Cannot preserve the world transform under this assembly because it would require shear');
+  }
+
+  if (parentId === null) delete entity.parentId;
+  else entity.parentId = parentId;
+  entity.transform = {
+    translation: position.toArray(),
+    rotation: rotation.normalize().toArray(),
+    scale: scale.toArray()
+  };
+}
 
 function multiplyQuaternions(a, b) {
   const [ax, ay, az, aw] = a;
@@ -20,7 +89,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['entity.translate', 'entity.rotate', 'entity.scale'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
@@ -44,6 +113,8 @@ export function applySceneCommand(scene, command) {
       throw new TypeError('factors must contain three positive finite numbers');
     }
     entity.transform.scale = entity.transform.scale.map((value, index) => value * command.factors[index]);
+  } else if (command.type === 'entity.reparent') {
+    reparentEntity(next, entity, command);
   } else {
     throw new Error('Unsupported scene command');
   }
