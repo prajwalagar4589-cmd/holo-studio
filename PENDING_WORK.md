@@ -783,3 +783,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Verify CI on this branch head and manually exercise browser Save/Open with actual floor-plan and scan files.
 - [ ] Persist unfinished trace-editor session (calibration measurements, room polygons, entry room and opening annotations).
 - [ ] Add recovery/autosave and project version history after package format stabilizes.
+
+### Verification follow-up — portable property project — 24 December 2026
+
+- [x] GitHub Actions run #51638554230 passed unit tests, production build, schema validation, Python service tests and browser E2E.
+- [x] Browser E2E verified package export/reopen of property geometry, floor-plan bytes, GLB scan bytes and restored scan alignment.
+- [ ] Manually test with representative real property plans and scans.
+- [ ] Persist unfinished trace-editor state and accepted AI room proposals.
