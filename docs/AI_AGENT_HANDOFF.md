@@ -515,7 +515,7 @@ Append a new entry using this template:
 - **PR:** [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19), stacked on `codex/complete-software-build-2026-12-24`.
 - **Changes:** Added `calibrateMeshAnalysis` to scale precomputed mesh dimensions, surface area and valid enclosed volume from a user-known longest axis-aligned bounding-box extent. The R&D inspector lets users enter that dimension and select an explicit material-density assumption. It displays dimensions, surface area, topology status, mesh volume and estimated mass. Volume/mass remain withheld for open/invalid meshes; no bounding-box fallback is used.
 - **Tests:** Added unit tests for closed meshes, calibration, open meshes, planar/degenerate geometry and invalid calibration. Browser E2E imports an open triangle GLB, calibrates it and verifies surface area while volume and mass remain withheld.
-- **Verification:** Earlier run [#1156](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555880209) passed all configured checks including browser E2E after the calibration input test correction. A terminology-only follow-up run for the latest branch head is pending.
+- **Verification:** Earlier run [#1163](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555880209) passed all configured checks including browser E2E after the calibration input test correction. A terminology-only follow-up run for the latest branch head is pending.
 - **Limitations:** This is an aggregate mesh-derived estimate, not CAD-kernel validation. Self-intersections, nested cavity semantics, vertex manifoldness and CAD tolerances are not fully checked. The result depends on the user-supplied bounding extent. Aggregate mass is not allocated to individual BOM rows.
 - **Next:** Verify the latest CI run; review the inspector with a closed real engineering mesh and an open mesh; only then consider STEP/native CAD support.
 
@@ -547,12 +547,12 @@ Append a new entry using this template:
 - **PR:** [PR #21](https://github.com/prajwalagar4589-cmd/holo-studio/pull/21), stacked on PR #20 → PR #19 → PR #16.
 - **Changes:** Added X/Y/Z world-axis half-space clipping, offset and center controls. Three.js local clipping is enabled in the R&D renderer. Existing material clipping planes are preserved and restored on cleanup. The cut is explicitly not capped and does not alter source geometry.
 - **Tests:** Added unit tests for plane construction, invalid axis/offset, shared materials, material arrays and restoration. Browser E2E toggles sectioning and changes axis/offset on an imported two-mesh GLB.
-- **Verification:** Corrected the React Three Fiber renderer factory signature to accept both HTMLCanvasElement and OffscreenCanvas. Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- **Verification:** Corrected the React Three Fiber renderer factory signature to accept both HTMLCanvasElement and OffscreenCanvas. Run #1177 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - **Limitations:** Visual half-space clipping only; no cap generation, section drawing, cross-sectional area, geometry rewrite or CAD tolerance validation.
 - **Next:** Consider capped section geometry only with robust topology handling and tests.
 
 
 ### Rebase verification follow-up — 24 December 2026
 - Updated PR #21's branch with the latest PR #20 base using a two-parent merge commit; no source feature changes were introduced by the sync.
-- GitHub Actions run [#1180](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
+- GitHub Actions run [#1182](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
 - PR #21 reports clean mergeability and remains draft/open.
