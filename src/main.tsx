@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
+import { parseEngineeringFile } from './model-import.mjs';
 import { pen, explodedPosition, applyEdit, validateParts, billOfMaterials, makePartFromPrompt } from './scene.mjs';
 import './style.css';
 
@@ -15,6 +16,17 @@ function Helix({part,position,selected,onClick}:any) {
 }
 function PartMesh({part,position,selected,onClick}:any) {
   const common={position,onClick,castShadow:true,receiveShadow:true};
+  const importedGeometry=useMemo(()=>{
+    if(part.shape!=='mesh'||!part.geometryData)return null;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(part.geometryData.positions,3));
+    if(part.geometryData.indices)geometry.setIndex(part.geometryData.indices);
+    if(part.geometryData.normals)geometry.setAttribute('normal',new THREE.Float32BufferAttribute(part.geometryData.normals,3));
+    else geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  },[part.shape,part.geometryData]);
+  if(part.shape==='mesh'&&importedGeometry)return <mesh {...common} geometry={importedGeometry}><meshStandardMaterial color={selected?'#ffce61':part.color} metalness={.28} roughness={.58} side={THREE.DoubleSide}/></mesh>;
   if(part.shape==='helix')return <Helix part={part} position={position} selected={selected} onClick={onClick}/>;
   return <mesh {...common}>
     {part.shape==='box'?<boxGeometry args={part.size as [number,number,number]}/>:part.shape==='sphere'?<sphereGeometry args={[part.size[0]/2,24,16]}/>:part.shape==='cone'?<coneGeometry args={[part.size[0]/2,part.size[1],24]}/>:part.shape==='torus'?<torusGeometry args={[part.size[0]/2,part.size[1]/2,12,32]}/>:<cylinderGeometry args={[part.size[0]/2,part.size[2]/2,part.size[1],32]}/>}
@@ -36,10 +48,13 @@ function App(){
   const [step,setStep]=useState(0);
   const [mode,setMode]=useState<'rnd'|'reality'>('rnd');
   const [fileInputKey,setFileInputKey]=useState(0);
+  const [modelFileInputKey,setModelFileInputKey]=useState(0);
+  const [modelUnits,setModelUnits]=useState('mm');
+  const [modelImportMode,setModelImportMode]=useState<'replace'|'add'>('replace');
   const parts=history[history.length-1];
   const current=parts.find(p=>p.id===selected)||null;
   const bom=useMemo(()=>billOfMaterials(parts),[parts]);
-  const totals=useMemo(()=>({mass:bom.reduce((s:number,p:any)=>s+p.massG,0),cost:bom.reduce((s:number,p:any)=>s+p.materialCost,0)}),[bom]);
+  const totals=useMemo(()=>({mass:bom.reduce((s:number,p:any)=>s+(p.massG??0),0),cost:bom.reduce((s:number,p:any)=>s+(p.materialCost??0),0)}),[bom]);
   const visibleExplosion=showSteps?Math.min(1,step/Math.max(parts.length,1)):explode/100;
   function commit(next:any[],message:string){validateParts(next);setHistory(h=>[...h,next]);setStatus(message);}
   function updateSelected(patch:Record<string,any>){if(selected)commit(applyEdit(parts,{type:'update',id:selected,patch}),'Part properties updated. Change is undoable.');}
@@ -50,9 +65,26 @@ function App(){
   }
   function saveVariant(which:'A'|'B'){const snapshot={parts:structuredClone(parts),mass:totals.mass,cost:totals.cost};if(which==='A'){setVariantA(snapshot);setVariantB(null);setStatus('Variant A saved. Make a design change, then save Variant B.');}else{setVariantB(snapshot);setStatus('Variant B saved. Compare the estimated mass and material cost below.');}}
   function download(name:string,content:string,type:string){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-  function exportScene(){download('holo-studio-scene.json',JSON.stringify({schemaVersion:1,units:'scene-units; demo calibration 50 mm/unit',parts},null,2),'application/json');}
+  function exportScene(){download('holo-studio-scene.json',JSON.stringify({schemaVersion:2,units:{name:'scene-unit',millimetresPerUnit:50,calibration:'demo default; imported files retain source-unit provenance'},parts},null,2),'application/json');}
   function exportCsv(){const rows:(string|number)[][]=[['Part','X mm','Y mm','Z mm','Mass g (estimate)','Material','Material cost (estimate)'],...bom.map((p:any)=>[p.label,...p.dimensionsMm.map((n:number)=>n.toFixed(1)),p.massG.toFixed(2),p.material,p.materialCost.toFixed(2)])];download('holo-studio-bom.csv',rows.map((r:(string|number)[])=>r.map((v:string|number)=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'),'text/csv');}
-  async function importScene(file?:File){if(!file)return;try{const data=JSON.parse(await file.text());const imported=Array.isArray(data)?data:data.parts;validateParts(imported);commit(imported,`Imported ${imported.length} parametric parts from ${file.name}.`);setSelected(imported[0].id);setFileInputKey(k=>k+1);}catch(e){setStatus(`Import rejected: ${(e as Error).message}`);}}
+  async function importScene(file?:File){if(!file)return;try{const data=JSON.parse(await file.text());if(data.schemaVersion!==undefined&&![1,2].includes(data.schemaVersion))throw new Error('Unsupported scene schema version.');const imported=Array.isArray(data)?data:data.parts;validateParts(imported);commit(imported,`Imported ${imported.length} scene parts from ${file.name}.`);setSelected(imported[0].id);setFileInputKey(k=>k+1);}catch(e){setStatus(`Import rejected: ${(e as Error).message}`);}}
+  async function importModel(file?:File){
+    if(!file)return;
+    try{
+      const imported=await parseEngineeringFile(file,modelUnits);
+      let next=imported;
+      if(modelImportMode==='add'){
+        const right=Math.max(...parts.map((p:any)=>p.position[0]+p.size[0]/2));
+        const left=Math.min(...imported.map((p:any)=>p.position[0]-p.size[0]/2));
+        const shift=right+1-left;
+        const prefix='import-'+Date.now().toString(36);
+        next=[...parts,...imported.map((p:any)=>({...p,id:prefix+'-'+p.id,position:[p.position[0]+shift,p.position[1],p.position[2]],notes:p.notes+' Added as a separate assembly.'}))];
+      }
+      commit(next,'Imported '+imported.length+' mesh component(s) from '+file.name+'. Source units: '+(file.name.toLowerCase().endsWith('.glb')?'metres (glTF)':modelUnits)+'. Mesh hierarchy and source provenance retained; volume/mass/cost are not inferred.');
+      setSelected(next[modelImportMode==='replace'?0:parts.length].id);
+      setPanel('inspector');setExplode(0);setShowSteps(false);setModelFileInputKey(k=>k+1);
+    }catch(e){setStatus('Model import rejected: '+(e as Error).message);setModelFileInputKey(k=>k+1);}
+  }
   const extents=useMemo(()=>{const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];parts.forEach(p=>p.position.forEach((v:number,i:number)=>{lo[i]=Math.min(lo[i],v-p.size[i]/2);hi[i]=Math.max(hi[i],v+p.size[i]/2);}));return hi.map((v,i)=>(v-lo[i])*50);},[parts]);
   const thinParts=bom.filter((p:any)=>Math.min(...p.dimensionsMm)<1);
   return <main className="app-shell">
@@ -68,17 +100,20 @@ function App(){
           <div className="canvas-wrap"><Canvas camera={{position:[3.7,2.4,6.4],fov:38}} shadows onPointerMissed={()=>setSelected('')}><color attach="background" args={['#09131d']}/><ambientLight intensity={.72}/><directionalLight position={[4,6,5]} intensity={2.2} castShadow/><pointLight position={[-4,1,-3]} intensity={1} color="#1a8db7"/><gridHelper args={[12,24,'#21445a','#132a3a']} position={[0,-2.2,0]}/><axesHelper args={[.8]}/>{parts.map((p,i)=><PartMesh key={p.id} part={p} position={explodedPosition(p,i,parts.length,visibleExplosion>0,visibleExplosion) as [number,number,number]} selected={selected===p.id} onClick={(e:any)=>{e.stopPropagation();selectPart(p.id);}}/>)}</Canvas><div className="canvas-hint">DRAG TO ORBIT · SELECT A PART TO INSPECT</div><div className="model-label"><b>{current?.label||'Assembly'}</b><span>{current?.material||'Multi-material concept'}</span></div></div>
           <div className="explode-control"><div><span>EXPLODED VIEW</span><b>{Math.round(showSteps?visibleExplosion*100:explode)}%</b></div><input aria-label="Exploded view amount" type="range" min="0" max="100" value={showSteps?Math.round(visibleExplosion*100):explode} onChange={e=>{setShowSteps(false);setExplode(Number(e.target.value));}}/></div>
           {showSteps&&<div className="step-control"><button onClick={()=>setStep(s=>Math.max(0,s-1))}>← Previous</button><span>STEP {Math.min(step+1,parts.length)} / {parts.length}</span><button onClick={()=>setStep(s=>Math.min(parts.length,s+1))}>Next →</button></div>}
-          <div className="metrics-strip"><div><small>COMPONENTS</small><b>{parts.length}</b></div><div><small>EST. MASS</small><b>{totals.mass.toFixed(1)} <em>g</em></b></div><div><small>EST. MATERIAL</small><b>₹{totals.cost.toFixed(2)}</b></div><div><small>SCENE SCALE</small><b>50 <em>mm / unit</em></b></div></div>
+          <div className="metrics-strip"><div><small>COMPONENTS</small><b>{parts.length}</b></div><div><small>KNOWN EST. MASS</small><b>{bom.every((p:any)=>p.massG!==null)?totals.mass.toFixed(1):'—'} <em>g</em></b></div><div><small>KNOWN MATERIAL</small><b>{bom.every((p:any)=>p.materialCost!==null)?'₹'+totals.cost.toFixed(2):'—'}</b></div><div><small>SCENE SCALE</small><b>50 <em>mm / unit</em></b></div></div>
         </section>
         <aside className="right-panel"><div className="tabs"><button className={panel==='inspector'?'active':''} onClick={()=>setPanel('inspector')}>INSPECTOR</button><button className={panel==='bom'?'active':''} onClick={()=>setPanel('bom')}>BOM</button><button className={panel==='checks'?'active':''} onClick={()=>setPanel('checks')}>CHECKS</button></div>
           {panel==='inspector'&&<div className="inspector-content">{current?<><div className="selected-part"><span className="part-swatch large" style={{background:current.color}}/><div><small>SELECTED COMPONENT</small><h3>{current.label||current.id}</h3><span>{current.id}</span></div></div><label>Component name<input value={current.label||''} onChange={e=>updateSelected({label:e.target.value})}/></label><label>Material<input value={current.material||''} onChange={e=>updateSelected({material:e.target.value})}/></label><div className="field-label">DIMENSIONS · SCENE UNITS</div><div className="triple-input">{['X','Y','Z'].map((axis,i)=><label key={axis}>{axis}<input type="number" min=".01" step=".01" value={current.size[i]} onChange={e=>updateSelected({size:current.size.map((v:number,j:number)=>j===i?Math.max(.01,Number(e.target.value)):v)})}/></label>)}</div><label>Engineering notes<textarea rows={3} value={current.notes||''} onChange={e=>updateSelected({notes:e.target.value})} placeholder="Add review notes…"/></label><div className="inspector-estimate"><div><small>EST. MASS</small><b>{(bom.find((p:any)=>p.id===current.id)?.massG||0).toFixed(2)} g</b></div><div><small>EST. MATERIAL COST</small><b>₹{(bom.find((p:any)=>p.id===current.id)?.materialCost||0).toFixed(2)}</b></div></div><button className="danger-ghost" onClick={()=>{if(parts.length<=1)return;commit(applyEdit(parts,{type:'remove',id:selected}),`${current.label} removed. Undo is available.`);setSelected(parts.find(p=>p.id!==selected)?.id||'');}}>Remove component</button></>:<p className="empty-state">Select a component to inspect its properties.</p>}</div>}
-          {panel==='bom'&&<div className="bom-content"><div className="panel-title"><span>ESTIMATED BILL OF MATERIALS</span></div>{bom.map((p:any)=><div className="bom-row" key={p.id}><b>{p.label}</b><span>{p.massG.toFixed(1)} g</span><small>{p.dimensionsMm.map((n:number)=>n.toFixed(1)).join(' × ')} mm · ₹{p.materialCost.toFixed(2)}</small></div>)}<div className="bom-total"><span>Total estimate</span><b>{totals.mass.toFixed(1)} g · ₹{totals.cost.toFixed(2)}</b></div><button className="primary full" onClick={exportCsv}>Export BOM CSV</button><p className="fine-print">Raw material estimates only. Excludes manufacturing, waste, finishing, labour and supplier pricing.</p></div>}
+          {panel==='bom'&&<div className="bom-content"><div className="panel-title"><span>ESTIMATED BILL OF MATERIALS</span></div>{bom.map((p:any)=><div className="bom-row" key={p.id}><b>{p.label}</b><span>{p.massG.toFixed(1)} g</span><small>{p.dimensionsMm.map((n:number)=>n.toFixed(1)).join(' × ')} mm · {p.massG===null?'mass/cost unavailable':p.massG.toFixed(1)+' g · ₹'+p.materialCost.toFixed(2)}</small></div>)}<div className="bom-total"><span>Total estimate</span><b>{totals.mass.toFixed(1)} g · ₹{totals.cost.toFixed(2)}</b></div><button className="primary full" onClick={exportCsv}>Export BOM CSV</button><p className="fine-print">Primitive demo parts use rough volume estimates. Imported triangle meshes show bounding dimensions only; volume, mass and cost are deliberately left blank until a validated solid-volume method and material assignment exist.</p></div>}
           {panel==='checks'&&<div className="checks-content"><div className="panel-title"><span>PROTOTYPE SCREENING</span></div><div className="check-card"><span className="check-icon">▦</span><div><b>3D printer envelope</b><p>{extents.map((n:number)=>n.toFixed(1)).join(' × ')} mm estimated bounding box.</p><small>{extents[0]<=220&&extents[1]<=250&&extents[2]<=220?'Fits a nominal 220 × 220 × 250 mm envelope.':'Exceeds the nominal 220 × 220 × 250 mm envelope.'}</small></div></div><div className="check-card"><span className="check-icon">⌁</span><div><b>Thin feature scan</b><p>{thinParts.length?thinParts.length+' part(s) below 1 mm minimum dimension.':'No part below 1 mm in the current estimates.'}</p><small>{thinParts.length?thinParts.map((p:any)=>p.label).join(', '):'This is only a bounding-dimension check.'}</small></div></div><div className="warning-card"><b>Not a manufacturability validation</b><p>These checks use approximate primitive bounds. They do not verify wall thickness, tolerances, holes, clearances, material process limits or structural performance.</p></div></div>}
           <div className="variant-box"><div className="panel-title"><span>DESIGN VARIANTS</span></div><div className="variant-actions"><button onClick={()=>saveVariant('A')}>Save A</button><button onClick={()=>saveVariant('B')} disabled={!variantA}>Save B</button></div>{variantA&&<div className="variant-line"><span>A</span><b>{variantA.mass.toFixed(1)} g</b><small>₹{variantA.cost.toFixed(2)}</small></div>}{variantB&&<div className="variant-line"><span>B</span><b>{variantB.mass.toFixed(1)} g</b><small>₹{variantB.cost.toFixed(2)}</small></div>}{variantA&&variantB&&<p className="delta">Δ {(variantB.mass-variantA.mass).toFixed(1)} g · Δ ₹{(variantB.cost-variantA.cost).toFixed(2)}</p>}</div>
         </aside>
       </section>
-      <div className="bottom-bar"><div className="bottom-tools"><label className="file-button">＋ Import scene JSON<input key={fileInputKey} type="file" accept=".json,application/json" onChange={e=>importScene(e.target.files?.[0])}/></label><button onClick={()=>{setShowSteps(true);setStep(0);}}>▶ Assembly sequence</button><button onClick={()=>{setMeasureFrom(selected||null);setMeasurement(null);setStatus('Now select another part to measure centre-to-centre distance.');}}>⌖ Measure</button></div><div className="status-message"><span className="status-dot"/>{status}</div></div>
-      <footer><span>HOLO STUDIO · ENGINEERING PREVIEW</span><span>AI draft generation, live camera tracking and CAD kernel integration are not yet connected in this React build.</span></footer>
+      <div className="bottom-bar"><div className="bottom-tools"><label className="file-button">＋ Import scene JSON<input key={fileInputKey} type="file" accept=".json,application/json" onChange={e=>importScene(e.target.files?.[0])}/></label>
+        <label className="file-button">＋ Import STL / OBJ / GLB<input key={modelFileInputKey} type="file" accept=".stl,.obj,.glb,model/stl,model/obj,model/gltf-binary" onChange={e=>importModel(e.target.files?.[0])}/></label>
+        <select aria-label="Model import mode" value={modelImportMode} onChange={e=>setModelImportMode(e.target.value as 'replace'|'add')}><option value="replace">Replace assembly</option><option value="add">Add beside current</option></select>
+        <select aria-label="STL and OBJ source units" value={modelUnits} onChange={e=>setModelUnits(e.target.value)}><option value="mm">STL/OBJ: mm</option><option value="cm">STL/OBJ: cm</option><option value="m">STL/OBJ: m</option><option value="in">STL/OBJ: inches</option></select><button onClick={()=>{setShowSteps(true);setStep(0);}}>▶ Assembly sequence</button><button onClick={()=>{setMeasureFrom(selected||null);setMeasurement(null);setStatus('Now select another part to measure centre-to-centre distance.');}}>⌖ Measure</button></div><div className="status-message"><span className="status-dot"/>{status}</div></div>
+      <footer><span>HOLO STUDIO · ENGINEERING PREVIEW</span><span>STEP/CAD-kernel support, hosted AI and live camera tracking are not yet connected. Imported mesh BOM values remain unknown.</span></footer>
     </>}
   </main>;
 }
