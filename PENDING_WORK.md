@@ -658,5 +658,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 
 ### Integration hardening verification follow-up — 24 December 2026
 - [x] Run #1153 passed all jobs including browser E2E.
-- [x] Revised CI workflow (read-only permissions, concurrency cancellation, timeouts, npm cache and npm ci in browser job) passed all jobs in run #1154.
+- [x] Revised CI workflow (read-only permissions, concurrency cancellation, timeouts, npm cache and npm ci in browser job) passed all jobs in run #1159.
 - [ ] Founder-side physical camera, activation, audio and real local model tests remain outstanding.
