@@ -818,3 +818,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Automated unit tests cover Euclidean 3D distance, viewport fit conversion, and invalid calibration/picks. Browser E2E covers calibration gating and arm/cancel state.
 - This is a straight-line chord between user-picked points, not a geodesic, GD&T, tolerance analysis or CAD-kernel metrology. Validate against known physical parts before relying on measurements.
 - CI and physical validation are pending.
+
+
+### Manufacturing R&D — nested assembly hierarchy
+- Render canonical `parentId` relationships recursively in the model tree, preserving source order and nested groups.
+- Reject malformed hierarchy data (duplicate IDs, missing parents, cycles and unreachable entities) rather than silently omitting parts.
+- Preserve existing flat pen and AI-generated assembly flows. Validate with unit and browser tests.
+- Future work: safe reparent commands with undo, subassembly authoring, mates/joints, constraints and motion/interference checks. Do not imply CAD-kernel capability.
