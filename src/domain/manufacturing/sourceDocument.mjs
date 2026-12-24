@@ -96,3 +96,14 @@ export function decodeEmbeddedSourceDocument(asset) {
   for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
   return bytes;
 }
+
+export async function verifyEmbeddedSourceDocument(asset) {
+  const bytes = decodeEmbeddedSourceDocument(asset);
+  if (typeof asset.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(asset.sha256)) {
+    throw new Error('Embedded source document has no valid SHA-256 digest');
+  }
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const actual = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+  if (actual !== asset.sha256.toLowerCase()) throw new Error('Embedded source document integrity check failed');
+  return bytes;
+}
