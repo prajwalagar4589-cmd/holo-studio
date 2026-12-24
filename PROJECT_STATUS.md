@@ -569,3 +569,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Undo restores the previous assembly structure. Browser E2E now exercises nested assembly movement and Undo.
 - Branch `codex/assembly-node-reparent` is stacked on PR #39. CI pending.
 - Still not implemented: mates/joints, constraint solving, kinematics, interference detection or mechanical simulation.
+
+
+## 25 December 2026 — Canonical scene BOM export
+
+- Added `buildSceneBom`, `sceneBomSummary` and `serializeSceneBomCsv` for canonical part/fastener entities and their nested hierarchy paths.
+- Repeated parts group only when part number, component name and material match. Missing part numbers remain ungrouped and are reported. CSV output is quoted and formula-safe.
+- Added a manufacturing workspace Export manufacturing BOM action with a download and visible completeness summary.
+- Added unit tests and browser E2E for export. Branch `codex/scene-bom-export` is stacked on PR #40; CI pending.
+- This is a draft BOM, not ERP/MRP integration or a costed procurement BOM.
