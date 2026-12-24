@@ -569,3 +569,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Undo restores the previous assembly structure. Browser E2E now exercises nested assembly movement and Undo.
 - Branch `codex/assembly-node-reparent` is stacked on PR #39. CI pending.
 - Still not implemented: mates/joints, constraint solving, kinematics, interference detection or mechanical simulation.
+
+- Reparenting now preserves world-space position/orientation/scale using matrix conversion, synchronizes `parentId` and `contains` links, and rejects cases requiring shear. The hierarchy UI supports creating subassemblies, moving parts or subassemblies, deleting empty assemblies and Undo.
