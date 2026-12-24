@@ -126,3 +126,17 @@ test('reparenting rejects transforms that would require shear', () => {
     type: 'entity.reparent', entityId: 'pen-body', parentId: 'rotated-nonuniform-parent'
   }), /require shear/);
 });
+
+test('reparenting a top-level part creates a unique containment relationship', () => {
+  const source = sceneWithSubassembly();
+  const body = source.entities.find(entity => entity.id === 'pen-body');
+  delete body.parentId;
+  source.relationships = source.relationships.filter(item => item.to !== 'pen-body');
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-subassembly'
+  });
+  const relation = next.relationships.find(item => item.kind === 'contains' && item.to === 'pen-body');
+  assert.equal(relation.from, 'pen-subassembly');
+  assert.ok(relation.id);
+  assert.equal(next.relationships.filter(item => item.kind === 'contains' && item.to === 'pen-body').length, 1);
+});
