@@ -1,75 +1,90 @@
 # Holo Studio
 
-Holo Studio is a gesture-controlled 3D visualization and design workspace. The long-term vision is to turn verbal ideas or 2D blueprints into editable 3D drafts, refine them through conversation, and inspect them with small hand gestures. The initial business focus is real estate, especially showing prospective buyers a walkthrough of an under-construction flat. Manufacturing and prototyping are additional use cases.
+Holo Studio is an AI-assisted 3D engineering and visualization workspace. The primary product is a manufacturing R&D workbench: load or create a multi-part concept, inspect components, refine the design, compare variants, review estimated material requirements and export structured handoff data. Gesture interaction is an optional presentation/manipulation layer, not a substitute for precise CAD controls.
 
-## Collaboration
+**Product priority:** manufacturing R&D first. **Holo Reality** remains a significant second track for turning floor plans and scans into realistic first-person real-estate walkthroughs. The supplied historical dashboard is a migration source; its features must be carried forward deliberately rather than discarded.
 
-All agents must follow [Rules and Regulations](RULES_AND_REGULATIONS.md). Claude should maintain the operating plan and propose rules for Prajwal's review.
+## Current React workspace
 
-Priority order is **Claude (lead), ChatGPT/Codex, Gemini, DeepSeek**, followed by additional models as Prajwal adds them. Claude coordinates the shared project and approves proposals. All agents work toward the same goals and review the latest changes before editing.
+- Nine-part parametric pen assembly, selectable in a Three.js viewport.
+- Exploded view with per-part separation vectors and staged assembly sequence.
+- Local deterministic component-template prompts for spring, clicker, clip, grip, button, washer and housing. This is **not hosted AI generation**.
+- Undoable scene edits, component properties and notes.
+- Estimated bill of materials with dimensions, mass and raw-material cost; CSV export.
+- JSON scene import/export (schema v1 read, schema v2 write).
+- Native triangle-mesh intake for STL, OBJ and binary GLB, with explicit STL/OBJ units, glTF metre handling, multi-mesh assembly paths, mesh selection, exploded inspection, orbit/pan/zoom and source provenance.
+- Replace-scene or add-beside-current import modes; imported meshes remain editable as assembly components and export through scene JSON.
+- Centre-to-centre measurement between selected part origins.
+- A/B scene snapshots with estimated mass/material-cost deltas.
+- Preliminary printer-envelope and thin-feature screening, clearly labelled as estimates.
+- Separate Reality Studio entry point; the richer previous real-estate prototype remains a migration target.
 
-At the start of every Claude session, Claude must publish the goal for the next few sessions, the immediate goal, measurable acceptance values and tests, and the division of work. ChatGPT and Gemini work toward those goals alongside Claude. If another agent starts first, it records a provisional plan for Claude to review. Continue iterations until agreed acceptance values and tests pass, or record the blocker and evidence for Prajwal. Never claim a pass without running the check.
+## Not yet implemented or verified in the modular React workspace
 
-Each model should append its own dated session result and build suggestions here. Include agent name, goal, changes, tests, evidence, next steps and branch or commit links. Claude records approval, rejection or deferral with reasons based on safety, plausibility, profitability and ease of execution. Suggestions remain proposals until approved. Use separate branches and review before merging. Avoid overwriting another agent's log or concurrent changes. Escalate material scope, cost and safety decisions to Prajwal.
+- Real hand tracking and calibration. The earlier MediaPipe prototype needs a fresh real-hand test on the target laptop.
+- Hosted/local generative AI adapters for text, images and blueprints.
+- Native STEP import/export, CAD-kernel geometry operations and native-format export. STL/OBJ/GLB intake is now implemented for triangle meshes; GLB texture maps are not preserved; skinned/morph-animated meshes and external-resource .gltf files are rejected with an explanation.
+- CAD-kernel geometry, true wall thickness, constraints, tolerance analysis, simulation or production-grade manufacturing checks.
+- Full migration of the Reality Studio experience.
+- Multi-user workspaces, customer isolation, authentication, audit logs and production hosting.
 
-These instructions coordinate agents when they are connected and active. They do not start other models or grant them repository access. Never commit credentials or private customer data.
+## Run locally
 
-## Proposed architecture
+Requirements: Node.js 20+ and npm.
 
-Start with a browser-based prototype, then add AI and real estate capabilities incrementally. These are starting choices for Claude to review and revise as evidence comes in.
+```bash
+npm install
+npm test
+npm run build
+npm run dev
+```
 
-| Layer | Proposed approach |
-| --- | --- |
-| Workspace | React and TypeScript for the UI, Three.js with React Three Fiber for rendering, camera controls, selection and exploded views. |
-| Gesture tracking | MediaPipe Hand Landmarker in the browser, with a small mapping layer for low-hand gestures. Smooth landmarks, debounce actions and keep mouse/keyboard controls available. Profile frame rate on the target laptop. |
-| Scene model | A versioned JSON scene description with object IDs, transforms, dimensions, materials, hierarchy and named assembly parts. Keep the scene state independent of the renderer so AI edits can be validated and undone. |
-| AI workflow | A Python/FastAPI service accepts text or blueprint inputs and returns a proposed structured scene or edit operations. Start with an interchangeable external model adapter. Validate outputs and show a preview before applying changes. Keep API keys server-side. |
-| Geometry and export | Begin with simple parametric meshes and imported glTF/GLB assets. Export scene assets and metadata for external tools. Evaluate Blender or a CAD kernel for richer geometry when needed. |
-| Real estate | Start with a manually prepared apartment scene and a guided walkthrough. Add floor-plan interpretation and scan import after evaluating accuracy, scale and capture requirements. |
+Open the local URL printed by Vite. Camera permission is not requested by the current React workspace.
 
-### Data flow
+## Architecture direction
 
-Camera frames stay in the browser for hand tracking. Gestures map to scene commands, which update the renderer. Text and blueprint inputs go to the AI service only when the user requests generation. The service proposes a scene or validated edits, then the user accepts or revises the draft. Preserve undo history and distinguish estimated dimensions from verified measurements.
+- `src/scene.mjs`: renderer-independent scene model, validation, edit operations, deterministic component templates and estimated BOM calculations.
+- `src/main.tsx`: React workspace, Three.js viewport, component list, inspector, variants and exports.
+- `src/gestures.mjs`: small gesture-mapping primitive; camera/tracker lifecycle is not yet integrated in the React UI.
+- `service/`: local deterministic scene template service. It is not generative AI.
+- `prototype/legacy/`: reserved migration destination for the earlier standalone dashboard and plan-processing experiments; do not mark a legacy capability as migrated until its source and tests are present here.
+- `docs/`: technical contracts, handoffs, evaluation, roadmap and the [legacy prototype migration register](docs/LEGACY_PROTOTYPE_MIGRATION.md).
 
-### Milestones
+AI should return a constrained scene representation or validated edit operations. Never execute model-generated source code. A generated scene must be previewed, validated, accepted by a human and saved as an undoable revision. Distinguish inferred dimensions from verified measurements. Provider credentials stay server-side, uploads require consent, and manual editing must remain available during provider outages.
 
-1. **Pen demo** — Show a pen with body, refill, spring and tip. A gesture switches between assembled and exploded views. Include mouse controls and measure responsiveness.
-2. **Conversational edits** — Generate a draft from a text prompt, then apply a request such as adding a spring. Validate scene edits and show changes before acceptance.
-3. **Blueprint experiment** — Test a small set of floor plans with known dimensions. Measure geometry and scale errors, and flag missing information for review.
-4. **Real estate demo** — Present a furnished flat walkthrough suitable for a builder's sales office. Evaluate usability and rendering performance with prospective users.
-5. **Business validation** — Interview builders, estimate scene preparation costs and test willingness to pay before committing to production scope.
+## Engineering honesty
 
-The desired draft-to-refinement workflow is an aspiration. Accuracy depends on input quality and must be measured. A visual model needs independent dimensional verification before manufacturing use.
+The pen geometry, 50 mm/unit scale, density values and material-cost rates are illustrative demo assumptions. The BOM is not a quote or engineering release. Printer checks use primitive bounding dimensions only. No model is certified manufacturable by these checks. Never claim a test passed unless it was run; distinguish implementation, automated verification, manual verification and untested work.
 
-## Scope and timing
+## Collaboration and repository boundaries
 
-Prajwal has authorized initial infrastructure now. The scaffold is a starting point for Claude to reconcile with its existing build. The broader build schedule remains subject to Prajwal's direction.
+Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HANDOFF.md` before contributing. Check the latest branch and commits first. Use focused branches, append-only handoffs, run tests and report exact evidence. Business strategy, pricing, market experiments and commercial model updates belong in the separate `holo-studio-business-model` repository; this repository contains product engineering only.
 
-## Current implementation
+## Next build priorities
 
-See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
-
-The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
+1. Run the modular React workspace and CI on a clean machine; add browser-level regression tests.
+2. Extend imported assembly handling with robust selection/isolation, true measurements, mesh-aware sectioning and export.
+3. Implement proper measure, isolate/hide, section analysis and part-family/variant workflows.
+4. Integrate a replaceable AI provider adapter with schema validation, job progress, cancellation and explicit upload consent.
+5. Add MediaPipe in a worker with permission lifecycle, low-hand calibration, smoothing, confidence gates and tracking-loss cancellation.
+6. Migrate the manufacturing demo and Reality Studio features from the earlier dashboard without losing working behaviour.
+7. Add STEP/CAD-kernel support only after selecting and testing a suitable library; keep simulation/viability validation external until reliable.
 
 ## Session log
 
-### 2026-12-22 — Codex
+### 2026-12-24 — Codex — Manufacturing-first product foundation
 
-- Goal: Document the project direction, proposed architecture and collaboration process.
-- Completed: Added the initial architecture, milestones and session handoff format. Claude is designated project lead.
-- Verification: Confirmed the repository is private before updating this README.
-- Next few sessions: Claude reviews the architecture and sets the next goals. Codex can research feasibility and review the proposed demo scope alongside Claude.
-- Open questions: Which input format and sample assets should the first demo use? What frame-rate target and hardware should be measured?
+- Reviewed live `main` and the supplied historical project archive before editing.
+- Created a focused implementation branch.
+- Replaced the four-part scaffold demo with a nine-part parametric assembly and added an engineering workbench, inspector, estimated BOM, scene JSON import/export, measurement, variant snapshots and preliminary prototype checks.
+- GitHub Actions run `51552967607` passed `npm install`, all 20 Node tests, the TypeScript/Vite production build and both Python service tests at code commit `5d47c6b3264c8225058fa013b39d3e2f98984440`.
+- Browser E2E, real-device camera testing and manual visual QA have not yet been completed. Do not claim a browser-tested release.
+- Open items: STEP/CAD-kernel import, hosted AI, real camera integration and full Reality Studio migration.
 
-### 2026-12-22 — Codex
+### 2026-12-24 — Engineering model intake
 
-- Goal: Initialize the shared development scaffold and collaboration process.
-- Completed: Added browser workspace, scene validation and edits, local draft service, gesture mapper, tests, CI, setup instructions and business validation plan.
-- Verification: Five JavaScript tests, two Python tests and the production build passed locally. Build reported a large bundle warning.
-- Next few sessions: Claude should review the scaffold against its existing build, set acceptance criteria and assign integration tasks to ChatGPT and Gemini.
-- Open items: Live tracking, external AI, export, real estate workflows and pilot economics need validation. The local draft service uses a template.
-
-### 2026-12-22 — Codex, governance draft
-
-- Added editable rules and regulations, agent entry points and DeepSeek participation.
-- Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+- Added STL, OBJ and binary GLB triangle-mesh import with 100 MB, 500-mesh and vertex-count guards.
+- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit. Model parsing is local in the browser; external-resource GLB files are rejected.
+- Multi-mesh hierarchy paths and source provenance are retained and shown in the inspector; imported assemblies are centered and can replace the scene or be added beside the current assembly.
+- Added orbit controls and dynamic camera framing. Imported mesh BOM volume/mass/cost remain unavailable rather than being guessed from a bounding box.
+- STEP, native CAD solids, GLB texture maps, skinned/morph-animated geometry, animation, and native-format export remain out of scope for this increment.
