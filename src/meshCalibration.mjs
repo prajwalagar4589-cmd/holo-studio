@@ -13,7 +13,7 @@ function nonNegativeVector(values) {
 export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSideMm, densityGPerCm3) {
   if (!analysis || typeof analysis !== 'object') throw new TypeError('Mesh analysis is required');
   if (!nonNegativeVector(sourceDimensions)) {
-    throw new RangeError('Source dimensions must be three positive finite values');
+    throw new RangeError('Source dimensions must be three non-negative finite values with at least one positive value');
   }
   if (!positiveFinite(knownLongestSideMm) || knownLongestSideMm > 100000) {
     throw new RangeError('Known longest side must be greater than zero and at most 100000 mm');
@@ -21,7 +21,7 @@ export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSi
   if (!nonNegativeVector(analysis.dimensionsMm)) {
     throw new TypeError('Mesh analysis dimensions are invalid');
   }
-  if (!positiveFinite(analysis.surfaceAreaMm2) || !Array.isArray(analysis.warnings)) {
+  if (!Number.isFinite(analysis.surfaceAreaMm2) || analysis.surfaceAreaMm2 < 0 || !Array.isArray(analysis.warnings)) {
     throw new TypeError('Mesh analysis surface area or warnings are invalid');
   }
   if (densityGPerCm3 !== undefined && (!positiveFinite(densityGPerCm3) || densityGPerCm3 > 1000)) {
@@ -33,7 +33,7 @@ export function calibrateMeshAnalysis(analysis, sourceDimensions, knownLongestSi
   const volumeScale = mmPerUnit ** 3;
   const volumeMm3 = analysis.volumeMm3 === null
     ? null
-    : positiveFinite(analysis.volumeMm3) ? analysis.volumeMm3 * volumeScale : null;
+    : Number.isFinite(analysis.volumeMm3) && analysis.volumeMm3 >= 0 ? analysis.volumeMm3 * volumeScale : null;
   const massGrams = volumeMm3 !== null && densityGPerCm3 !== undefined
     ? volumeMm3 / 1000 * densityGPerCm3
     : null;
