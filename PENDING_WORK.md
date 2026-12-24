@@ -730,3 +730,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Verify full CI and browser E2E on the new branch head.
 - [ ] Validate material/texture fidelity and round-trip on representative GLB, OBJ and STL files.
 - [ ] Keep STEP/native CAD export, constraints and manufacturing validation as separate specialist-tool work.
+
+
+### Verification follow-up — calibrated GLB export — 24 December 2026
+
+- [x] GitHub Actions run #51590436949 passed Node tests, TypeScript/Vite build, scene schema validation, Python service tests and browser E2E on PR #25 head.
+- [ ] Validate material/texture fidelity and round-trip on representative real GLB, OBJ and STL assets.
+- [ ] Review source-unit calibration with physical dimensions before any manufacturing hand-off.
