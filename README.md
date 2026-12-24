@@ -490,3 +490,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
 - The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
 - See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.
+
+
+### 2026-12-25 — AI room topology validation
+
+- AI-generated room proposals are now checked as a set: overlapping or contained room regions are rejected, while adjacent rooms sharing a wall remain valid.
+- Added focused regression tests. Execution/build verification remains pending.
