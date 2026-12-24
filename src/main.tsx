@@ -24,7 +24,7 @@ import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
-import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument } from './domain/manufacturing/sourceDocument.mjs';
+import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument, resolveSourceDocumentMediaType } from './domain/manufacturing/sourceDocument.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
@@ -1197,7 +1197,7 @@ function App() {
       const asset = createEmbeddedSourceDocument({
         id: `source-${crypto.randomUUID()}`,
         name: file.name,
-        mediaType: file.type,
+        mediaType: resolveSourceDocumentMediaType(file.type, file.name),
         bytes,
         sha256
       });
