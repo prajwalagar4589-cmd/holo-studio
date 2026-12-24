@@ -231,3 +231,70 @@ class RequestBoundaryTests(unittest.TestCase):
         for content_type in ["", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data", None]:
             with self.subTest(content_type=content_type):
                 self.assertFalse(scene_service.is_json_content_type(content_type))
+
+
+
+class LocalApiHttpBoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from threading import Thread
+        from http.server import ThreadingHTTPServer
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), scene_service.Handler)
+        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.port = cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def post(self, body, headers):
+        from http.client import HTTPConnection
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        try:
+            connection.request("POST", "/draft", body=body, headers=headers)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read().decode("utf-8"))
+        finally:
+            connection.close()
+
+    def test_rejects_untrusted_origin_before_model_invocation(self):
+        with patch("scene_service.draft") as model:
+            status, payload = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json", "Origin": "https://attacker.example"}
+            )
+        self.assertEqual(status, 403)
+        self.assertEqual(payload["error"], "Untrusted request origin")
+        model.assert_not_called()
+
+    def test_rejects_form_encoded_request_before_model_invocation(self):
+        with patch("scene_service.draft") as model:
+            status, payload = self.post(
+                "prompt=Create+a+spacer",
+                {"Content-Type": "application/x-www-form-urlencoded", "Origin": "http://127.0.0.1:5173"}
+            )
+        self.assertEqual(status, 415)
+        self.assertEqual(payload["error"], "Content-Type must be application/json")
+        model.assert_not_called()
+
+    def test_accepts_trusted_json_browser_request(self):
+        with patch("scene_service.draft", return_value={"parts": [], "warnings": []}) as model:
+            status, payload = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json; charset=utf-8", "Origin": "http://127.0.0.1:5173"}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["parts"], [])
+        model.assert_called_once_with("Create a spacer", None, None)
+
+    def test_accepts_originless_local_json_client(self):
+        with patch("scene_service.draft", return_value={"parts": [], "warnings": []}) as model:
+            status, _payload = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json"}
+            )
+        self.assertEqual(status, 200)
+        model.assert_called_once_with("Create a spacer", None, None)
