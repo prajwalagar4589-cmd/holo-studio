@@ -631,3 +631,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added unit coverage for nested reparent, detach, invalid parent and cycle rejection, plus browser coverage for moving the AI-generated housing and undoing the move.
 - Branch: `codex/assembly-reparent-commands`, stacked on PR #34. CI pending.
 - Explicit limits: no subassembly creation, no assembly-node reparent UI, no mate/joint authoring, no constraint solver or kinematics.
+
+
+### 2026-12-25 — Codex — Subassembly creation workflow
+
+- Added a validated `assembly.create` command that creates an identity-transform assembly node and optional parent containment relationship.
+- Added a toolbar workflow: select a part, name a new subassembly, create it under the part's current parent, then reparent the selected part into that group. Both steps are separately undoable.
+- Added command tests for nested/top-level creation, invalid parents, blank names and duplicate IDs. Browser E2E covers create, reparent and undo sequence.
+- Branch: `codex/subassembly-create-workflow`, stacked on PR #37. CI pending.
+- Limits: structural organization only; no mechanical mate/joint definitions, constraint solver, kinematics, interference checks or automated functional grouping.
