@@ -590,3 +590,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added validated `attributes.quantity` for part/fastener metadata, constrained to whole numbers 1–1,000,000. Missing values default to 1.
 - BOM grouping sums per-entity quantities and summary totals now represent required units. Scene export preserves the override.
 - Assembly-level quantity multipliers are not implemented. Unit and browser E2E pending CI.
+
+
+## 25 December 2026 — Fasteners in BOM inspector
+- The assembly tree now makes fastener entities selectable. The metadata editor supports fastener part number, physical material, per-entity quantity and independent evidence states.
+- Fasteners are included in BOM generation. Browser E2E adds a retaining clip and verifies its CSV export. CI pending.

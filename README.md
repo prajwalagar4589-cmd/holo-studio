@@ -679,3 +679,8 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - The selected-part metadata editor now accepts a positive whole-number quantity per modeled part/fastener (default 1; maximum 1,000,000).
 - BOM rows sum quantity overrides across grouped identical entities, and the summary reports total required units rather than only counting scene entities.
 - Scene export persists the quantity; browser E2E checks a three-unit component becomes quantity 3 in the saved scene and BOM CSV. Assembly-level multipliers are not yet supported. CI pending.
+
+
+### Fastener metadata in manufacturing BOM — 25 December 2026
+- Fasteners are now selectable in the assembly tree and can use the same part-number, physical-material, quantity and evidence editor as parts.
+- Fastener rows are included in hierarchy-aware BOM export and remain distinct by part number/component/material. Browser E2E creates a retaining-clip fastener, edits metadata and verifies its BOM row. CI pending.
