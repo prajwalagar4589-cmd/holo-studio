@@ -535,3 +535,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - `PropertyPlanTraceEditor` now ignores pointer positions outside the source image's coordinate bounds. This prevents clicks in responsive SVG letterbox margins from creating impossible scale or annotation points.
 - Added `isPlanImagePointWithinBounds` with tests for interior/boundary points, out-of-image positions and invalid dimensions.
 - The corrected calibration fixture uses interior source-image coordinates. PR #34's previous full CI passed; a new full CI run is pending for this additional guard.
+
+
+## 25 December 2026 — Undoable assembly reparenting foundation
+
+- Added `entity.reparent` to the canonical scene command layer for assembly, part and fastener entities. It synchronizes `parentId` and `contains` relationships and relies on strict scene validation to reject cycles.
+- Added a toolbar control to move the selected part to an existing assembly or the top level. The operation creates a new scene history entry and is undoable.
+- Added unit tests for valid reparenting, detaching, invalid targets and cycles. Browser E2E now checks the housing node's indentation before/after reparent and after Undo.
+- Branch `codex/assembly-reparent-commands` is stacked on PR #34. CI pending.
+- Not yet included: create/delete subassemblies, assembly-node reparent UI, mate/joint definitions, constraints, kinematics and interference analysis.
