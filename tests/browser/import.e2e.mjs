@@ -380,6 +380,8 @@ try {
   const propertyProjectManifest = JSON.parse(new TextDecoder().decode(propertyProjectEntries.get('project.json')));
   assert.equal(propertyProjectManifest.format, 'holo-studio-property-project');
   assert.equal(propertyProjectManifest.propertyDraft.rooms.length, 1);
+  assert.equal(propertyProjectManifest.traceSession.rooms.length, 1);
+  assert.equal(propertyProjectManifest.traceSession.measurements.length, 1);
   assert.deepEqual(propertyProjectManifest.evidence.map(item => item.role).sort(), ['floor_plan', 'scan']);
   assert.equal(propertyProjectManifest.assets.length, 2);
   await page.getByRole('button', { name: 'Close scan preview' }).click();
@@ -391,6 +393,7 @@ try {
   assert.equal(await restoredScanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
   assert.equal(await restoredScanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
   await page.locator('.plan-trace-editor').getByText(/Floor-plan reconstruction workspace/).waitFor();
+  await page.locator('.plan-trace-room-list').getByText('Living').waitFor();
   await page.getByRole('button', { name: 'Close scan preview' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
