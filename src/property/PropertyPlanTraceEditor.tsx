@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { applyPlanOpeningAnnotations } from '../domain/property/applyPlanOpeningAnnotations.mjs';
 import { buildPropertyFromTracedPlan, createPlanMeasurement, validateRoomTrace } from '../domain/property/planTraceWorkflow.mjs';
 import { mapWorldPointToPlan } from '../domain/property/planScaleCalibration.mjs';
+import { createPropertyTraceSession } from '../domain/property/propertyTraceSession.mjs';
 
 type Point = [number, number];
 type RoomTrace = { id: string; name: string; pixelBoundary: Point[] };
 type Measurement = { pixelStart: Point; pixelEnd: Point; pixelDistance: number; knownLengthMeters: number };
-type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void };
+type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void; onSessionChange?: (session: any) => void; restoreSession?: any | null; restoredPropertyDraft?: any | null };
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = '';
@@ -16,9 +17,10 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange }: Props) {
+export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange, onSessionChange, restoreSession, restoredPropertyDraft }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const aiRequestRef = useRef<AbortController | null>(null);
+  const appliedRestoreRef = useRef<any | null>(null);
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   const [mode, setMode] = useState<'calibrate' | 'rooms' | 'openings'>('calibrate');
   const [knownLength, setKnownLength] = useState('5');
@@ -61,6 +63,64 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
     setStatus('Floor plan loaded locally. Calibrate it using a known real-world dimension.');
     return () => { aiRequestRef.current?.abort(); aiRequestRef.current = null; };
   }, [imageUrl, onPropertyChange]);
+
+  useEffect(() => {
+    if (!imageSize || !restoreSession || appliedRestoreRef.current === restoreSession) return;
+    appliedRestoreRef.current = restoreSession;
+    try {
+      const saved = createPropertyTraceSession(restoreSession);
+      if (saved.imageSize && (saved.imageSize.width !== imageSize.width || saved.imageSize.height !== imageSize.height)) {
+        throw new Error('Saved trace session image dimensions do not match the restored floor-plan file.');
+      }
+      setMode(saved.mode);
+      setKnownLength(saved.knownLength);
+      setCalibrationPoints(saved.calibrationPoints);
+      setMeasurements(saved.measurements);
+      setRoomName(saved.roomName);
+      setRooms(saved.rooms);
+      setSelectedRoomId(saved.selectedRoomId);
+      setRoomPoints(saved.roomPoints);
+      setEntryRoomId(saved.entryRoomId);
+      setTransform(saved.transform);
+      setProperty(restoredPropertyDraft ?? null);
+      setSelectedWallId(saved.selectedWallId);
+      setOpeningType(saved.openingType);
+      setOpeningPoints(saved.openingPoints);
+      setOpeningNumber(saved.openingNumber);
+      onPropertyChange(restoredPropertyDraft ?? null);
+      setStatus('Saved floor-plan tracing session restored. Continue editing from the previous calibration and room annotations.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not restore floor-plan tracing session.');
+    }
+  }, [imageSize, restoreSession, restoredPropertyDraft, onPropertyChange]);
+
+  useEffect(() => {
+    if (!imageSize || !onSessionChange) return;
+    if (restoreSession && appliedRestoreRef.current !== restoreSession) return;
+    try {
+      onSessionChange(createPropertyTraceSession({
+        schemaVersion: 1,
+        imageName,
+        imageSize,
+        mode,
+        knownLength,
+        calibrationPoints,
+        measurements,
+        roomName,
+        rooms,
+        selectedRoomId,
+        roomPoints,
+        entryRoomId,
+        transform,
+        selectedWallId,
+        openingType,
+        openingPoints,
+        openingNumber
+      }));
+    } catch {
+      // Invalid intermediate edits are not written into a portable project snapshot.
+    }
+  }, [imageName, imageSize, mode, knownLength, calibrationPoints, measurements, roomName, rooms, selectedRoomId, roomPoints, entryRoomId, transform, selectedWallId, openingType, openingPoints, openingNumber, onSessionChange, restoreSession]);
 
   async function suggestRoomsWithLocalAI() {
     if (!imageSize || aiRoomBusy) return;
