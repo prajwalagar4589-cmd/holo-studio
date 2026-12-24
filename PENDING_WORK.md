@@ -643,6 +643,12 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Continue with section analysis, hide/isolate and STEP/native CAD import after this inspector increment is reviewed.
 
 
+### Imported mesh analysis verification — 24 December 2026
+- [x] Run #1166: 201 Node tests, 16 Python tests, production build, schema validation and browser E2E passed.
+- [ ] Compare calibrated mesh analysis against trusted CAD measurements on closed real engineering models.
+- [ ] Review PR #19 and the parent integrated candidate before merging.
+
+
 ## 24 December 2026 — Imported assembly visibility and persistence
 
 - [x] Add imported mesh component list with Hide/Show.
@@ -662,12 +668,6 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add axis, offset and center controls.
 - [x] Preserve existing material clipping planes and restore on cleanup.
 - [x] Add unit and browser E2E coverage.
-- [ ] Verify corrected TypeScript/Vite build and full browser E2E after renderer callback type fix.
-- [ ] Decide whether capped section geometry is justified; do not fake caps for open/non-manifold meshes.
-
-
-### Section-cut verification — 24 December 2026
-- [x] Correct R3F renderer factory type for HTML and OffscreenCanvas.
 - [x] Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - [ ] Add capped section geometry only after robust topology/triangulation handling is specified and tested.
 - [ ] Validate sectioning on real large engineering models and profile performance.
