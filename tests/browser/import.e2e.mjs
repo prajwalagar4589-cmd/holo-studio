@@ -172,7 +172,7 @@ try {
   const sceneBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const sceneBomDownload = await sceneBomDownloadPromise;
-  assert.match(sceneBomDownload.suggestedFilename(), /manufacturing-bom\\.csv$/);
+  assert.match(sceneBomDownload.suggestedFilename(), /manufacturing-bom\.csv$/);
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines/).waitFor();
   const assemblyPanel = page.locator('.parts-panel');
   await assemblyPanel.getByText('Imported legacy assembly').waitFor();
