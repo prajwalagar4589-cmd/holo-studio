@@ -1147,25 +1147,27 @@ function App() {
   }
 
   function reparentSelected() {
-    if (!selectedPart) return;
-    const parentId = reparentTargetId === null ? (selectedPart.parentId ?? null) : (reparentTargetId || null);
-    if (parentId === (selectedPart.parentId ?? null)) {
-      setStatus('The selected part is already under that assembly.');
+    const selectedHierarchyEntity = selectedPart ?? selectedAssembly;
+    if (!selectedHierarchyEntity) return;
+    const currentParentId = selectedHierarchyEntity.parentId ?? null;
+    const parentId = reparentTargetId === null ? currentParentId : (reparentTargetId || null);
+    if (parentId === currentParentId) {
+      setStatus(`${selectedHierarchyEntity.name} is already under that assembly.`);
       return;
     }
     try {
       const next = applySceneCommand(scene, {
         type: 'entity.reparent',
-        entityId: selectedPart.id,
+        entityId: selectedHierarchyEntity.id,
         parentId
       });
       setHistory([...history, next]);
       setStatus(parentId
-        ? `${selectedPart.name} moved under ${assemblies.find((item: any) => item.id === parentId)?.name ?? 'the selected assembly'}. Undo is available.`
-        : `${selectedPart.name} moved to the top level. Undo is available.`);
+        ? `${selectedHierarchyEntity.name} moved under ${assemblies.find((item: any) => item.id === parentId)?.name ?? 'the selected assembly'}. Undo is available.`
+        : `${selectedHierarchyEntity.name} moved to the top level. Undo is available.`);
       setReparentTargetId(null);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not reparent the selected part.');
+      setStatus(error instanceof Error ? error.message : 'Could not reparent the selected item.');
     }
   }
 
@@ -1442,11 +1444,11 @@ function App() {
       <button disabled={!selectedPart} onClick={moveSelected}>Move selected</button>
       <input aria-label="New subassembly name" placeholder="New subassembly name" value={newAssemblyName} onChange={(event) => setNewAssemblyName(event.target.value)} />
       <button disabled={!selectedPart || !newAssemblyName.trim()} onClick={createSubassembly}>Create subassembly</button>
-      <select aria-label="Reparent selected part to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
+      <select aria-label="Reparent selected item to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? selectedAssembly?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
         <option value="">Top level</option>
-        {assemblies.map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
+        {assemblies.filter((assembly: any) => assembly.id !== selectedAssembly?.id).map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
       </select>
-      <button disabled={!selectedPart} onClick={reparentSelected}>Reparent part</button>
+      <button disabled={!selectedPart && !selectedAssembly} onClick={reparentSelected}>Reparent selected</button>
       <button disabled={!selectedAssembly || selectedAssemblyHasChildren} onClick={deleteSelectedAssembly}>Delete empty assembly</button>
       <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
