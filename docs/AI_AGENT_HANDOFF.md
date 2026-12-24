@@ -743,3 +743,55 @@ Append a new entry using this template:
 - **Status:** Partial until the new CI run completes.
 - **Limitations or risks:** This guards coordinate validity but does not prove the user has selected the correct measurement endpoints or that the image itself has correct scale. User-provided known dimensions remain necessary.
 - **Next action requested:** Check run #51648669323. Then return to manufacturing-first work; add validated, undoable subassembly/reparent operations before attempting mates or constraints.
+
+
+## 2026-12-25 — ChatGPT/Codex — Undoable assembly reparenting foundation
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add safe, undoable component reparenting on top of the nested manufacturing hierarchy.
+- **Branch:** `codex/assembly-reparent-commands`, stacked on PR #34 / `codex/nested-assembly-hierarchy`.
+- **Commit / PR:** Scene command `4c827ea43841045b3a7b044170f7d50943d1c0e0`; unit tests `6a17d5b96edfefdee9fa1c284fa71dea0739e9b1`; UI `99ff26f428246b7afbb331d0ce359d4aeb3b9d7d`; browser test `aa19cc9a6520618f203cffbe6c0a6db39fed2e0a`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; manufacturing docs and project handoff updated.
+- **Tests run and results:** Unit/build/schema/Python/browser CI pending for this branch. Parent PR #34's pointer-bounds and hierarchy update passed full CI run [51648771380](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648771380).
+- **Status:** Partial until this branch's browser E2E passes.
+- **Limitations or risks:** UI currently reparents selected parts only, to an existing assembly or top level. No subassembly creation or assembly-node reparent UI. The command preserves/updates containment relations but does not implement mechanical mates or solve constraints.
+- **Next action requested:** Run full CI. If it passes, extend to safe create-subassembly commands and test nested reparent/undo before any constraint solver work.
+
+
+## 2026-12-25 — ChatGPT/Codex — Subassembly creation workflow
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Make the nested manufacturing hierarchy editable by allowing users to create subassemblies and move selected parts into them.
+- **Branch:** `codex/subassembly-create-workflow`, stacked on PR #37 / `codex/assembly-reparent-commands`.
+- **Commit / PR:** Command `1e430000037fb2660ef3f39d83a549eb3ccb796b`; tests `a363902e230f284d8a2c60c5aa9545fddcf49963`; UI `d7bbd4ac96a970c075d18577a70ec7a98afec0a2`; browser test `37b2889d4b420dc728cfa4eb6334693897aa8094`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** Unit/build/browser CI pending for this branch. Parent PR #34 passed full CI run [51648771380](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648771380). PR #37's reparent-only run [51649350163](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649350163) had unit/build/schema/Python tests pass; browser E2E was still running when this handoff was written.
+- **Status:** Partial until CI completes.
+- **Limitations or risks:** New assembly grouping is structural only. No automatic mechanical interpretation, mates, constraints, kinematics or interference checks. Undo is history-stack based.
+- **Next action requested:** Run full CI, review the browser flow, then extend with safe assembly-node reparent and deletion semantics before introducing mechanical constraints.
+
+
+## 2026-12-25 — ChatGPT/Codex — Safe empty-assembly deletion
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add conservative, undoable deletion of empty assembly groups.
+- **Branch:** `codex/assembly-delete-undo`, stacked on PR #38 / `codex/subassembly-create-workflow`.
+- **Commit / PR:** Command `b954e72d9650580f8db3ed114d8e63fc9eb6b844`; tests `01f240e61bd160d1ca2c1742f56c9183eaefd095`; UI `87e451183266e0b2ea5f55fc2db14b362a1eeb7a`; browser test `fefa9f5837a8a80c7c9bc34c47eb611ab97dcaf8`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; manufacturing docs and handoff updated.
+- **Tests run and results:** CI pending. Parent PR #38 full CI passed (run [51649787381](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649787381)).
+- **Status:** Partial until unit/build/browser CI passes.
+- **Limitations or risks:** Delete command intentionally blocks non-empty assemblies and assemblies referenced by non-containment relationships. No cascade deletion is supported.
+- **Next action requested:** Run CI and verify both the disabled non-empty UI state and undo restoration. Continue with assembly-node reparenting and relationship editing only after these safety gates.
+
+
+## 2026-12-25 — ChatGPT/Codex — Nested assembly reparenting
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Extend validated reparenting from parts to assembly nodes, preserving nested descendants.
+- **Branch:** `codex/assembly-node-reparent`, stacked on PR #39 / `codex/assembly-delete-undo`.
+- **Commit / PR:** UI `77a4a6869aa30454801cfccc19e96bea1b7d9dbe`; browser E2E `8ac21f1b9c68e64bbda4ffd6d45e6029a1e5545b`. PR creation pending CI.
+- **Files changed:** `src/main.tsx`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** CI pending. Parent PR #38 passed full CI run [51649787381](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649787381); PR #39 is still running.
+- **Status:** Partial until full CI passes.
+- **Limitations or risks:** This only updates hierarchy/containment. It does not solve or preserve mechanical mates because mate/joint entities are not yet authored in the UI; cycle checks prevent moving a group below its own descendants.
+- **Next action requested:** Run CI and verify nested reparent/Undo. Then design explicit relationship and mate/joint editing with validation before any solver implementation.
