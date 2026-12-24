@@ -450,3 +450,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run [#51590436949](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51590436949) passed Node tests, production build, schema validation, Python service tests and browser E2E.
 - E2E verified the binary GLB container, two visible mesh nodes and the edited local translation, rotation and scale after calibrated export.
 - Representative asset/material round-trip and physical unit validation remain outstanding.
+
+
+## 24 December 2026 — Property scan-to-plan registration overlay
+
+- **Implemented (CI pending):** Local 3D scans can be calibrated from a user-known longest extent and overlaid with the current semantic property draft.
+- **Controls:** Manual X/Y/Z offsets in metres and Y rotation in degrees; the original source asset is not mutated.
+- **Boundary:** Registration is session-only and manually aligned. It is not photogrammetry, photo-to-3D, automatic alignment, surveying or semantic reconstruction.
+- **Verification:** Calibration helper unit tests and browser E2E added; GitHub Actions pending.
