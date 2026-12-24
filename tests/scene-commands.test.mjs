@@ -409,3 +409,33 @@ test('scene validation rejects null embedded payloads without throwing a runtime
   });
   assert.throws(() => validateScene(invalid), /embeddedData is invalid/);
 });
+
+test('asset.detachSourceDocument prevents dangling evidence references and supports undoable removal', () => {
+  const source = structuredClone(scene);
+  const asset = {
+    id: 'supplier-sheet', kind: 'source_document', uri: 'local-source://supplier-sheet',
+    mediaType: 'application/pdf', sha256: 'b'.repeat(64), name: 'supplier sheet.pdf'
+  };
+  source.assets.push(asset);
+  const linked = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1002', material: 'ABS',
+    partNumberEvidenceStatus: 'measured', partNumberSourceRefs: [asset.id]
+  });
+  assert.throws(() => applySceneCommand(linked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  }), /Cannot remove a source document while it is linked/);
+  const unlinked = applySceneCommand(linked, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1002', material: 'ABS',
+    partNumberEvidenceStatus: 'observed', partNumberSourceRefs: []
+  });
+  const removed = applySceneCommand(unlinked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  });
+  assert.equal(removed.assets.some(item => item.id === asset.id), false);
+  assert.equal(source.assets.some(item => item.id === asset.id), true);
+  assert.throws(() => applySceneCommand(removed, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  }), /Unknown source document asset/);
+});
