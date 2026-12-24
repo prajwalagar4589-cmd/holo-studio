@@ -396,3 +396,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Material clipping state is preserved/restored; source asset bytes are unchanged.
 - No cap generation, section drawing, cross-sectional area or CAD validation.
 - PR #21 is open/draft and stacked on PR #20 → PR #19 → PR #16. Corrected CI run is pending after fixing the renderer factory type.
+
+
+### Visual section-cut verification — 24 December 2026
+- Corrected renderer factory typing for HTMLCanvasElement and OffscreenCanvas.
+- Run #1172 passed 209/209 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- PR #21 remains draft/open and unmerged.
