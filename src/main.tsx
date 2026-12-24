@@ -326,16 +326,24 @@ function App() {
     }
     setGestureStatus('starting');
     setStatus('Starting hand tracking - camera stays on this device...');
+    let tracker: HandTracker | null = null;
     try {
       const { createHandTracker } = await import('./handTracking');
-      const tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
+      tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
       trackerRef.current = tracker;
       await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
+      // A user may stop tracking while MediaPipe or the camera permission prompt is pending.
+      // Do not let that older start operation turn the UI back on after cancellation.
+      if (trackerRef.current !== tracker) {
+        tracker.stop();
+        return;
+      }
       void refreshCameraDevices();
       setGestureStatus('active');
       setStatus(twoHandScaleEnabled ? 'Hand tracking active locally. Point to select, pinch-drag to move, two-hand pinch to scale, open hand to explode.' : 'Hand tracking active locally. Point to select, pinch-drag to move, open hand to explode.');
       if (voiceFeedback) speakText('Holo Studio online');
     } catch {
+      if (tracker && trackerRef.current !== tracker) return;
       trackerRef.current = null;
       setCameraPreviewStream(null);
       setGestureStatus('error');
