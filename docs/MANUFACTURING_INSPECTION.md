@@ -78,3 +78,8 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The same Undo history applies to assembly-node moves. This is a structural operation; it does not preserve or solve mechanical constraints because mate/joint authoring is not yet implemented.
 
 Reparenting preserves the complete world matrix by converting between parent coordinate frames. If the new local transform cannot be represented as TRS without shear, the command is rejected. `parentId` and `contains` relationships are updated together. The UI can create subassemblies, move parts or whole subassemblies, delete empty assemblies and undo each structural change. This remains hierarchy management, not mechanical mate/joint solving or metrology.
+
+
+## Draft hierarchy-aware BOM export — 25 December 2026
+
+The manufacturing workspace can export a CSV BOM from canonical part and fastener entities. It includes part number, component, quantity, material, full hierarchy path, evidence status and entity IDs. Grouping occurs only when part number, component and material match; missing part numbers remain separate rows and are reported. CSV formula-like cells are neutralized. The export is a draft and does not infer cost, supplier, compliance or engineering approval. Validate against manually reviewed assemblies before production use.
