@@ -195,3 +195,16 @@ The real-estate workspace now has a first registration bridge between a locally 
 Registration is applied to a clone. The original imported asset remains unchanged. Without a valid known extent, the scan stays in standalone preview mode. The current alignment is session-only and is not a saved survey registration.
 
 This is manual scale/pose registration, not automatic photogrammetry, point-cloud reconstruction, image-to-3D generation, semantic wall extraction or surveyed measurement. The quality of the overlay depends on the supplied dimension and manual alignment. No hosted service receives the scan.
+
+
+## Source-bound scan alignment sidecar — 24 December 2026
+
+The Real-estate Studio can export and reopen a small `.json` alignment sidecar containing:
+- source scan filename, source dimensions and SHA-256;
+- known longest extent in millimetres;
+- manual X/Y/Z translation in metres;
+- Y-axis rotation in degrees.
+
+Opening the sidecar requires the original scan to be loaded first and verifies its SHA-256 before applying any alignment. The sidecar is capped at 64 KB and does not embed the scan, floor-plan image, property draft, room geometry or evidence manifest. It is alignment metadata only, not a complete property project file.
+
+**Verification:** GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed the sidecar unit/browser tests. The sidecar persists only scan alignment metadata; it is not a complete property project.

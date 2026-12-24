@@ -464,3 +464,17 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run [#51591642090](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51591642090) passed Node tests, production build, schema validation, Python service tests and browser E2E.
 - The E2E covered local scan calibration, translation/rotation controls, overlay state and reset.
 - Survey-grade accuracy, representative assets and automatic reconstruction remain unverified.
+
+
+## 24 December 2026 — Source-bound scan alignment sidecar
+
+- **Implemented (CI pending):** Manual property scan registration can be exported to and restored from a small versioned JSON sidecar.
+- **Integrity:** Sidecar is bound to the scan SHA-256 and refuses to apply to a different scan.
+- **Boundary:** Sidecar stores alignment metadata only, not source scan, floor plan, property draft or complete evidence/project state.
+- **Verification:** Unit and browser E2E round-trip tests added; CI pending.
+
+### Source-bound scan alignment sidecar verification — 24 December 2026
+
+- GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed Node tests, production build, schema validation, Python service tests and browser E2E.
+- E2E verified export → reset → reopen against matching scan hash → restored pose.
+- Complete property project save/load remains outstanding.

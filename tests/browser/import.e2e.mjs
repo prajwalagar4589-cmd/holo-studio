@@ -354,8 +354,21 @@ try {
   await page.locator('.property-hud').getByText(/SCAN-TO-PLAN ALIGNMENT/).waitFor();
   assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
   assert.match(await scanAlignment.innerText(), /Calibrated at 1\.000000 m per source unit/);
+  const alignmentDownloadPromise = page.waitForEvent('download');
+  await scanAlignment.getByRole('button', { name: 'Export alignment settings' }).click();
+  const alignmentDownload = await alignmentDownloadPromise;
+  const alignmentPath = join(temp, 'scan-alignment.json');
+  await alignmentDownload.saveAs(alignmentPath);
+  const alignmentDocument = JSON.parse(await readFile(alignmentPath, 'utf8'));
+  assert.equal(alignmentDocument.format, 'holo-studio-property-scan-alignment');
+  assert.equal(alignmentDocument.version, 1);
+  assert.match(alignmentDocument.source.sha256, /^[a-f0-9]{64}$/);
   await scanAlignment.getByRole('button', { name: 'Reset alignment' }).click();
   assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '0');
+  await scanAlignment.locator('input[type="file"]').setInputFiles(alignmentPath);
+  await page.getByText(/Scan alignment restored/).waitFor();
+  assert.equal(await scanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
+  assert.equal(await scanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
   await page.getByRole('button', { name: 'Close scan preview' }).click();
   await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
