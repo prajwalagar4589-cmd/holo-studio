@@ -853,7 +853,7 @@ function App() {
       return;
     }
     try {
-      const document = createPropertyScanAlignmentDocument({
+      const alignmentDocument = createPropertyScanAlignmentDocument({
         sourceName: propertyScanAsset.name,
         sourceSha256: propertyScanAsset.sourceSha256,
         sourceDimensions: propertyScanAsset.dimensions,
@@ -861,7 +861,7 @@ function App() {
         position: propertyScanPosition,
         rotationYDeg: propertyScanRotationY
       });
-      const url = URL.createObjectURL(new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(alignmentDocument, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
       link.download = 'holo-studio-scan-alignment.json';
