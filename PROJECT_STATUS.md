@@ -528,3 +528,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added renderer-independent `buildAssemblyTree` with validation for duplicate IDs, unresolved parents, cycles and unreachable entities.
 - Replaced the flattened manufacturing sidebar with recursive assembly/subassembly/part navigation while preserving part selection and existing flat-scene compatibility.
 - Added unit and browser E2E coverage. This is read-only hierarchy navigation; no reparenting, mate/joint authoring, constraint solver, kinematics or interference detection is included. CI pending.
+
+
+## 25 December 2026 — Undoable assembly reparenting
+- Added `entity.reparent` to the canonical scene command system. It only permits assembly parents or null (scene root), rejects cycles and invalid parents, and preserves world transforms by calculating the new local matrix.
+- If preserving the world transform would require shear (for example under incompatible rotated non-uniform parent scaling), the operation is rejected rather than silently distorting the part.
+- Added inspector controls and undoable scene history integration. Unit tests compare world matrices and cover detaching, cycles, invalid parents and shear; browser E2E verifies parent change and Undo. CI pending.
