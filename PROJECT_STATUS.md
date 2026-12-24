@@ -599,4 +599,4 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 
 ## 25 December 2026 — Component inspection notes
 - Implemented component-linked inspection annotations with severity and resolution state, undoable lifecycle and strict scene validation.
-- Added selected-component inspector controls and browser E2E coverage for add → resolve → delete. Execution/CI pending.
+- Added selected-component inspector controls and browser E2E coverage for add → resolve → delete plus scene-export persistence. Execution/CI pending.
