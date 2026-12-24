@@ -115,3 +115,13 @@ Integration/manual tests:
 ## 9. Existing pinch mapper hardening
 
 The current pinch mapper in [src/gestures.mjs](../src/gestures.mjs) now rejects non-finite thresholds and resets its internal pinch state on tracking loss or invalid landmark coordinates. Tests cover these cases in [tests/gestures.test.mjs](../tests/gestures.test.mjs). This remains a landmark-to-event mapper only; it does not acquire the camera or run MediaPipe inference, and it is not yet connected to the React workspace. CI for the latest gesture changes is pending.
+
+
+## 10. Two-hand scale configuration validation
+
+The two-hand scale session rejects invalid configuration at creation time:
+- Pinch ratio threshold must be finite and in (0, 1].
+- Minimum hand separation must be positive and finite.
+- Minimum and maximum scale factors must be positive, finite and ordered.
+
+This prevents invalid settings from silently producing unusable or inverted scale behaviour. Runtime tracking loss still ends an active scale preview and preserves the existing both-hands-release guard. These deterministic checks do not establish real-camera gesture accuracy; that remains a physical validation task.

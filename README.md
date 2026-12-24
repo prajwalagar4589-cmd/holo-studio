@@ -546,3 +546,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Hardened camera startup against cancellation during dynamic import, MediaPipe WASM/model loading, and camera permission acquisition. A generation token prevents a stale activation attempt from turning tracking back on after standby; pending streams/models are disposed when cancellation is detected.
 - Added async-session unit tests. Browser permission-prompt race testing and physical camera validation remain outstanding.
 - See [PR #22](https://github.com/prajwalagar4589-cmd/holo-studio/pull/22) and the append-only handoff log.
+
+
+### 2026-12-24 — ChatGPT — Camera disconnect recovery
+
+- Added explicit handling for unexpected video-track termination. If the shirt-mounted camera is unplugged, the tracker stops and the app leaves its Active state, clears the preview/gesture preview, and tells the user to reconnect and reactivate. No automatic device switching occurs.
+- Automated CI and physical USB unplug/reconnect testing are required; see `docs/CHEST_CAMERA_FRAMING.md` and the append-only handoff log.

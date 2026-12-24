@@ -437,7 +437,16 @@ function App() {
       if (activationGenerationRef.current !== activationGeneration) return;
       tracker = createHandTracker(selectedCameraId || undefined, twoHandScaleEnabled ? 2 : 1);
       trackerRef.current = tracker;
-      await tracker.start(handleGestureLandmarks, setCameraPreviewStream);
+      await tracker.start(handleGestureLandmarks, setCameraPreviewStream, () => {
+        if (activationGenerationRef.current !== activationGeneration || trackerRef.current !== tracker) return;
+        trackerRef.current = null;
+        cancelGesturePreview();
+        setReticle(null);
+        setCameraPreviewStream(null);
+        setCameraFraming({ state: 'idle', message: 'Camera disconnected. Reconnect it and activate tracking again.', handCount: 0 });
+        setGestureStatus('error');
+        setStatus('Camera disconnected or was unplugged. Reconnect it, select it if needed, then activate Holo Studio again. Mouse and keyboard controls remain available.');
+      });
       if (activationGenerationRef.current !== activationGeneration || trackerRef.current !== tracker) {
         tracker.stop();
         return;
