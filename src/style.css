@@ -16,6 +16,7 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .panel-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7398ad}
 .tree-item{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 9px;font-size:13px}
 .tree-item.active{border-color:#83cce9;background:#20516b}
+.tree-group{display:block;margin:5px 0;padding:8px 9px;color:#8fb2c8;font-size:12px;border-left:1px solid #31536a}
 .inspector-panel dl{display:grid;grid-template-columns:1fr;gap:4px;font-size:12px}
 .inspector-panel dt{color:#7398ad;margin-top:8px}
 .inspector-panel dd{margin:0;color:#d8e7ef;overflow-wrap:anywhere}
