@@ -92,3 +92,10 @@ test('GLB with external resource references is rejected without fetching',async(
   const file={name:'external.glb',size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
   await assert.rejects(()=>parseEngineeringFile(file),/references external files/);
 });
+
+test('skinned and morph-target geometry is rejected instead of silently flattened',()=>{
+  const root=new THREE.Group();const geometry=new THREE.BoxGeometry(1,1,1);
+  geometry.morphAttributes.position=[geometry.attributes.position.clone()];
+  root.add(new THREE.Mesh(geometry));
+  assert.throws(()=>buildImportedParts(root),/morph-animated meshes are not supported/);
+});
