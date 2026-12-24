@@ -877,5 +877,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 
 ### Manufacturing R&D — fastener metadata usability
 - Verify fasteners can be selected and edited in the browser inspector, then saved through Undo/Redo and exported in a hierarchy-aware BOM.
-- Add browser E2E coverage using a scene fixture containing at least one fastener; confirm it appears as a selectable tree row and its metadata is present in the exported CSV.
+- Run the added browser E2E on CI using a scene fixture containing a fastener; confirm it appears as a selectable tree row and its metadata is present in the exported CSV.
 - Keep legacy renderer geometry limited to actual parts; do not turn fasteners into fabricated mesh primitives.
