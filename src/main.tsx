@@ -887,7 +887,7 @@ function App() {
       if (file.size > 64 * 1024) throw new Error('Scan alignment settings file exceeds the 64 KB limit.');
       const alignment = parsePropertyScanAlignmentDocument(await file.text(), propertyScanAsset.sourceSha256);
       setPropertyScanKnownExtentMm(String(alignment.alignment.knownLongestExtentMm));
-      setPropertyScanPosition(alignment.alignment.position);
+      setPropertyScanPosition([alignment.alignment.position[0], alignment.alignment.position[1], alignment.alignment.position[2]]);
       setPropertyScanRotationY(alignment.alignment.rotationYDeg);
       setEvidenceStatus('Scan alignment restored. The source SHA-256 matches the currently loaded scan.');
     } catch (error) {
