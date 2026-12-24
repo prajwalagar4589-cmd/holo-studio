@@ -13,6 +13,45 @@ const SOURCE_DOCUMENT_TYPES = new Set([
   'image/vnd.dxf'
 ]);
 
+const EXTENSION_TYPES = new Map([
+  ['pdf', 'application/pdf'], ['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
+  ['webp', 'image/webp'], ['txt', 'text/plain'], ['csv', 'text/csv'], ['json', 'application/json'],
+  ['step', 'model/step'], ['stp', 'model/step'], ['dxf', 'application/dxf']
+]);
+
+export function resolveSourceDocumentMediaType(mediaType, name) {
+  if (SOURCE_DOCUMENT_TYPES.has(mediaType)) return mediaType;
+  const extension = typeof name === 'string' ? name.split('.').pop()?.toLowerCase() : '';
+  return EXTENSION_TYPES.get(extension) ?? '';
+}
+
+function validateDocumentSignature(mediaType, bytes) {
+  const starts = (...values) => values.every((value, index) => bytes[index] === value);
+  if (mediaType === 'application/pdf' && !new TextDecoder().decode(bytes.subarray(0, 5)).startsWith('%PDF-')) {
+    throw new Error('The selected file does not have a PDF signature');
+  }
+  if (mediaType === 'image/png' && !starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) {
+    throw new Error('The selected file does not have a PNG signature');
+  }
+  if (mediaType === 'image/jpeg' && !starts(0xff, 0xd8, 0xff)) throw new Error('The selected file does not have a JPEG signature');
+  if (mediaType === 'image/webp' && (new TextDecoder().decode(bytes.subarray(0, 4)) !== 'RIFF'
+      || new TextDecoder().decode(bytes.subarray(8, 12)) !== 'WEBP')) throw new Error('The selected file does not have a WebP signature');
+  if (['text/plain', 'text/csv', 'application/json', 'model/step', 'application/step', 'application/dxf', 'image/vnd.dxf'].includes(mediaType)) {
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { throw new Error('Text-based source documents must be valid UTF-8'); }
+    if (mediaType === 'model/step' || mediaType === 'application/step') {
+      if (!text.trimStart().startsWith('ISO-10303-21;')) throw new Error('The selected file does not look like a STEP document');
+    }
+    if (mediaType === 'application/dxf' || mediaType === 'image/vnd.dxf') {
+      if (!/^\\s*0\\s*\\r?\\nSECTION\\b/.test(text)) throw new Error('The selected file does not look like a DXF document');
+    }
+    if (mediaType === 'application/json') {
+      try { JSON.parse(text); } catch { throw new Error('The selected file is not valid JSON'); }
+    }
+  }
+}
+
 function encodeBase64(bytes) {
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -31,6 +70,7 @@ export function createEmbeddedSourceDocument({ id, name, mediaType, bytes, sha25
   if (!SOURCE_DOCUMENT_TYPES.has(mediaType)) throw new Error('Unsupported source document type');
   if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new TypeError('Source document bytes are required');
   if (bytes.length > MAX_SOURCE_DOCUMENT_BYTES) throw new RangeError('Source document exceeds the 2 MB limit');
+  validateDocumentSignature(mediaType, bytes);
   if (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(sha256)) throw new TypeError('Source document SHA-256 is invalid');
   return {
     id,
