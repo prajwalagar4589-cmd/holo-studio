@@ -10,3 +10,5 @@ test('local prompt component library creates a unique spring',()=>{const first=m
 test('unsupported prompt does not pretend hosted AI exists',()=>assert.throws(()=>makePartFromPrompt('design a turbine blade',pen),/Hosted AI generation is not connected/));
 
 test('spring BOM uses wire volume rather than its bounding cylinder',()=>{const spring=pen.find(p=>p.id==='spring');const estimate=billOfMaterials([spring])[0];const boundingCylinder=Math.PI*Math.pow(spring.size[0]/2,2)*spring.size[1]*Math.pow(50,3)/1000;assert.ok(estimate.volumeCm3<boundingCylinder*.3);});
+
+test('imported triangle meshes validate while unknown solid volume stays unavailable',()=>{const mesh={id:'mesh-1',label:'Imported shell',shape:'mesh',size:[1,2,3],position:[0,0,0],color:'#8899aa',material:'Imported material (unverified)',density:0,costPerCm3:0,explode:[0,1,0],geometryData:{positions:[-.5,-1,-1.5,.5,-1,-1.5,0,1,1.5],indices:null,normals:null},assemblyPath:['Assembly','Shell']};assert.equal(validateParts([mesh]).length,1);assert.equal(billOfMaterials([mesh])[0].massG,null);assert.throws(()=>validateParts([{...mesh,geometryData:{positions:[0,0,0],indices:[0,1,2]}}]));});
