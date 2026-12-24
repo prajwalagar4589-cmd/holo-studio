@@ -391,6 +391,8 @@ try {
   assert.equal(await restoredScanAlignment.getByLabel('Scan offset X (m)').inputValue(), '1.5');
   assert.equal(await restoredScanAlignment.getByLabel('Scan rotation Y (degrees)').inputValue(), '30');
   await page.locator('.plan-trace-editor').getByText(/Floor-plan reconstruction workspace/).waitFor();
+  await page.getByRole('button', { name: 'Close scan preview' }).click();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
 
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
