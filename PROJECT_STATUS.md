@@ -512,3 +512,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Verification run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): Node unit tests, TypeScript/Vite production build, JSON schema validation and Python service tests passed. Browser E2E was in progress at the time of this update.
 - PR #29 remains draft and unmerged. No real customer floor plan has been validated yet; saved AI proposals, pointer-drag state, viewport camera state and autosave/recovery remain out of scope.
 - Product priority reaffirmed: manufacturing R&D remains primary; real estate is a substantial secondary vertical.
+
+
+## 25 December 2026 — Manufacturing assembly hierarchy foundation
+
+- Added `src/domain/assembly/assemblyTree.mjs` to build a deterministic nested hierarchy from canonical scene entities. It rejects duplicate IDs, missing parents, cycles and unreachable entities.
+- Replaced the flat component list in the manufacturing workspace with a recursive tree. Assembly groups and nested child parts are displayed using the canonical `parentId` structure; existing flat pen assemblies continue to render.
+- Added tests for nested groups, multiple roots and malformed hierarchies.
+- Branch `codex/manufacturing-assembly-tree` is stacked on PR #29. CI and browser E2E are pending; no merge has occurred.
+- Still not implemented: subassembly authoring/reparenting, mate/joint definitions, constraint solving, motion simulation and manufacturing-grade CAD editing.
