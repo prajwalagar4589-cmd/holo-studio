@@ -825,3 +825,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Reject malformed hierarchy data (duplicate IDs, missing parents, cycles and unreachable entities) rather than silently omitting parts.
 - Preserve existing flat pen and AI-generated assembly flows. Validate with unit and browser tests.
 - Future work: safe reparent commands with undo, subassembly authoring, mates/joints, constraints and motion/interference checks. Do not imply CAD-kernel capability.
+
+
+### Manufacturing R&D — safe assembly editing
+- `entity.reparent` now supports moving selected parts into another assembly or to the scene root as an undoable revision.
+- Preserve world-space transform when converting between parent coordinate frames. Reject cycle creation, non-assembly parents and transformations that cannot be represented without shear.
+- Continue with explicit subassembly creation, relationship/mate semantics and constraint authoring only after these hierarchy operations are validated. No kinematics/interference claims.
