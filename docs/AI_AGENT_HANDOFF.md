@@ -803,3 +803,16 @@ Append a new entry using this template:
 - Added hierarchy-aware BOM generation for canonical part/fastener entities. CSV columns: part number, component, quantity, material, hierarchy path, evidence status and entity IDs.
 - Grouping requires part number + component + material match; missing part numbers remain separate. CSV values are quoted and formula-like leading characters neutralized.
 - Added browser download E2E and unit tests. Remaining validation: manually reviewed real assembly, repeated part/fastener counts, revision-aware BOMs, purchased parts, suppliers/costs from trusted data. No costs or certifications inferred.
+
+
+## 2026-12-25 — ChatGPT/Codex — Evidence-aware part metadata on shared PR #43
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add evidence-labelled part number and physical material editing to the shared hierarchy-aware BOM implementation.
+- **Branch:** `codex/part-metadata-on-hierarchy-bom`, stacked on PR #43 (`codex/hierarchy-aware-scene-bom`) and PR #42.
+- **Commits:** BOM physical-material correction `6ee73b904d067aef766e3338fec86748cf46542a`; metadata command `14ee5b3d6327ee85ff02f9eb85a87452c34527d2`; command tests `31a61b0465b0d5f8caf7ca849d24698f1ff3aa8a`; inspector UI `86e64244dba9def330cd545286851579e59741b0`; style `745df1914e3f416806b5f21b9af046e3ea0ff4d6`; browser test `a85398cb751591f1e7f6c46a06ab5d58ed51cff5`; latest test evidence fix `fd3d2df96e5aa187c81e63e2706c1a8e0f6aa0aa`.
+- **Files changed:** `src/domain/scene/commands.mjs`, `src/domain/manufacturing/sceneBom.mjs`, `tests/scene-commands.test.mjs`, `tests/sceneBom.test.mjs`, `src/main.tsx`, `src/style.css`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** CI pending. Shared PR #42 passed full CI [51651266557](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51651266557); shared PR #43 passed full CI [51651544432](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51651544432).
+- **Status:** Partial until full CI passes.
+- **Limitations or risks:** User-entered metadata is not independently verified. Measured status requires linked source assets; UI does not yet attach new source files. BOM is not costed and is not ERP/MRP integration.
+- **Next action requested:** Run full CI and inspect CSV contents. Then add local evidence-file attachment for measured part data.
