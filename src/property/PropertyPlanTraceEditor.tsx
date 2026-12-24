@@ -323,6 +323,16 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
               Math.max(0, Math.min(imageSize.width, point[0])),
               Math.max(0, Math.min(imageSize.height, point[1]))
             ];
+            const activeRoom = rooms.find(room => room.id === draggingVertex.roomId);
+            if (activeRoom) {
+              const nextBoundary = activeRoom.pixelBoundary.map((vertex, index) => index === draggingVertex.index ? bounded : vertex);
+              try {
+                validateRoomTrace(nextBoundary, imageSize);
+                setStatus(`Room outline valid: ${activeRoom.name}.`);
+              } catch (error) {
+                setStatus(error instanceof Error ? `Room outline needs correction: ${error.message}` : 'Room outline needs correction.');
+              }
+            }
             setRooms(current => current.map(room => room.id === draggingVertex.roomId
               ? { ...room, pixelBoundary: room.pixelBoundary.map((vertex, index) => index === draggingVertex.index ? bounded : vertex) }
               : room));
