@@ -490,3 +490,20 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - GitHub Actions run #1055 passed: 196 Node tests, 16 Python tests, TypeScript/Vite production build and browser E2E.
 - The browser E2E includes the local vision proposal → editable room polygon → scale calibration → property draft path, plus scan preview and first-person navigation.
 - See [PR #15](https://github.com/prajwalagar4589-cmd/holo-studio/pull/15) for the Codex integration onto Freecode's branch and [PR #16](https://github.com/prajwalagar4589-cmd/holo-studio/pull/16) for the full draft candidate against main. Both remain unmerged pending review.
+
+
+### Integration hardening sprint — 24 December 2026
+
+- **Local AI request boundary:** Added explicit browser Origin allowlisting and JSON-only POST handling for the loopback AI service. Origin-less local CLI/test requests remain supported. Added no-store/nosniff response headers.
+- **Inference resource guard:** Text drafting and local vision share a single non-blocking inference semaphore. Concurrent requests receive HTTP 429 with a retry message instead of starting multiple heavy Ollama jobs.
+- **Camera lifecycle:** Added async generation tokens to cancel stale MediaPipe/model/camera startup after a user stops or restarts tracking. Late-arriving resources are disposed. Inference pauses when the browser tab is hidden and active gesture state is reset.
+- **Activation race:** The React UI now checks tracker identity after asynchronous startup so an older start promise cannot reactivate gestures after the user has stopped them.
+- **Tests:** Added async session generation tests and Python HTTP-boundary/concurrency tests. Run #1153 passed Node tests, TypeScript/Vite build, schema validation and Python service tests; browser E2E was still running when this log entry was written.
+- **Review:** [PR #18](https://github.com/prajwalagar4589-cmd/holo-studio/pull/18) is a focused draft stacked on the integrated candidate branch. No merge performed.
+
+
+### Verification follow-up — 24 December 2026
+- Run #1153 passed all jobs, including browser E2E, for the local AI request-boundary and camera lifecycle hardening.
+- The CI pipeline was updated to use read-only permissions, per-PR concurrency cancellation, job timeouts, npm cache and reproducible `npm ci` in both test and browser jobs.
+- Updated workflow run [#1159](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51555207616) passed every job, including browser E2E.
+- PR #18 remains draft/open and stacked on the integrated candidate.

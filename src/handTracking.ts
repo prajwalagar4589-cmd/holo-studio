@@ -1,5 +1,6 @@
 // Opt-in local MediaPipe tracking. Frames remain in the browser and are never uploaded.
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { createAsyncSessionGate } from './asyncSession.mjs';
 
 export type Landmark = { x: number; y: number; z: number };
 export type GestureEventHandler = (landmarks: Landmark[] | null, secondaryLandmarks?: Landmark[] | null) => void;
@@ -29,76 +30,19 @@ export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandT
   let raf = 0;
   let lastVideoTime = -1;
   let running = false;
-
-  async function start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void> {
-    if (running) return;
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser or context');
-    running = true;
-    try {
-      const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-      const options = {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' as const },
-        runningMode: 'VIDEO' as const,
-        numHands
-      };
-      try {
-        landmarker = await HandLandmarker.createFromOptions(vision, options);
-      } catch {
-        // CPU fallback keeps the feature usable on laptops without a compatible WebGL delegate.
-        landmarker = await HandLandmarker.createFromOptions(vision, {
-          ...options,
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' }
-        });
-      }
-
-      const videoConstraints: MediaTrackConstraints = {
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-        ...(deviceId ? { deviceId: { exact: deviceId } } : {})
-      };
-      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
-      video = document.createElement('video');
-      video.playsInline = true;
-      video.muted = true;
-      video.autoplay = true;
-      video.srcObject = stream;
-      await video.play();
-      onStreamReady?.(stream);
-
-      const loop = () => {
-        if (!running || !video || !landmarker) return;
-        raf = requestAnimationFrame(loop);
-        if (video.currentTime !== lastVideoTime && video.readyState >= 2) {
-          lastVideoTime = video.currentTime;
-          try {
-            const result = landmarker.detectForVideo(video, performance.now());
-            const hands = (result.landmarks ?? []).slice(0, numHands).map(hand =>
-              hand.map(point => ({ x: point.x, y: point.y, z: point.z ?? 0 }))
-            );
-            onLandmarks(hands[0] ?? null, hands[1] ?? null);
-          } catch {
-            onLandmarks(null, null);
-          }
-        }
-      };
-      loop();
-    } catch (error) {
-      running = false;
-      cancelAnimationFrame(raf);
-      stream?.getTracks().forEach(track => track.stop());
-      stream = null;
-      video?.pause();
-      if (video) video.srcObject = null;
-      video = null;
-      landmarker?.close();
-      landmarker = null;
-      throw error;
-    }
-  }
+  const sessions = createAsyncSessionGate();
+  let onVisibilityChange: (() => void) | null = null;
+  let onTrackEnded: (() => void) | null = null;
 
   function stop(): void {
     running = false;
-    cancelAnimationFrame(raf);
+    sessions.invalidate();
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (onTrackEnded && stream) stream.getVideoTracks().forEach(track => track.removeEventListener('ended', onTrackEnded!));
+    onVisibilityChange = null;
+    onTrackEnded = null;
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
     video?.pause();
@@ -106,6 +50,118 @@ export function createHandTracker(deviceId?: string, numHands: 1 | 2 = 1): HandT
     video = null;
     landmarker?.close();
     landmarker = null;
+  }
+
+  async function start(onLandmarks: GestureEventHandler, onStreamReady?: (stream: MediaStream) => void): Promise<void> {
+    if (running) return;
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser or context');
+    running = true;
+    const session = sessions.begin();
+    const isCurrent = () => running && sessions.isCurrent(session);
+    let pendingStream: MediaStream | null = null;
+    let pendingVideo: HTMLVideoElement | null = null;
+    let pendingLandmarker: HandLandmarker | null = null;
+
+    const disposePending = () => {
+      pendingStream?.getTracks().forEach(track => track.stop());
+      pendingStream = null;
+      pendingVideo?.pause();
+      if (pendingVideo) pendingVideo.srcObject = null;
+      pendingVideo = null;
+      pendingLandmarker?.close();
+      pendingLandmarker = null;
+    };
+
+    try {
+      const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+      if (!isCurrent()) return;
+
+      const options = {
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' as const },
+        runningMode: 'VIDEO' as const,
+        numHands
+      };
+      try {
+        pendingLandmarker = await HandLandmarker.createFromOptions(vision, options);
+      } catch {
+        // CPU fallback keeps the feature usable on laptops without a compatible WebGL delegate.
+        if (!isCurrent()) return;
+        pendingLandmarker = await HandLandmarker.createFromOptions(vision, {
+          ...options,
+          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' }
+        });
+      }
+      if (!isCurrent()) return;
+
+      const videoConstraints: MediaTrackConstraints = {
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 30, max: 30 },
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {})
+      };
+      pendingStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      if (!isCurrent()) return;
+
+      pendingVideo = document.createElement('video');
+      pendingVideo.playsInline = true;
+      pendingVideo.muted = true;
+      pendingVideo.autoplay = true;
+      pendingVideo.srcObject = pendingStream;
+      await pendingVideo.play();
+      if (!isCurrent()) return;
+
+      stream = pendingStream;
+      video = pendingVideo;
+      landmarker = pendingLandmarker;
+      pendingStream = null;
+      pendingVideo = null;
+      pendingLandmarker = null;
+      onStreamReady?.(stream);
+
+      const loop = () => {
+        if (!isCurrent() || !video || !landmarker) return;
+        raf = requestAnimationFrame(loop);
+        if (document.hidden || video.currentTime === lastVideoTime || video.readyState < 2) return;
+        lastVideoTime = video.currentTime;
+        try {
+          const result = landmarker.detectForVideo(video, performance.now());
+          const hands = (result.landmarks ?? []).slice(0, numHands).map(hand =>
+            hand.map(point => ({ x: point.x, y: point.y, z: point.z ?? 0 }))
+          );
+          onLandmarks(hands[0] ?? null, hands[1] ?? null);
+        } catch {
+          onLandmarks(null, null);
+        }
+      };
+
+      onVisibilityChange = () => {
+        if (document.hidden) {
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+          onLandmarks(null, null);
+        } else if (isCurrent() && !raf) {
+          raf = requestAnimationFrame(loop);
+        }
+      };
+      onTrackEnded = () => {
+        if (isCurrent()) {
+          onLandmarks(null, null);
+          stop();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      stream.getVideoTracks().forEach(track => track.addEventListener('ended', onTrackEnded!, { once: true }));
+      raf = requestAnimationFrame(loop);
+    } catch (error) {
+      disposePending();
+      if (!isCurrent()) return;
+      stop();
+      throw error;
+    } finally {
+      // If stop() was called while an awaited browser/model operation was pending,
+      // release any resource that arrived after cancellation.
+      if (!isCurrent()) disposePending();
+    }
   }
 
   return { start, stop };

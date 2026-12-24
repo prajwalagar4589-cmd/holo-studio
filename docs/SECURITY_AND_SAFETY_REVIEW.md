@@ -22,6 +22,7 @@
 | AI prompts | Prompt injection in source documents or OCR | Treat extracted text as untrusted data; model cannot override system policy or run tools based on file content |
 | AI output | Invalid geometry or unsafe operations | Strict schema, allowlisted operations, deterministic validation, preview and approval |
 | API keys | Exposure in browser bundle/logs/Git | Server-side secrets only; redact logs; rotate if exposed |
+| Local AI HTTP API | Cross-origin websites trigger expensive local model inference (CSRF), or submit form-encoded payloads | Bind to loopback; reject untrusted Origin headers; accept JSON content type only; enforce request byte limits |
 | Camera | Unwanted capture/transmission | Explicit permission, visible indicator, stop control, local processing default, no recording default |
 | Property data | Cross-customer leakage | Project/tenant isolation, authorization on every request, private storage, deletion controls |
 | Hosting | Abuse/cost spikes | Authentication, rate limits, quotas, request timeouts and monitoring |
@@ -31,7 +32,8 @@
 - Camera remains off until explicit user activation.
 - Display active state continuously and provide a clear stop button.
 - Stop media tracks when disabled/closed.
-- Pause inference when tab is hidden.
+- Cancel stale asynchronous tracker startup after stop/restart and dispose resources that resolve after cancellation.
+- Pause frame inference while the document is hidden and reset active gesture state.
 - Process frames locally by default.
 - Never use gesture recognition as a machine safety interlock.
 - Keep mouse/keyboard fallback.

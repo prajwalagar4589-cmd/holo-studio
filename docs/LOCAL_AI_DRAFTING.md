@@ -31,6 +31,10 @@ Holo Studio has an optional local-only text-to-parametric-part workflow. It uses
 - The result is converted to a canonical scene and shown as a preview. The user must explicitly **Accept draft** or **Discard draft**. Discard leaves the committed scene unchanged; acceptance creates an undoable revision.
 - AI-suggested dimensions, materials and interfaces are not measured or engineering-certified. Verify dimensions, interfaces, clearances, material choice, fit, strength, safety and manufacturability independently.
 - The service binds to loopback and allows CORS only from the local Vite development/preview origins listed in the source.
+- POST requests require `application/json`; browser requests with an Origin outside the explicit localhost development/preview allowlist receive HTTP 403. Origin-less requests are retained for deliberate local CLI/test clients.
+- A single shared semaphore permits one model inference at a time across text drafting and floor-plan vision. Concurrent requests fail fast with HTTP 429 and a retry message.
+- JSON responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+- These controls reduce local browser abuse; they are not authentication for a multi-user service. Keep the server loopback-only and do not expose it to a LAN or public network.
 - If Ollama is unavailable, the service returns an explicit local-service error; it does not fall back to a fake AI result.
 
 ## Verification status
