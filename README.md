@@ -77,14 +77,14 @@ Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HAN
 - Reviewed live `main` and the supplied historical project archive before editing.
 - Created a focused implementation branch.
 - Replaced the four-part scaffold demo with a nine-part parametric assembly and added an engineering workbench, inspector, estimated BOM, scene JSON import/export, measurement, variant snapshots and preliminary prototype checks.
-- GitHub Actions run `51552675093` passed `npm install`, all 20 Node tests, the TypeScript/Vite production build and both Python service tests at code commit `4f3f822da44e38e6025e6e2336756ca6fc7edb1e`.
+- GitHub Actions run `51552967607` passed `npm install`, all 20 Node tests, the TypeScript/Vite production build and both Python service tests at code commit `5d47c6b3264c8225058fa013b39d3e2f98984440`.
 - Browser E2E, real-device camera testing and manual visual QA have not yet been completed. Do not claim a browser-tested release.
-- Open items: native CAD import, hosted AI, real camera integration and full Reality Studio migration.
+- Open items: STEP/CAD-kernel import, hosted AI, real camera integration and full Reality Studio migration.
 
 ### 2026-12-24 — Engineering model intake
 
 - Added STL, OBJ and binary GLB triangle-mesh import with 100 MB, 500-mesh and vertex-count guards.
-- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit.
-- Multi-mesh hierarchy paths and source provenance are retained; imported assemblies are centered and can replace the scene or be added beside the current assembly.
+- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit. Model parsing is local in the browser; external-resource GLB files are rejected.
+- Multi-mesh hierarchy paths and source provenance are retained and shown in the inspector; imported assemblies are centered and can replace the scene or be added beside the current assembly.
 - Added orbit controls and dynamic camera framing. Imported mesh BOM volume/mass/cost remain unavailable rather than being guessed from a bounding box.
 - STEP, native CAD solids, GLB texture maps, skinned/morph-animated geometry, animation, and native-format export remain out of scope for this increment.
