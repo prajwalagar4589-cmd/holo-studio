@@ -421,3 +421,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 
 - **Implemented (CI pending):** Unexpected camera video-track termination now stops tracking, clears the preview and gesture preview, sets the UI to an error/recovery state and instructs the user to reconnect and manually reactivate.
 - **Not verified:** Physical USB unplug/replug behaviour in Chrome/Edge. Automatic camera switching is intentionally not implemented.
+
+
+## 24 December 2026 — Two-hand gesture configuration hardening
+
+- **Implemented (CI pending):** Two-hand scale sessions now reject invalid pinch thresholds, hand-distance thresholds and scale-factor bounds at construction.
+- **Automated coverage added:** Invalid configuration and custom clamp-bound regression tests.
+- **Not verified:** Full CI on this follow-up head or physical two-hand tracking accuracy.
