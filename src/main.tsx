@@ -12,6 +12,7 @@ import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
+import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
@@ -711,6 +712,29 @@ function App() {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setAssetStatus(`Draft BOM exported: ${importedBomSummary.quantity} mesh instances. No cost or material is inferred.`);
+  }
+
+  function exportSceneBom() {
+    try {
+      const rows = buildSceneBom(scene);
+      if (rows.length === 0) {
+        setStatus('The current scene has no part or fastener entities to include in a BOM.');
+        return;
+      }
+      const summary = sceneBomSummary(rows);
+      const csv = serializeSceneBomCsv(rows);
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${scene.name.replace(/[^a-z0-9._-]+/gi, '-')}-manufacturing-bom.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Draft manufacturing BOM exported: ${summary.quantity} units across ${summary.lines} lines; ${summary.missingPartNumbers} missing part numbers and ${summary.missingMaterials} unspecified materials. No cost is inferred.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not export the manufacturing BOM.');
+    }
   }
 
   async function exportCalibratedGlb() {
@@ -1437,6 +1461,7 @@ function App() {
     </div>
     <nav>
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
+      <button onClick={exportSceneBom}>Export manufacturing BOM</button>
       <select aria-label="Select part" value={selectedPart?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
