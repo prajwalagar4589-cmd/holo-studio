@@ -811,3 +811,11 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - **Verification:** run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511) passed unit tests, production build, schema validation and Python service tests. Browser E2E result must be checked before calling the PR verified.
 - **Still required:** successful browser E2E, manual testing on varied real floor plans, corrupt/mismatched source-image restore tests, and review before merge.
 - **Next primary-product increment:** strengthen the manufacturing assembly model and part relationships, then test import/export round trips with licensable CAD fixtures. Do not let the real-estate workstream displace manufacturing R&D.
+
+
+## 25 December 2026 — Manufacturing assembly hierarchy increment
+
+- **Implemented on `codex/manufacturing-assembly-tree`:** recursive canonical scene tree in the manufacturing sidebar; renderer-independent hierarchy builder; validation for duplicate IDs, missing parents, cycles and unreachable nodes; focused unit tests.
+- **Acceptance gate:** unit tests, TypeScript/Vite build, existing browser E2E and a new browser assertion for nested tree rendering must pass before this is considered integrated.
+- **Not yet included:** editing the hierarchy (create/delete/reparent), mate/joint authoring, constraint solving, kinematics, interference checking or manufacturing certification.
+- **Next:** add browser coverage for a nested assembly fixture, then build safe undoable create/reparent commands with relationship validation. Keep CAD export/interoperability and manufacturing pilot discovery ahead of further real-estate expansion.
