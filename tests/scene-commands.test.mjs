@@ -93,6 +93,7 @@ test('reparenting preserves the complete world transform and returns an immutabl
   const next = applySceneCommand(source, { type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-subassembly' });
   const after = worldMatrixFor(next, 'pen-body');
   assert.equal(next.entities.find(entity => entity.id === 'pen-body').parentId, 'pen-subassembly');
+  assert.equal(next.relationships.find(item => item.kind === 'contains' && item.to === 'pen-body').from, 'pen-subassembly');
   assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
   assert.equal(source.entities.find(entity => entity.id === 'pen-body').parentId, 'pen-assembly');
 });
@@ -102,6 +103,7 @@ test('detaching an entity to the scene root preserves its world transform', () =
   const next = applySceneCommand(scene, { type: 'entity.reparent', entityId: 'pen-body', parentId: null });
   const moved = next.entities.find(entity => entity.id === 'pen-body');
   assert.equal(Object.hasOwn(moved, 'parentId'), false);
+  assert.equal(next.relationships.some(item => item.kind === 'contains' && item.to === 'pen-body'), false);
   assert.ok(before.elements.every((value, index) => Math.abs(value - worldMatrixFor(next, 'pen-body').elements[index]) < 1e-8));
 });
 
