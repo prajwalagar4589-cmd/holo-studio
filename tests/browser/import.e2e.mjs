@@ -169,6 +169,10 @@ try {
   assert.match(await page.locator('.ai-preview').innerText(), /Concept geometry only/);
   await page.getByRole('button', { name: 'Accept draft' }).click();
   await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
+  const assemblyPanel = page.locator('.parts-panel');
+  await assemblyPanel.getByText('Imported legacy assembly').waitFor();
+  await assemblyPanel.getByRole('button', { name: 'housing' }).waitFor();
+  await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
 
   // Refinement sends the current validated parts as context and remains discardable.
   await page.locator('input[aria-label="Refine current assembly"]').check();
