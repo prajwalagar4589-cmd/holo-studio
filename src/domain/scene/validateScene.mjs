@@ -149,6 +149,7 @@ export function validateScene(scene) {
     if (material.evidence !== undefined) checkEvidence(material.evidence, `${field}.evidence`);
   }
 
+  let totalEmbeddedSourceBytes = 0;
   for (const [index, asset] of scene.assets.entries()) {
     const field = `assets[${index}]`;
     if (!isObject(asset)) fail(`${field} must be an object`);
@@ -165,6 +166,11 @@ export function validateScene(scene) {
       fail(`${field}.name is invalid`);
     }
     if (asset.embeddedData !== undefined) {
+      if (typeof asset.embeddedData.data === 'string') {
+        const padding = asset.embeddedData.data.endsWith('==') ? 2 : asset.embeddedData.data.endsWith('=') ? 1 : 0;
+        totalEmbeddedSourceBytes += asset.embeddedData.data.length / 4 * 3 - padding;
+        if (totalEmbeddedSourceBytes > 4 * 1024 * 1024) fail('embedded source documents exceed the 4 MB total scene limit');
+      }
       if (asset.kind !== 'source_document' || !isObject(asset.embeddedData) || asset.embeddedData.encoding !== 'base64'
           || typeof asset.embeddedData.data !== 'string' || asset.embeddedData.data.length === 0 || asset.embeddedData.data.length > 2796204
           || asset.embeddedData.data.length % 4 !== 0
