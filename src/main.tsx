@@ -11,7 +11,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
-import { applyNodeOverrides, captureNodeBaseState, getObjectAtPath, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
+import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
@@ -563,6 +563,7 @@ function App() {
     event.currentTarget.value = '';
     if (!file) return;
     let candidateAsset: ImportedAsset | null = null;
+    let candidateBaseState: Map<string, any> | null = null;
     try {
       if (file.size > 60 * 1024 * 1024) throw new Error('Portable project exceeds the 60 MB limit.');
       const result = await openPortableScenePackage(new Uint8Array(await file.arrayBuffer()));
@@ -574,12 +575,11 @@ function App() {
           candidateAsset = null;
           throw new Error('Restored source asset SHA-256 did not match the portable manifest.');
         }
-        assetNodeBaseStateRef.current = captureNodeBaseState(candidateAsset.root);
+        candidateBaseState = captureNodeBaseState(candidateAsset.root);
         applyNodeOverrides(candidateAsset.root, result.assetOverrides ?? []);
         candidateAsset.root.position.x += 4;
-      } else {
-        assetNodeBaseStateRef.current = null;
       }
+      assetNodeBaseStateRef.current = candidateBaseState;
       setAssetNodeOverrides(result.assetOverrides ?? []);
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
@@ -997,7 +997,21 @@ function App() {
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="asset-tree" data-testid="imported-assembly-tree">
+          <div className="asset-tree-header">
+            <strong>Assembly components · {importedMeshRows.length}</strong>
+            <button className="secondary" onClick={restoreImportedAssembly}>Show all / reset</button>
+          </div>
+          {importedMeshRows.slice(0, 500).map(row => <div className="asset-tree-row" key={row.path}>
+            <div><b>{row.name}</b><small>Path {row.path} · {row.triangles.toLocaleString()} triangles</small></div>
+            <div>
+              <button className="secondary" onClick={() => setImportedNodeVisibility(row.path, !row.visible)}>{row.visible ? 'Hide' : 'Show'}</button>
+              <button className="secondary" onClick={() => isolateImportedNode(row.path)}>Isolate</button>
+            </div>
+          </div>)}
+          {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility overrides can target up to 5,000 nodes.</p> : null}
+        </div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
