@@ -715,3 +715,10 @@ Append a new entry using this template:
 - Additional diagnostic update: pointer-position adjustment alone did not fix the browser test. The E2E now dispatches bubbling click events directly on the SVG target and asserts the measurement button becomes enabled before saving. This explicitly checks the editor's calibration event path and should reveal whether calibration points are being registered. Await CI.
 
 - Root cause identified: the fixture floor plan is 64×64 px and the selected room's vertex handles have a 4 px minimum radius. The prior clicks near the bottom corners hit those handles, which intentionally stop propagation. The E2E now clicks the clear top margin at 25% and 75% width, then waits for the visible '1 scale observation(s) recorded' state before saving. Await CI.
+
+
+## 25 December 2026 — Manufacturing measurement increment
+- Added `src/domain/measurement/surfaceDistance.mjs` and tests for calibrated 3D distance between two user-picked imported-mesh surface points.
+- Integrated a two-click measurement mode in the manufacturing imported-asset inspector. It requires a user-known longest bounding-box extent, reverses viewport fit scaling, marks both picks in the viewport, and reports the straight-line distance in millimetres.
+- Changing calibration or importing/removing a model clears stale measurements. Browser E2E covers the calibration gate and arm/cancel controls; unit tests cover math and invalid inputs.
+- Limits: straight-line chord only; not surface-path distance, GD&T, tolerance analysis or production metrology. Physical comparison and repeatability remain untested. CI pending.
