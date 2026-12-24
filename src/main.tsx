@@ -24,7 +24,7 @@ import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
-import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument, resolveSourceDocumentMediaType } from './domain/manufacturing/sourceDocument.mjs';
+import { createEmbeddedSourceDocument, verifyEmbeddedSourceDocument, resolveSourceDocumentMediaType } from './domain/manufacturing/sourceDocument.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
@@ -1211,9 +1211,9 @@ function App() {
     }
   }
 
-  function downloadPartSourceDocument(asset: any) {
+  async function downloadPartSourceDocument(asset: any) {
     try {
-      const bytes = decodeEmbeddedSourceDocument(asset);
+      const bytes = await verifyEmbeddedSourceDocument(asset);
       const blob = new Blob([bytes], { type: asset.mediaType });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
