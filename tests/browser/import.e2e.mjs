@@ -222,6 +222,7 @@ try {
   assert.match(sceneBomCsv, /Part number sources/);
   assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
   assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
+  await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   await sourceRow.getByRole('button', { name: 'Remove' }).click();
   await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
   await sourceRow.getByLabel('Part number').uncheck();
@@ -241,7 +242,7 @@ try {
   assert.match(await inspectionNote.innerText(), /resolved/);
   await inspectionNote.getByRole('button', { name: 'Delete note' }).click();
   await page.getByText('No inspection notes for this component yet.').waitFor();
-  await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
+
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
   await page.getByRole('button', { name: 'Reparent selected' }).click();
