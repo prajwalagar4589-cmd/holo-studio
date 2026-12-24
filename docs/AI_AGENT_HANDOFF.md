@@ -743,3 +743,16 @@ Append a new entry using this template:
 - **Status:** Partial until the new CI run completes.
 - **Limitations or risks:** This guards coordinate validity but does not prove the user has selected the correct measurement endpoints or that the image itself has correct scale. User-provided known dimensions remain necessary.
 - **Next action requested:** Check run #51648669323. Then return to manufacturing-first work; add validated, undoable subassembly/reparent operations before attempting mates or constraints.
+
+
+## 2026-12-25 — ChatGPT/Codex — Undoable assembly reparenting foundation
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add safe, undoable component reparenting on top of the nested manufacturing hierarchy.
+- **Branch:** `codex/assembly-reparent-commands`, stacked on PR #34 / `codex/nested-assembly-hierarchy`.
+- **Commit / PR:** Scene command `4c827ea43841045b3a7b044170f7d50943d1c0e0`; unit tests `6a17d5b96edfefdee9fa1c284fa71dea0739e9b1`; UI `99ff26f428246b7afbb331d0ce359d4aeb3b9d7d`; browser test `aa19cc9a6520618f203cffbe6c0a6db39fed2e0a`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; manufacturing docs and project handoff updated.
+- **Tests run and results:** Unit/build/schema/Python/browser CI pending for this branch. Parent PR #34's pointer-bounds and hierarchy update passed full CI run [51648771380](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51648771380).
+- **Status:** Partial until this branch's browser E2E passes.
+- **Limitations or risks:** UI currently reparents selected parts only, to an existing assembly or top level. No subassembly creation or assembly-node reparent UI. The command preserves/updates containment relations but does not implement mechanical mates or solve constraints.
+- **Next action requested:** Run full CI. If it passes, extend to safe create-subassembly commands and test nested reparent/undo before any constraint solver work.
