@@ -588,4 +588,4 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — Fastener metadata inspector
 - Corrected a UI gap in the evidence-aware BOM editor: the scene command supported both parts and fasteners, but the assembly tree only made parts selectable.
 - Fasteners now render as selectable hierarchy rows and open the same metadata inspector. Legacy pen geometry rendering remains part-only.
-- Added a fastener metadata command regression test. CI/build/browser validation pending.
+- Added a fastener metadata command regression test and browser E2E coverage that creates a fastener scene, edits metadata and checks BOM export. CI/build/browser validation pending.
