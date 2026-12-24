@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachEvidence', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -136,6 +136,35 @@ export function applySceneCommand(scene, command) {
     next.relationships = next.relationships.filter((relationship) =>
       !(relationship.kind === 'contains' && (relationship.from === target.id || relationship.to === target.id))
     );
+    return validateScene(next);
+  }
+
+  if (command.type === 'asset.attachEvidence') {
+    const asset = command.asset;
+    if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw new TypeError('asset must be an evidence asset object');
+    const allowedTypes = new Map([
+      ['application/pdf', 'source_document'],
+      ['image/png', 'source_image'],
+      ['image/jpeg', 'source_image'],
+      ['text/plain', 'source_document'],
+      ['text/csv', 'source_document'],
+      ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'source_document'],
+      ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'source_document']
+    ]);
+    if (!allowedTypes.has(asset.mediaType) || allowedTypes.get(asset.mediaType) !== asset.kind) {
+      throw new Error('Evidence asset kind and media type are unsupported or inconsistent');
+    }
+    if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 255
+        || asset.name.includes('/') || asset.name.includes('\\')) {
+      throw new Error('Evidence asset name must be a simple local filename');
+    }
+    if (typeof asset.id !== 'string' || !asset.id.trim() || asset.uri !== `evidence://${asset.id}`) {
+      throw new Error('Evidence asset ID and URI are invalid');
+    }
+    if (asset.sha256 !== undefined && !/^[a-f0-9]{64}$/.test(asset.sha256)) {
+      throw new Error('Evidence asset SHA-256 is invalid');
+    }
+    next.assets.push(structuredClone(asset));
     return validateScene(next);
   }
 
