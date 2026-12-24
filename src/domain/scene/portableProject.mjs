@@ -92,6 +92,7 @@ export async function openPortableScenePackage(input) {
     throw new Error('Unsupported portable project format or version');
   }
 
+  if (manifest.version === VERSION && !Array.isArray(manifest.assetOverrides)) throw new Error('Portable project asset overrides must be an array');
   const assetOverrides = manifest.version === 1 ? [] : validateNodeOverrides(manifest.assetOverrides);
   if (manifest.asset === null && assetOverrides.length) throw new Error('Imported-node overrides require an imported asset');
   const expectedEntries = new Set([MANIFEST_PATH, SCENE_PATH]);
