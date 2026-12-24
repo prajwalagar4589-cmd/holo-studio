@@ -50,3 +50,5 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 ## Safe assembly reparenting — 25 December 2026
 
 The inspector now supports moving a selected part into another assembly or to the scene root. The command computes the old world transform and new parent's world transform, then derives a new local transform so the part does not jump when reparented. It rejects non-assembly parents, cycles and cases where preserving the transform would require shear. Changes are undoable scene revisions. Unit and browser coverage are pending CI; this is not a mate/joint or constraint solver.
+
+Containment integrity is part of the reparent command: `parentId` and the canonical `contains` relationship are updated together; detaching removes stale containment, and attaching a previously top-level entity creates a unique relationship. This keeps the hierarchy graph consistent for downstream BOM/export workflows.
