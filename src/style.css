@@ -189,3 +189,9 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .source-document-row label{display:flex;gap:5px;align-items:center;color:#a9bfce}
 
 .source-document-actions{display:flex;gap:5px;align-items:center;justify-content:flex-end}
+
+.inspection-note{display:grid;gap:7px;padding:10px;border:1px solid #34566c;border-radius:8px;background:rgba(6,18,29,.72)}
+.inspection-note-heading{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.06em;color:#9fc6dc}
+.inspection-note p{margin:0;font-size:12px;line-height:1.45;color:#e0eaf0;overflow-wrap:anywhere}
+.inspection-note small{font-size:10px;color:#8099aa}
+.inspection-note .button-row{margin:0;gap:6px}
