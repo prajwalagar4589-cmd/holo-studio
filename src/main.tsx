@@ -969,7 +969,7 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset ?? undefined} scanRegistration={propertyScanRegistration} scanPosition={propertyScanPosition} scanRotationY={propertyScanRotationY} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset ?? undefined} scanRegistration={propertyScanRegistration} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
         <div className="property-hud">{propertyScanAsset ? propertyScanRegistration ? 'SCAN-TO-PLAN ALIGNMENT · CALIBRATED OVERLAY · DRAG TO ORBIT' : 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
