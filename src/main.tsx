@@ -1517,7 +1517,7 @@ function App() {
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
             <h5>Source documents</h5>
-            <p className="muted">Attach a drawing, datasheet or supplier document (PDF, image, CSV, JSON, STEP or DXF). Files up to 2 MB are embedded in the scene so they travel with the scene export.</p>
+            <p className="muted">Attach a drawing, datasheet or supplier document (PDF, image, CSV, JSON, STEP or DXF). Files up to 2 MB each (4 MB total per scene) are embedded so they travel with the scene export.</p>
             <label className="field-label" htmlFor="bom-source-document">Attach source document</label>
             <input id="bom-source-document" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json,.step,.stp,.dxf,application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,model/step,application/step,application/dxf" onChange={attachPartSourceDocument} />
             <label className="check-row"><input type="checkbox" checked={linkSourceToPartNumber} onChange={(event) => setLinkSourceToPartNumber(event.target.checked)} /> Link new documents to part-number evidence</label>
