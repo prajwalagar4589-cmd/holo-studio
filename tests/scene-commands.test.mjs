@@ -276,12 +276,14 @@ test('entity.updatePartMetadata stores independent part-number and material evid
     entityId: 'pen-body',
     partNumber: 'PN-1001',
     material: 'ABS',
+    quantity: 3,
     partNumberEvidenceStatus: 'observed',
     materialEvidenceStatus: 'inferred'
   });
   const body = next.entities.find(entity => entity.id === 'pen-body');
   assert.equal(body.attributes.partNumber, 'PN-1001');
   assert.equal(body.attributes.material, 'ABS');
+  assert.equal(body.attributes.quantity, 3);
   assert.equal(body.attributeEvidence.partNumber.status, 'observed');
   assert.equal(body.attributeEvidence.material.status, 'inferred');
   assert.deepEqual(source, before);
@@ -295,11 +297,12 @@ test('entity.updatePartMetadata clears optional fields and their evidence', () =
   });
   const cleared = applySceneCommand(withMetadata, {
     type: 'entity.updatePartMetadata', entityId: 'pen-body',
-    partNumber: null, material: null
+    partNumber: null, material: null, quantity: null
   });
   const body = cleared.entities.find(entity => entity.id === 'pen-body');
   assert.equal(body.attributes.partNumber, undefined);
   assert.equal(body.attributes.material, undefined);
+  assert.equal(body.attributes.quantity, undefined);
   assert.equal(body.attributeEvidence?.partNumber, undefined);
   assert.equal(body.attributeEvidence?.material, undefined);
 });
@@ -314,6 +317,9 @@ test('entity.updatePartMetadata rejects invalid targets, values and evidence', (
   assert.throws(() => applySceneCommand(scene, {
     type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: 12
   }), /material must be a string or null/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: null, quantity: 1.5
+  }), /quantity must be a whole number/);
   assert.throws(() => applySceneCommand(scene, {
     type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: null,
     partNumberEvidenceStatus: 'fabricated'
