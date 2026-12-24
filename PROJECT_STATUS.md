@@ -544,3 +544,12 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added unit tests for valid reparenting, detaching, invalid targets and cycles. Browser E2E now checks the housing node's indentation before/after reparent and after Undo.
 - Branch `codex/assembly-reparent-commands` is stacked on PR #34. CI pending.
 - Not yet included: create/delete subassemblies, assembly-node reparent UI, mate/joint definitions, constraints, kinematics and interference analysis.
+
+
+## 25 December 2026 — Subassembly creation workflow
+
+- Added `assembly.create` as a validated canonical scene command. It creates an assembly node with identity transform and a `contains` relation when nested under an existing assembly.
+- Added manufacturing UI controls to create a named subassembly under the selected part's current parent, then target that group for reparenting. Creation and reparenting each create undoable history entries.
+- Added unit tests for nested/top-level creation and invalid input; browser E2E covers create → reparent → undo → undo.
+- Branch `codex/subassembly-create-workflow` is stacked on PR #37. CI pending.
+- Not yet included: mechanical mates/joints, constraint solving, kinematics, interference checking or CAD-kernel validation.
