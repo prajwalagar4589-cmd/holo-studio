@@ -884,3 +884,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 ### Fastener follow-up
 - Add typed fastener fields (standard, thread form/size, nominal diameter, length, grade/class, finish, handedness) with validated units and evidence provenance.
 - Keep fasteners as first-class BOM rows; do not infer standard or grade from geometry alone.
+
+
+### Assembly quantity semantics and remaining BOM work
+- Assembly quantity multiplies every descendant part/fastener quantity. Nested assembly multipliers compose multiplicatively.
+- Do not use these integer counts for stock length, area, mass, volume, production yield or scrap. Those need separate typed units/fields.
+- Add revision-controlled BOM snapshots and explicit purchased/manufactured classifications only after provenance rules are defined.
