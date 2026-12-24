@@ -1163,7 +1163,8 @@ function App() {
         entityId: selectedPart.id,
         partNumber: partNumberDraft.trim() || null,
         material: bomMaterialDraft.trim() || null,
-        evidenceStatus: metadataEvidenceStatus
+        evidenceStatus: metadataEvidenceStatus,
+        sourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? selectedPart.attributeEvidence?.material?.sourceRefs ?? []
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number/material evidence: ${metadataEvidenceStatus}. Undo is available.`);
@@ -1457,10 +1458,12 @@ function App() {
             <label className="field-label" htmlFor="bom-physical-material">Physical material</label>
             <select id="bom-physical-material" value={bomMaterialDraft} onChange={(event) => setBomMaterialDraft(event.target.value)}>
               <option value="">Unspecified</option>
+              {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
             <label className="field-label" htmlFor="bom-metadata-evidence">Metadata evidence</label>
             <select id="bom-metadata-evidence" value={metadataEvidenceStatus} onChange={(event) => setMetadataEvidenceStatus(event.target.value)}>
+              {metadataEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
