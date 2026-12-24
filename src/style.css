@@ -175,3 +175,8 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .surface-measure-result strong{color:#ffce61;font-size:22px;font-variant-numeric:tabular-nums}
 
 .tree-group{padding:8px 10px;color:#9db9c9;font-size:12px;font-weight:600;letter-spacing:.02em}
+
+.metadata-form{display:grid;gap:8px;margin:14px 0;padding:12px;border:1px solid #2b4a5e;border-radius:10px;background:rgba(9,22,34,.55)}
+.metadata-form h4{margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9fc6dc}
+.metadata-form input,.metadata-form select{width:100%;min-width:0}
+.metadata-form .muted{margin:2px 0 0;font-size:11px;line-height:1.45}
