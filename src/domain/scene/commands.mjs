@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -161,6 +161,77 @@ export function applySceneCommand(scene, command) {
     }
     if (next.assets.some(existing => existing.id === asset.id)) throw new Error('Source document asset ID already exists');
     next.assets.push(structuredClone(asset));
+    return validateScene(next);
+  }
+
+  if (command.type === 'annotation.create') {
+    const target = next.entities.find(item => item.id === command.targetEntityId);
+    if (!target || !['part', 'fastener'].includes(target.kind)) {
+      throw new Error('Inspection annotations must target a part or fastener');
+    }
+    if (typeof command.annotationId !== 'string' || !command.annotationId.trim()) {
+      throw new TypeError('annotationId must be a non-empty ID');
+    }
+    if (typeof command.text !== 'string' || !command.text.trim() || command.text.trim().length > 1000) {
+      throw new TypeError('Annotation text must contain 1 to 1000 characters');
+    }
+    if (!['info', 'warning', 'critical'].includes(command.severity)) {
+      throw new Error('Unsupported annotation severity');
+    }
+    if (typeof command.createdAt !== 'string' || Number.isNaN(Date.parse(command.createdAt))) {
+      throw new TypeError('Annotation createdAt must be a valid date-time');
+    }
+    const relationshipId = `rel-annotation-${command.annotationId}`;
+    if (next.relationships.some(item => item.id === relationshipId)) throw new Error('Annotation relationship ID already exists');
+    next.entities.push({
+      id: command.annotationId,
+      kind: 'annotation',
+      name: 'Inspection note',
+      transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+      attributes: {
+        text: command.text.trim(),
+        severity: command.severity,
+        status: 'open',
+        createdAt: command.createdAt
+      }
+    });
+    next.relationships.push({
+      id: relationshipId,
+      kind: 'references',
+      from: command.annotationId,
+      to: target.id
+    });
+    return validateScene(next);
+  }
+
+  if (command.type === 'annotation.update') {
+    const annotation = next.entities.find(item => item.id === command.annotationId && item.kind === 'annotation');
+    if (!annotation) throw new Error('Unknown inspection annotation');
+    if (Object.hasOwn(command, 'text')) {
+      if (typeof command.text !== 'string' || !command.text.trim() || command.text.trim().length > 1000) {
+        throw new TypeError('Annotation text must contain 1 to 1000 characters');
+      }
+      annotation.attributes.text = command.text.trim();
+    }
+    if (Object.hasOwn(command, 'severity')) {
+      if (!['info', 'warning', 'critical'].includes(command.severity)) throw new Error('Unsupported annotation severity');
+      annotation.attributes.severity = command.severity;
+    }
+    if (Object.hasOwn(command, 'status')) {
+      if (!['open', 'resolved'].includes(command.status)) throw new Error('Annotation status must be open or resolved');
+      annotation.attributes.status = command.status;
+    }
+    if (!['text', 'severity', 'status'].some(key => Object.hasOwn(command, key))) {
+      throw new Error('Annotation update requires text, severity or status');
+    }
+    return validateScene(next);
+  }
+
+  if (command.type === 'annotation.delete') {
+    const annotation = next.entities.find(item => item.id === command.annotationId && item.kind === 'annotation');
+    if (!annotation) throw new Error('Unknown inspection annotation');
+    next.entities = next.entities.filter(item => item.id !== annotation.id);
+    next.relationships = next.relationships.filter(item => item.from !== annotation.id && item.to !== annotation.id);
     return validateScene(next);
   }
 
