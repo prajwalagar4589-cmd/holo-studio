@@ -62,3 +62,19 @@ The UI labels the result as a mesh estimate and keeps the limitations visible. T
 ## Automated integration verification — 24 December 2026
 
 GitHub Actions run #1166 passed 201 Node tests, 16 Python service tests, TypeScript/Vite production build, scene schema validation and browser E2E. The browser E2E verifies the open triangle GLB fixture is calibrated and displays surface area while withholding volume and mass.
+
+
+## Visual section cuts
+
+The R&D imported-model viewport supports a reversible X/Y/Z half-space clipping plane. Users can enable the cut, choose the world axis, move the plane and center it. Existing material clipping planes are preserved and restored when the feature is disabled or the asset changes.
+
+This is a visual inspection aid only:
+- the cut is not capped;
+- it does not generate a section drawing or cross-sectional area;
+- it does not alter source mesh bytes;
+- it does not calculate volume or certify engineering suitability;
+- it is not a CAD kernel section operation.
+
+### Automated verification — 24 December 2026
+
+Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E. The E2E toggles the section cut and changes axis/offset on an imported assembly.

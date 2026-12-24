@@ -216,6 +216,14 @@ try {
   // Import a two-component assembly, hide one part, isolate the other, and persist the override.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(assemblyPath);
   await page.getByText(/Loaded assembly\.glb: 2 meshes, 2 triangles/).waitFor();
+  const sectionControls = page.getByTestId('section-controls');
+  const sectionToggle = sectionControls.getByLabel('Enable section cut');
+  await sectionToggle.check();
+  await sectionControls.getByLabel('Section axis').selectOption('y');
+  await sectionControls.getByLabel('Section offset').press('ArrowRight');
+  assert.equal(await sectionToggle.isChecked(), true);
+  assert.match(await sectionControls.innerText(), /Visual half-space clipping only/);
+  await sectionToggle.uncheck();
   const assemblyRows = page.locator('.asset-tree-row');
   assert.equal(await assemblyRows.count(), 2);
   await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
@@ -296,7 +304,7 @@ try {
   await page.getByRole('button', { name: 'Exit walkthrough' }).click();
 
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join('; '));
-  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated mesh analysis, component hide/isolate, portable override round-trip, BOM export and property walkthrough toggle.\n');
+  process.stdout.write('Integrated workspace E2E passed: activation standby UI, local AI preview/accept, canonical scene save/open, GLB import, calibrated mesh analysis, visual section cut, component hide/isolate, portable override round-trip, BOM export and property walkthrough toggle.\n');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

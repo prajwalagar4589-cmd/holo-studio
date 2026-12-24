@@ -101,6 +101,13 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .asset-tree-row b{color:#eaf7ff;font-size:12px}
 .asset-tree-row small{color:#7398ad;font-size:10px}
 .asset-tree-row>div:last-child{display:flex;flex-shrink:0;gap:5px}
+.section-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:10px;border:1px solid #31546b;border-radius:8px;background:#0b1d2a}
+.section-controls label{display:flex;flex-direction:column;gap:5px;color:#a9c3d5;font-size:12px}
+.section-controls label:first-child{flex-direction:row;align-items:center;grid-column:1/-1}
+.section-controls input[type=range]{width:100%;accent-color:#83cce9}
+.section-controls p{grid-column:1/-1;margin:0}
+@media(max-width:700px){.section-controls{grid-template-columns:1fr}}
+
 
 @media(max-width:700px){.asset-analysis-controls{grid-template-columns:1fr}.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
