@@ -589,3 +589,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 
 
 **Trace-session persistence:** Property packages also preserve in-progress floor-plan calibration, scale observations, room polygons, entry-room selection, plan transform and opening annotations. On reopen, the editor checks source image dimensions before restoring. Pending AI suggestions, pointer-drag state and viewport camera are not persisted; saving remains manual.
+
+
+### 2026-12-25 — Codex — Property trace-session save race fix
+
+- Fixed a save race by publishing a validated scale-measurement snapshot synchronously when the user adds a measurement; the normal state-mirroring effect remains for other edits.
+- Added an explicit browser-test wait for the visible scale-observation count before continuing the workflow.
+- GitHub Actions run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): unit tests, production build, schema validation and Python service tests passed; browser E2E was still running when this note was prepared.
+- Branch: `codex/property-trace-session-save`; PR #29. Do not merge until browser E2E and review pass.
+- Next engineering focus after this persistence gate: return to the primary manufacturing R&D workflow, especially assembly-level structure, reusable part relationships and CAD interoperability.
