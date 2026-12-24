@@ -556,3 +556,16 @@ Append a new entry using this template:
 - Updated PR #21's branch with the latest PR #20 base using a two-parent merge commit; no source feature changes were introduced by the sync.
 - GitHub Actions run [#1182](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558862542) passed on the synchronised head, including browser E2E.
 - PR #21 reports clean mergeability and remains draft/open.
+
+
+## 2026-12-24 — ChatGPT — Chest-camera framing feedback
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Improve the first-build shirt/collar camera setup with live framing feedback using the existing local hand landmarks.
+- **Branch:** `codex/chest-camera-framing-calibration`.
+- **Commit / PR:** Implementation branch opened from the current PR #21 stack; PR link to be added after CI is available.
+- **Files changed:** `src/cameraFraming.mjs`, `tests/cameraFraming.test.mjs`, `src/main.tsx`, `src/style.css`, `docs/CHEST_CAMERA_FRAMING.md`.
+- **Tests run and results:** Added five deterministic Node tests for no-hands, one/two-hand good framing, edge warnings, small-hand warnings and malformed input. Tests have not yet been executed in this remote editing session; CI must verify them.
+- **Status:** Implemented as advisory UI logic; hardware/camera framing remains unverified.
+- **Limitations or risks:** Landmark bounds indicate image framing only. They do not estimate physical distance, camera orientation, calibration accuracy or tracking confidence. The user must validate the shirt clip in real conditions.
+- **Next action requested:** Run CI and review the UI. On the founder's laptop, test collar/button-placket camera placement with hands low near chest level, both seated and standing. Tune thresholds only from recorded test observations.
