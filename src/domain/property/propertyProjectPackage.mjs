@@ -39,6 +39,7 @@ function validateEvidence(evidence) {
 /**
  * Build a portable property-project ZIP containing validated project state and original evidence bytes.
  * All evidence bytes must be supplied; metadata-only placeholders are rejected rather than silently omitted.
+ * @param {{project:{id:string,name:string},propertyDraft?:any,evidence?:any[],assets?:Array<{id:string,bytes:Uint8Array}>,scanAlignment?:any|null}} input
  */
 export async function createPropertyProjectPackage({ project, propertyDraft = null, evidence = [], assets = [], scanAlignment = null }) {
   const identity = validateProjectIdentity(project);
