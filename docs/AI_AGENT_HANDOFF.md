@@ -619,3 +619,15 @@ Append a new entry using this template:
 - **Unit/geometry boundary:** Position uses source-local units and is not automatically converted by the aggregate mesh calibration. Rotation is degrees; scale is relative. Original imported bytes remain unchanged. This is not native CAD editing or a constraint solver.
 - **Verification:** Browser E2E and full CI required for this branch head; no local run is claimed in this remote editing session.
 - **Review focus:** Confirm transform edits survive hide/isolate and portable round-trip; verify Show all / reset returns the exact source transforms.
+
+
+## 2026-12-24 — ChatGPT — Calibrated GLB mesh export
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Complete the next import/export matrix increment by exporting edited imported assemblies as calibrated GLB.
+- **Branch:** `codex/calibrated-glb-export`, stacked on PR #24 → PR #23.
+- **Changes:** Clone the imported asset, remove viewport-only fit/centering transforms, apply user-calibrated metres-per-source-unit, export visible meshes and their local transforms through Three.js GLTFExporter. Original source bytes are unchanged.
+- **Files changed:** `src/main.tsx`, `tests/browser/import.e2e.mjs`, `docs/IMPORTED_MESH_ANALYSIS.md`, `docs/IMPORT_EXPORT_MATRIX.md`, `README.md`, `PROJECT_STATUS.md`, `PENDING_WORK.md`.
+- **Safety/accuracy boundary:** Export requires a user-known longest extent. Wrong calibration yields wrong scale. Visual section cuts are not baked; hidden nodes are omitted. GLB is mesh interchange, not STEP/native CAD, constraints, tolerance validation or manufacturing certification.
+- **Verification:** Browser E2E checks GLB container, visible mesh count and edited transforms. Full CI is pending; no local run is claimed.
+- **Review focus:** Verify glTF metre conversion, nested node transforms, material fidelity, and round-trip import/export on representative assets.
