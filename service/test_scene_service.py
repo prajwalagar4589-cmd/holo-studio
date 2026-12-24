@@ -208,3 +208,26 @@ class LocalVisionPropertyTests(unittest.TestCase):
         self.assertEqual(body["model"], "gemma3:4b")
         self.assertEqual(base64.b64decode(body["images"][0]), self.PNG_BYTES)
         self.assertIn("normalized image coordinates", body["system"].lower())
+
+
+
+class RequestBoundaryTests(unittest.TestCase):
+    def test_allows_only_known_browser_origins(self):
+        for origin in scene_service.ALLOWED_ORIGINS:
+            with self.subTest(origin=origin):
+                self.assertTrue(scene_service.is_allowed_request_origin(origin))
+        self.assertFalse(scene_service.is_allowed_request_origin("https://attacker.example"))
+        self.assertFalse(scene_service.is_allowed_request_origin("null"))
+        self.assertFalse(scene_service.is_allowed_request_origin("http://localhost:9999"))
+
+    def test_allows_originless_local_cli_requests(self):
+        self.assertTrue(scene_service.is_allowed_request_origin(None))
+
+    def test_accepts_json_content_type_with_optional_parameters(self):
+        self.assertTrue(scene_service.is_json_content_type("application/json"))
+        self.assertTrue(scene_service.is_json_content_type("Application/JSON; charset=utf-8"))
+
+    def test_rejects_form_and_plain_text_content_types(self):
+        for content_type in ["", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data", None]:
+            with self.subTest(content_type=content_type):
+                self.assertFalse(scene_service.is_json_content_type(content_type))
