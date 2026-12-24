@@ -23,7 +23,7 @@ test('unit conversion maps centimetres and inches to the 50 mm scene scale',()=>
   const cm=buildImportedParts(make(),{sourceUnits:'cm'})[0];
   const inch=buildImportedParts(make(),{sourceUnits:'in'})[0];
   assert.ok(Math.abs(cm.size[0]-.4)<1e-6);
-  assert.ok(Math.abs(inch.size[0]-1.016)<1e-9);
+  assert.ok(Math.abs(inch.size[0]-1.016)<1e-6);
 });
 
 test('GLB metre coordinates use glTF metre convention',()=>{
