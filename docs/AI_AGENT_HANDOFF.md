@@ -769,3 +769,16 @@ Append a new entry using this template:
 - **Status:** Partial until CI completes.
 - **Limitations or risks:** New assembly grouping is structural only. No automatic mechanical interpretation, mates, constraints, kinematics or interference checks. Undo is history-stack based.
 - **Next action requested:** Run full CI, review the browser flow, then extend with safe assembly-node reparent and deletion semantics before introducing mechanical constraints.
+
+
+## 2026-12-25 — ChatGPT/Codex — Safe empty-assembly deletion
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Add conservative, undoable deletion of empty assembly groups.
+- **Branch:** `codex/assembly-delete-undo`, stacked on PR #38 / `codex/subassembly-create-workflow`.
+- **Commit / PR:** Command `b954e72d9650580f8db3ed114d8e63fc9eb6b844`; tests `01f240e61bd160d1ca2c1742f56c9183eaefd095`; UI `87e451183266e0b2ea5f55fc2db14b362a1eeb7a`; browser test `fefa9f5837a8a80c7c9bc34c47eb611ab97dcaf8`. PR creation pending CI.
+- **Files changed:** `src/domain/scene/commands.mjs`, `tests/scene-commands.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; manufacturing docs and handoff updated.
+- **Tests run and results:** CI pending. Parent PR #38 full CI passed (run [51649787381](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51649787381)).
+- **Status:** Partial until unit/build/browser CI passes.
+- **Limitations or risks:** Delete command intentionally blocks non-empty assemblies and assemblies referenced by non-containment relationships. No cascade deletion is supported.
+- **Next action requested:** Run CI and verify both the disabled non-empty UI state and undo restoration. Continue with assembly-node reparenting and relationship editing only after these safety gates.
