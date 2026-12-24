@@ -193,6 +193,12 @@ try {
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '24px');
   await page.getByRole('button', { name: 'Undo' }).click();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
+  await driveModuleNode.click();
+  await page.getByRole('button', { name: 'Delete empty assembly' }).click();
+  await page.getByText(/Deleted empty assembly Drive module/).waitFor();
+  await driveModuleNode.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await driveModuleNode.waitFor();
   await page.getByRole('button', { name: 'Undo' }).click();
   await driveModuleNode.waitFor({ state: 'detached' });
 
