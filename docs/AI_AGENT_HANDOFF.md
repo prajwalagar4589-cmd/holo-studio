@@ -722,3 +722,11 @@ Append a new entry using this template:
 - Integrated a two-click measurement mode in the manufacturing imported-asset inspector. It requires a user-known longest bounding-box extent, reverses viewport fit scaling, marks both picks in the viewport, and reports the straight-line distance in millimetres.
 - Changing calibration or importing/removing a model clears stale measurements. Browser E2E covers the calibration gate and arm/cancel controls; unit tests cover math and invalid inputs.
 - Limits: straight-line chord only; not surface-path distance, GD&T, tolerance analysis or production metrology. Physical comparison and repeatability remain untested. CI pending.
+
+
+## 25 December 2026 — Nested assembly hierarchy increment
+- Added `src/domain/assembly/assemblyTree.mjs` and tests. The helper builds a renderer-independent hierarchy from canonical entity `parentId` links and rejects duplicate IDs, missing parents, cycles and unreachable nodes.
+- Integrated recursive hierarchy rendering in the manufacturing sidebar while retaining selection for part entities and structural labels for non-part entities.
+- Added browser assertions for the imported legacy assembly root and its `housing`/`shaft` children.
+- Also incorporated an imperative `getSessionSnapshot()` handle plus a synchronous snapshot ref so property-project saves can read current editor state rather than relying solely on effect timing.
+- Scope remains read-only. No reparenting, mates/joints, constraints, kinematics or interference detection. CI pending.
