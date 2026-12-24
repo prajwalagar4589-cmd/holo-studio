@@ -607,3 +607,15 @@ Append a new entry using this template:
 - **Verification:** GitHub Actions is required for the branch head; no local execution is claimed in this remote editing session.
 - **Limitations:** This is configuration hardening, not evidence of robust physical gesture recognition. Camera ordering, occlusion, thresholds and false-positive rates still need target-device tests.
 - **Next:** Verify full CI, then continue the manufacturing geometry workflow and the property reconstruction gap list.
+
+
+## 2026-12-24 — ChatGPT — Imported component local transforms
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Expose the existing validated imported-node position/rotation/scale override support in the manufacturing assembly tree.
+- **Branch:** `codex/imported-component-transforms`, stacked on PR #23.
+- **Changes:** Added per-mesh local Position X/Y/Z, Rotation X/Y/Z and Scale X/Y/Z editing. Existing visibility/isolate operations now merge overrides rather than discarding transform edits. Portable project manifests retain transforms alongside visibility; reset restores captured source state.
+- **Files changed:** `src/main.tsx`, `src/style.css`, `tests/portable-project.test.mjs`, `tests/browser/import.e2e.mjs`, `docs/IMPORTED_MESH_ANALYSIS.md`, `README.md`, `PROJECT_STATUS.md`, `PENDING_WORK.md`.
+- **Unit/geometry boundary:** Position uses source-local units and is not automatically converted by the aggregate mesh calibration. Rotation is degrees; scale is relative. Original imported bytes remain unchanged. This is not native CAD editing or a constraint solver.
+- **Verification:** Browser E2E and full CI required for this branch head; no local run is claimed in this remote editing session.
+- **Review focus:** Confirm transform edits survive hide/isolate and portable round-trip; verify Show all / reset returns the exact source transforms.
