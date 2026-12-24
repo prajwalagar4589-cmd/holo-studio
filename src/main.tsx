@@ -13,6 +13,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
+import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
 import { applyNodeOverrides, captureNodeBaseState, getObjectAtPath, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
@@ -157,6 +158,9 @@ function App() {
   const [selectedImportedNodePath, setSelectedImportedNodePath] = useState<string | null>(null);
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
+  const [surfaceMeasureArmed, setSurfaceMeasureArmed] = useState(false);
+  const [surfaceMeasureFirstPoint, setSurfaceMeasureFirstPoint] = useState<[number, number, number] | null>(null);
+  const [surfaceMeasurement, setSurfaceMeasurement] = useState<any | null>(null);
   const activationDetectorRef = useRef(createDoublePressDetector());
   const activationGenerationRef = useRef(0);
   const toggleGesturesRef = useRef<() => Promise<void>>(async () => {});
@@ -174,6 +178,7 @@ function App() {
       return null;
     }
   }, [importedAsset, assetKnownLongestExtentMm, assetMaterial]);
+  const surfaceMeasurementReady = Boolean(importedAsset && Number.isFinite(Number(assetKnownLongestExtentMm)) && Number(assetKnownLongestExtentMm) > 0);
   useEffect(() => {
     if (!importedAsset || !sectionEnabled) return;
     try {
@@ -613,6 +618,53 @@ function App() {
     setStatus('AI concept discarded. The committed scene was not changed.');
   }
 
+  function clearSurfaceMeasurement() {
+    setSurfaceMeasureArmed(false);
+    setSurfaceMeasureFirstPoint(null);
+    setSurfaceMeasurement(null);
+  }
+
+  function armSurfaceMeasurement() {
+    if (!surfaceMeasurementReady || !importedAsset) {
+      setAssetStatus('Enter a measured longest bounding-box extent before measuring surface points.');
+      return;
+    }
+    setSurfaceMeasurement(null);
+    setSurfaceMeasureFirstPoint(null);
+    setSurfaceMeasureArmed(true);
+    setAssetStatus('Measurement armed. Click the first point on the imported mesh surface.');
+  }
+
+  function handleImportedSurfaceClick(event: any) {
+    if (!surfaceMeasureArmed || !importedAsset) return;
+    event.stopPropagation();
+    const point = event.point?.toArray?.();
+    if (!Array.isArray(point) || point.length !== 3 || !point.every(Number.isFinite)) {
+      setAssetStatus('Could not read a valid surface point. Try another visible mesh face.');
+      return;
+    }
+    if (!surfaceMeasureFirstPoint) {
+      setSurfaceMeasureFirstPoint(point as [number, number, number]);
+      setAssetStatus('First surface point captured. Click a second point on the imported mesh.');
+      return;
+    }
+    try {
+      const measurement = createSurfaceDistanceMeasurement({
+        startWorld: surfaceMeasureFirstPoint,
+        endWorld: point,
+        fitScale: importedAsset.fitScale,
+        dimensions: importedAsset.dimensions,
+        knownLongestExtentMm: Number(assetKnownLongestExtentMm)
+      });
+      setSurfaceMeasurement(measurement);
+      setSurfaceMeasureFirstPoint(null);
+      setSurfaceMeasureArmed(false);
+      setAssetStatus(`Picked surface-point distance: ${measurement.distanceMm.toFixed(2)} mm. This is a straight-line chord, not a surface path.`);
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not calculate the surface-point distance.');
+    }
+  }
+
   async function importAssetFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
@@ -624,6 +676,7 @@ function App() {
       assetNodeBaseStateRef.current = captureNodeBaseState(asset.root);
       setAssetNodeOverrides([]);
       setImportedAsset(asset);
+      clearSurfaceMeasurement();
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
       setSectionEnabled(false);
@@ -732,6 +785,7 @@ function App() {
       setAssetNodeOverrides(result.assetOverrides ?? []);
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
+      clearSurfaceMeasurement();
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
       setSectionEnabled(false);
@@ -1225,7 +1279,21 @@ function App() {
               />
             </mesh>;
           })}
-          {importedAsset && <primitive object={importedAsset.root} />}
+          {importedAsset && <primitive object={importedAsset.root} onClick={handleImportedSurfaceClick} />}
+          {surfaceMeasureFirstPoint && <mesh position={surfaceMeasureFirstPoint}>
+            <sphereGeometry args={[0.055, 16, 12]} />
+            <meshBasicMaterial color="#ffce61" depthTest={false} />
+          </mesh>}
+          {surfaceMeasurement && <>
+            <mesh position={surfaceMeasurement.startWorld}>
+              <sphereGeometry args={[0.055, 16, 12]} />
+              <meshBasicMaterial color="#ffce61" depthTest={false} />
+            </mesh>
+            <mesh position={surfaceMeasurement.endWorld}>
+              <sphereGeometry args={[0.055, 16, 12]} />
+              <meshBasicMaterial color="#58d6e6" depthTest={false} />
+            </mesh>
+          </>}
         </Canvas>
         {gestureStatus === 'active' && reticle && (
           <div className="reticle" aria-hidden="true" style={{ left: `${(reticle[0] + 1) * 50}%`, top: `${(1 - reticle[1]) * 50}%` }} />
@@ -1323,7 +1391,7 @@ function App() {
         <p className="muted">{importedAsset.name} · Bounds {importedAsset.dimensions.map(value => value.toFixed(3)).join(' × ')} source units · unit scale unknown until calibrated</p>
         <div className="asset-analysis-controls">
           <label className="field-label" htmlFor="asset-known-longest-extent">Known longest bounding-box extent (mm)</label>
-          <input id="asset-known-longest-extent" type="number" min="0.01" max="100000" step="any" value={assetKnownLongestExtentMm} onChange={(event) => setAssetKnownLongestExtentMm(event.target.value)} placeholder="Measure the largest displayed bound" />
+          <input id="asset-known-longest-extent" type="number" min="0.01" max="100000" step="any" value={assetKnownLongestExtentMm} onChange={(event) => { setAssetKnownLongestExtentMm(event.target.value); clearSurfaceMeasurement(); }} placeholder="Measure the largest displayed bound" />
           <label className="field-label" htmlFor="asset-assumed-material">Material assumption (mass estimate only)</label>
           <select id="asset-assumed-material" value={assetMaterial} onChange={(event) => setAssetMaterial(event.target.value)}>
             {Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}
@@ -1340,6 +1408,15 @@ function App() {
           <p className="muted">Calibration: {importedAssetAnalysis.mmPerUnit.toFixed(4)} mm/source unit. Mass assumes {assetMaterial} density. Mesh estimates are not CAD validation.</p>
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
+        <div className="surface-measure-controls" data-testid="surface-measure-controls">
+          <div><strong>Two-point surface measurement</strong><p className="muted">Pick two visible points on the imported mesh. Distance is a straight-line chord, calibrated from the user-known longest bounding-box extent.</p></div>
+          <div className="panel-actions">
+            <button onClick={surfaceMeasureArmed ? clearSurfaceMeasurement : armSurfaceMeasurement} disabled={!surfaceMeasurementReady && !surfaceMeasureArmed}>{surfaceMeasureArmed ? 'Cancel measurement' : 'Measure two surface points'}</button>
+            <button className="secondary" onClick={clearSurfaceMeasurement} disabled={!surfaceMeasureArmed && !surfaceMeasureFirstPoint && !surfaceMeasurement}>Clear</button>
+          </div>
+          {surfaceMeasureArmed ? <p role="status">{surfaceMeasureFirstPoint ? 'First point captured · click a second surface point.' : 'Click the first surface point in the 3D viewport.'}</p> : null}
+          {surfaceMeasurement ? <div className="surface-measure-result" data-testid="surface-measurement-result"><span>Picked point distance</span><strong>{surfaceMeasurement.distanceMm.toFixed(2)} mm</strong><small>Calibration: {surfaceMeasurement.mmPerSourceUnit.toFixed(4)} mm/source unit · {surfaceMeasurement.sourceDistance.toFixed(4)} source units</small></div> : null}
+        </div>
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
         <div className="section-controls" data-testid="section-controls">
           <label><input type="checkbox" aria-label="Enable section cut" checked={sectionEnabled} onChange={(event) => setSectionEnabled(event.target.checked)} /> Enable visual section cut</label>
@@ -1397,7 +1474,7 @@ function App() {
         <div className="panel-actions">
           <button onClick={exportImportedBom}>Export draft BOM (CSV)</button>
           <button onClick={exportCalibratedGlb} disabled={!importedAssetAnalysis}>Export calibrated GLB</button>
-          <button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setSelectedImportedNodePath(null); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button>
+          <button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); clearSurfaceMeasurement(); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setSelectedImportedNodePath(null); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button>
         </div>
         <p className="muted">GLB export requires a user-known longest extent for metre conversion. Only visible meshes are exported; visual section cuts are not baked into the file.</p>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}

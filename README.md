@@ -598,3 +598,12 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - GitHub Actions run [51646403511](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51646403511): unit tests, production build, schema validation and Python service tests passed; browser E2E was still running when this note was prepared.
 - Branch: `codex/property-trace-session-save`; PR #29. Do not merge until browser E2E and review pass.
 - Next engineering focus after this persistence gate: return to the primary manufacturing R&D workflow, especially assembly-level structure, reusable part relationships and CAD interoperability.
+
+
+### Imported mesh two-point surface measurement — 25 December 2026
+- Added a calibrated two-point surface-pick distance workflow to the manufacturing R&D imported-asset inspector.
+- User supplies a known real longest bounding-box extent, then selects two points on the imported mesh. World-space distance is converted back through viewport fit scaling and into millimetres using that user calibration.
+- The viewport marks both picked points and reports the straight-line chord distance plus calibration scale. Changing calibration or importing/removing a model clears the prior measurement.
+- Added pure unit tests for 3D distance, fit-scale conversion and invalid inputs; browser E2E covers calibration gating and the arm/cancel controls.
+- Important limit: this is a user-picked straight-line chord, not shortest surface-path distance, GD&T, tolerance analysis or production-grade metrology. It depends on a user-supplied bounding-box measurement and mesh tessellation.
+- Status: IMPLEMENTED; automated CI pending. Actual physical-part comparison and repeatability remain untested.
