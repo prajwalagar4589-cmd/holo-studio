@@ -415,3 +415,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Implemented (CI pending):** Live advisory framing status based on existing local hand landmarks; no additional camera stream or data transfer.
 - **Not verified:** Actual shirt/collar clip position, seated/standing comfort, lighting tolerance and target-laptop tracking performance.
 - **Next:** Run automated CI, then validate with the founder's actual camera and shirt setup.
+
+
+## 2026-12-24 — Camera disconnect recovery
+
+- **Implemented (CI pending):** Unexpected camera video-track termination now stops tracking, clears the preview and gesture preview, sets the UI to an error/recovery state and instructs the user to reconnect and manually reactivate.
+- **Not verified:** Physical USB unplug/replug behaviour in Chrome/Edge. Automatic camera switching is intentionally not implemented.
