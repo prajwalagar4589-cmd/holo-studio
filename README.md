@@ -502,28 +502,28 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - See [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19) and [Imported Mesh Analysis](docs/IMPORTED_MESH_ANALYSIS.md).
 
 
+### Imported mesh analysis verification — 24 December 2026
+- Run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed 201 Node tests, 16 Python tests, production build, scene schema validation and browser E2E.
+- The browser test verifies a calibrated open triangle GLB displays surface area but withholds enclosed volume and mass.
+- PR #19 remains draft/open, stacked on the full integrated candidate.
+
+
 ### Imported assembly component controls — 24 December 2026
 
 - Added a mesh component list with Hide/Show, Isolate and Show all/reset controls.
 - Component visibility overrides are stored as validated child-index paths; original imported asset bytes remain unchanged.
 - Portable project manifest v2 persists imported-node overrides and preserves backward compatibility with v1 packages.
 - Restoring a portable project verifies the asset SHA-256 before applying overrides.
-- Browser E2E now imports a two-mesh GLB, hides/isolate components, saves the project, reopens it and verifies visibility is restored.
+- Browser E2E imports a two-mesh GLB, hides/isolate components, saves the project, reopens it and verifies visibility is restored.
 - Run #1170 passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - See [PR #20](https://github.com/prajwalagar4589-cmd/holo-studio/pull/20) and [Portable Project Format](docs/PORTABLE_PROJECT_FORMAT.md).
 
 
-### Imported mesh visual section cuts — 24 December 2026
+### Visual section-cut prototype — 24 December 2026
 
 - Added reversible X/Y/Z half-space clipping controls to the R&D imported-model inspector.
 - Users can enable/disable the cut, select an axis, adjust the offset and center the plane.
 - Existing material clipping planes are preserved and restored. The original imported file is not modified.
 - This is a visual cut only: no cap, section drawing, cross-sectional area, volume calculation or CAD validation.
+- Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - See [PR #21](https://github.com/prajwalagar4589-cmd/holo-studio/pull/21).
-
-
-### Visual section-cut verification — 24 December 2026
-- Corrected the React Three Fiber renderer factory type for HTML and OffscreenCanvas.
-- Run [#1172](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558020860) passed 209 Node tests, 16 Python tests, production build, scene schema validation and browser E2E.
-- The browser test toggles section clipping and changes axis/offset on an imported two-mesh GLB.
-- PR #21 remains draft/open and stacked on the imported assembly/mesh analysis work.
