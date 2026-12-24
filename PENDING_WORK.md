@@ -838,3 +838,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - `entity.reparent` now supports moving selected parts into another assembly or to the scene root as an undoable revision.
 - Preserve world-space transform when converting between parent coordinate frames. Reject cycle creation, non-assembly parents and transformations that cannot be represented without shear.
 - Continue with explicit subassembly creation, relationship/mate semantics and constraint authoring only after these hierarchy operations are validated. No kinematics/interference claims.
+
+- Keep `parentId` and canonical `contains` relationships in sync during reparenting; tests cover moving, detaching and creating a new containment link.
