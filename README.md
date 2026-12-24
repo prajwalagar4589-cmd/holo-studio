@@ -607,3 +607,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added pure unit tests for 3D distance, fit-scale conversion and invalid inputs; browser E2E covers calibration gating and the arm/cancel controls.
 - Important limit: this is a user-picked straight-line chord, not shortest surface-path distance, GD&T, tolerance analysis or production-grade metrology. It depends on a user-supplied bounding-box measurement and mesh tessellation.
 - Status: IMPLEMENTED; automated CI pending. Actual physical-part comparison and repeatability remain untested.
+
+
+### Nested manufacturing assembly hierarchy — 25 December 2026
+- The manufacturing workspace now renders canonical `parentId` relationships recursively instead of flattening every part under one root. Nested groups are indented and preserve source order.
+- `buildAssemblyTree` rejects duplicate IDs, missing parents, cycles and unreachable entities rather than silently hiding components.
+- The existing flat pen scene remains supported. Current scope is read-only hierarchy inspection; create/delete/reparent, mates/joints, constraints, kinematics and interference analysis remain unimplemented.
+- Added unit tests and browser coverage for nested legacy assembly rendering. CI pending.
