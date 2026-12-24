@@ -478,3 +478,13 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run [#51592346339](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51592346339) passed Node tests, production build, schema validation, Python service tests and browser E2E.
 - E2E verified export → reset → reopen against matching scan hash → restored pose.
 - Complete property project save/load remains outstanding.
+
+
+## 24 December 2026 — Portable property project package (CI pending)
+
+- **Implemented:** Local `.holo-property` Save/Open workflow in the Real-estate Studio.
+- **Persists:** project ID/name, generated property draft, original evidence bytes, evidence metadata and hashes, plus optional scan alignment.
+- **Integrity:** ZIP path/CRC/schema/geometry validation and SHA-256 rechecks on every evidence file.
+- **Limits:** 60 MB package, 50 MB per file, max 9 evidence files, 10 MB metadata manifest.
+- **Not yet persisted:** unfinished trace-editor state before the 3D draft is built.
+- **Verification:** Unit tests added; GitHub Actions pending.
