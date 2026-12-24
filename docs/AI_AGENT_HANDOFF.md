@@ -795,3 +795,16 @@ Append a new entry using this template:
 - **Status:** Partial until full CI passes.
 - **Limitations or risks:** This only updates hierarchy/containment. It does not solve or preserve mechanical mates because mate/joint entities are not yet authored in the UI; cycle checks prevent moving a group below its own descendants.
 - **Next action requested:** Run CI and verify nested reparent/Undo. Then design explicit relationship and mate/joint editing with validation before any solver implementation.
+
+
+## 2026-12-25 — ChatGPT/Codex — Canonical scene BOM export
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Export a hierarchy-aware manufacturing BOM from canonical scene entities.
+- **Branch:** `codex/scene-bom-export`, stacked on PR #40 / `codex/assembly-node-reparent`.
+- **Commit / PR:** BOM builder `a21fd4dd230eca9b21f942b339472313cb9a869a`; unit tests `bac51a44e540c200ac546b37f841efea9dcfd8d3`; UI `7890b00b4a107b7e53ff279988e3dc1c1b47e912`; browser test `16922fbbb235869240f9aa42e717f622dc006dd2`. PR creation pending CI.
+- **Files changed:** `src/domain/manufacturing/sceneBom.mjs`, `tests/sceneBom.test.mjs`, `src/main.tsx`, `tests/browser/import.e2e.mjs`; docs updated.
+- **Tests run and results:** CI pending. Parent PR #39 full CI passed [51650290956](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51650290956).
+- **Status:** Partial until full CI passes.
+- **Limitations or risks:** BOM groups only exact part-number/component/material matches. Missing part numbers remain separate. No costing, suppliers, lead times, MRP/ERP integration or manufacturing-process claims.
+- **Next action requested:** Run full CI and inspect the CSV artifact in browser E2E. Then add evidence-backed editable part metadata and import/export interoperability without fabricating procurement values.
