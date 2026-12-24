@@ -110,6 +110,7 @@ export function validateScene(scene) {
     checkTransform(entity.transform, `${field}.transform`);
     if (!isObject(entity.attributes)) fail(`${field}.attributes must be an object`);
     if (entity.kind === 'annotation') {
+      if (entity.parentId !== undefined) fail(`${field}.annotation cannot be part of the physical assembly hierarchy`);
       const note = entity.attributes;
       if (typeof note.text !== 'string' || !note.text.trim() || note.text.length > 1000) fail(`${field}.annotation text is invalid`);
       if (!['info', 'warning', 'critical'].includes(note.severity)) fail(`${field}.annotation severity is invalid`);
@@ -140,6 +141,7 @@ export function validateScene(scene) {
     checkId(relationship.from, `${field}.from`);
     checkId(relationship.to, `${field}.to`);
     if (relationship.from === relationship.to) fail(`${field} cannot relate an entity to itself`);
+    if (relationship.kind === 'contains' && scene.entities.some(entity => entity.kind === 'annotation' && (entity.id === relationship.from || entity.id === relationship.to))) fail(`${field} cannot contain an inspection annotation`);
     if (relationship.evidence !== undefined) checkEvidence(relationship.evidence, `${field}.evidence`);
   }
 
