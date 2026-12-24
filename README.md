@@ -500,3 +500,14 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - No bounding-box volume is substituted. The BOM remains per-component mesh counts/statistics and does not invent component mass or cost.
 - Added calibration unit tests and browser E2E for an open triangle GLB, including the expected surface-area result and withheld volume/mass.
 - See [PR #19](https://github.com/prajwalagar4589-cmd/holo-studio/pull/19) and [Imported Mesh Analysis](docs/IMPORTED_MESH_ANALYSIS.md).
+
+
+### Imported assembly component controls — 24 December 2026
+
+- Added a mesh component list with Hide/Show, Isolate and Show all/reset controls.
+- Component visibility overrides are stored as validated child-index paths; original imported asset bytes remain unchanged.
+- Portable project manifest v2 persists imported-node overrides and preserves backward compatibility with v1 packages.
+- Restoring a portable project verifies the asset SHA-256 before applying overrides.
+- Browser E2E now imports a two-mesh GLB, hides/isolate components, saves the project, reopens it and verifies visibility is restored.
+- Run #1170 passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E.
+- See [PR #20](https://github.com/prajwalagar4589-cmd/holo-studio/pull/20) and [Portable Project Format](docs/PORTABLE_PROJECT_FORMAT.md).
