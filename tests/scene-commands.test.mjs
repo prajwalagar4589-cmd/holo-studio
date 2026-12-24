@@ -47,3 +47,80 @@ test('rejects non-normalized rotations and non-positive scale factors', () => {
     type: 'entity.scale', entityId: 'pen-body', factors: [1, 0, 1]
   }), /positive finite numbers/);
 });
+
+import { Matrix4, Quaternion, Vector3 } from 'three';
+
+function worldMatrixFor(sceneValue, entityId) {
+  const byId = new Map(sceneValue.entities.map(entity => [entity.id, entity]));
+  const chain = [];
+  let entity = byId.get(entityId);
+  while (entity) {
+    chain.push(entity);
+    entity = entity.parentId ? byId.get(entity.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    world.multiply(new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    ));
+  }
+  return world;
+}
+
+function subassembly(id, parentId, transform = {}) {
+  return {
+    id, kind: 'assembly', name: id, ...(parentId ? { parentId } : {}),
+    transform: {
+      translation: transform.translation ?? [0, 0, 0],
+      rotation: transform.rotation ?? [0, 0, 0, 1],
+      scale: transform.scale ?? [1, 1, 1]
+    },
+    attributes: {}
+  };
+}
+
+test('reparenting preserves the complete world transform and returns an immutable revision', () => {
+  const source = structuredClone(scene);
+  source.entities.find(entity => entity.id === 'pen-assembly').transform = {
+    translation: [1, 2, 0],
+    rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    scale: [2, 2, 2]
+  };
+  source.entities.push(subassembly('pen-subassembly', 'pen-assembly', { translation: [1, 0, 0] }));
+  const before = worldMatrixFor(source, 'pen-body');
+  const next = applySceneCommand(source, { type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-subassembly' });
+  const after = worldMatrixFor(next, 'pen-body');
+  assert.equal(next.entities.find(entity => entity.id === 'pen-body').parentId, 'pen-subassembly');
+  assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
+  assert.equal(source.entities.find(entity => entity.id === 'pen-body').parentId, 'pen-assembly');
+});
+
+test('detaching an entity to the scene root preserves its world transform', () => {
+  const before = worldMatrixFor(scene, 'pen-body');
+  const next = applySceneCommand(scene, { type: 'entity.reparent', entityId: 'pen-body', parentId: null });
+  const moved = next.entities.find(entity => entity.id === 'pen-body');
+  assert.equal(Object.hasOwn(moved, 'parentId'), false);
+  assert.ok(before.elements.every((value, index) => Math.abs(value - worldMatrixFor(next, 'pen-body').elements[index]) < 1e-8));
+});
+
+test('reparenting rejects missing, non-assembly and cyclic parents', () => {
+  assert.throws(() => applySceneCommand(scene, { type: 'entity.reparent', entityId: 'pen-body', parentId: 'missing' }), /Unknown target assembly/);
+  assert.throws(() => applySceneCommand(scene, { type: 'entity.reparent', entityId: 'pen-refill', parentId: 'pen-body' }), /must be an assembly/);
+  const nested = structuredClone(scene);
+  nested.entities.push(subassembly('pen-subassembly', 'pen-assembly'));
+  assert.throws(() => applySceneCommand(nested, { type: 'entity.reparent', entityId: 'pen-assembly', parentId: 'pen-subassembly' }), /descendant/);
+  assert.throws(() => applySceneCommand(scene, { type: 'entity.reparent', entityId: 'pen-body' }), /parentId is required/);
+});
+
+test('reparenting rejects transforms that would require shear', () => {
+  const transformed = structuredClone(scene);
+  transformed.entities.push(subassembly('rotated-nonuniform-parent', null, {
+    rotation: [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)],
+    scale: [2, 1, 1]
+  }));
+  assert.throws(() => applySceneCommand(transformed, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'rotated-nonuniform-parent'
+  }), /require shear/);
+});
