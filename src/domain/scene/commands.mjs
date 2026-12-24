@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.updateAssemblyQuantity', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -173,7 +173,15 @@ export function applySceneCommand(scene, command) {
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
 
-  if (command.type === 'entity.updatePartMetadata') {
+  if (command.type === 'entity.updateAssemblyQuantity') {
+    if (entity.kind !== 'assembly') throw new Error('Assembly quantity can only be edited on assembly entities');
+    if (command.quantity !== null && (!Number.isSafeInteger(command.quantity) || command.quantity < 1 || command.quantity > 1000000)) {
+      throw new RangeError('Assembly quantity must be a whole number between 1 and 1000000, or null');
+    }
+    if (command.quantity === null) delete entity.attributes.quantity;
+    else entity.attributes.quantity = command.quantity;
+    return validateScene(next);
+  } else if (command.type === 'entity.updatePartMetadata') {
     if (!['part', 'fastener'].includes(entity.kind)) throw new Error('Part metadata can only be edited on part or fastener entities');
     if (command.partNumber !== null && typeof command.partNumber !== 'string') {
       throw new TypeError('partNumber must be a string or null');
