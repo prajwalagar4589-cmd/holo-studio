@@ -81,9 +81,9 @@ export function partVolume(part) {
 export function billOfMaterials(parts,mmPerUnit=50) {
   return parts.map(p=>{
     const dimensionsMm=p.size.map(n=>n*mmPerUnit);
-    const volumeCm3=partVolume(p)*Math.pow(mmPerUnit,3)/1000;
-    const massG=volumeCm3*(p.density||1);
-    const materialCost=volumeCm3*(p.costPerCm3||0);
+    const volumeCm3=p.shape==='mesh'?null:partVolume(p)*Math.pow(mmPerUnit,3)/1000;
+    const massG=volumeCm3===null?null:volumeCm3*(p.density||1);
+    const materialCost=volumeCm3===null?null:volumeCm3*(p.costPerCm3||0);
     return {id:p.id,label:p.label||p.id,dimensionsMm,volumeCm3,massG,material:p.material||'Unspecified',materialCost,notes:p.notes||''};
   });
 }
