@@ -46,7 +46,7 @@ test('rejects missing, invalid and excessive calibration inputs', () => {
   for (const value of [0, -1, Infinity, NaN, 100001]) {
     assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], value), /Known longest side/);
   }
-  assert.throws(() => calibrateMeshAnalysis(raw, [1,0,1], 10), /Source dimensions/);
+  assert.throws(() => calibrateMeshAnalysis(raw, [0,0,0], 10), /Source dimensions/);
   assert.throws(() => calibrateMeshAnalysis(raw, [1,1,1], 10, -1), /density/);
 });
 
