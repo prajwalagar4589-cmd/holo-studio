@@ -641,3 +641,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Validate the estimates against known real engineering models with trusted dimensions and compare against a CAD kernel.
 - [ ] Add per-component analysis only after hierarchy, transforms and disconnected-shell semantics are handled correctly.
 - [ ] Continue with section analysis, hide/isolate and STEP/native CAD import after this inspector increment is reviewed.
+
+
+### Imported mesh analysis verification — 24 December 2026
+- [x] Run #1166: 201 Node tests, 16 Python tests, production build, schema validation and browser E2E passed.
+- [ ] Compare calibrated mesh analysis against trusted CAD measurements on closed real engineering models.
+- [ ] Review PR #19 and the parent integrated candidate before merging.
