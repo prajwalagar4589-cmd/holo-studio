@@ -45,3 +45,36 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The existing flat pen scene remains supported: its migrated assembly root simply renders one level of child parts.
 - Current scope is inspection/navigation only. The UI does not yet create subassemblies, reparent parts, define mates/joints, solve constraints or perform motion simulation. Selection remains available for part entities; non-part entities are shown as structural labels.
 - This is a step toward manufacturing assembly workflows, not a claim of CAD constraint solving or engineering validation.
+
+
+## Undoable assembly reparenting — 25 December 2026
+
+- The canonical scene command layer now supports `entity.reparent` for assembly, part and fastener entities. The new parent must be an assembly; the root can be selected explicitly with `parentId: null`.
+- Reparenting updates the entity's `parentId` and its `contains` relationship together. Existing relationship evidence is preserved when possible; otherwise a unique relationship ID is generated.
+- The command clones and validates the resulting scene. Self-parenting, unknown/non-assembly parents and ancestor cycles are rejected. Existing scene history makes the operation undoable.
+- The manufacturing toolbar exposes a part reparent control. The initial UI supports moving selected parts between existing assemblies or to the top level; creating new subassemblies and reparenting assembly nodes are not yet exposed in the UI.
+
+
+## Subassembly creation — 25 December 2026
+
+- The canonical scene command layer now supports `assembly.create`, creating a new assembly with identity transform and optional existing assembly parent. A `contains` relationship is created with a collision-free ID when nested.
+- The manufacturing toolbar exposes a create-subassembly action when a part is selected. The new group is created alongside the selected part under its current parent, then selected as the target for reparenting.
+- Creation and reparenting are separate scene-history entries, so each action can be undone independently. The selected part can then be moved into the new group using the existing validated reparent command.
+- This remains structural organization only. It does not infer mechanical function, mates, clearances or assembly constraints.
+
+
+## Safe empty-assembly deletion — 25 December 2026
+
+- The canonical scene command layer now supports `assembly.delete`, but only for empty assembly nodes. A non-empty assembly is rejected so child components cannot be orphaned or silently discarded.
+- Containment relationships to/from the deleted empty assembly are removed. If non-containment relationships (for example, mates or references) still point to the assembly, deletion is rejected until those relationships are explicitly resolved.
+- The manufacturing tree allows selecting assembly nodes. The Delete empty assembly action is enabled only when the selected assembly has no child entities; the existing scene history makes deletion undoable.
+- This is conservative hierarchy cleanup, not a general cascade delete.
+
+
+## Nested assembly reparenting — 25 December 2026
+
+- The hierarchy toolbar now supports reparenting a selected assembly node as well as a part. Moving a subassembly moves its complete descendant hierarchy because child entities remain attached through their parent IDs.
+- The target must be another assembly or top level. The command validator rejects self-parenting and ancestor cycles; a group cannot be moved beneath one of its own descendants.
+- The same Undo history applies to assembly-node moves. This is a structural operation; it does not preserve or solve mechanical constraints because mate/joint authoring is not yet implemented.
+
+Reparenting preserves the complete world matrix by converting between parent coordinate frames. If the new local transform cannot be represented as TRS without shear, the command is rejected. `parentId` and `contains` relationships are updated together. The UI can create subassemblies, move parts or whole subassemblies, delete empty assemblies and undo each structural change. This remains hierarchy management, not mechanical mate/joint solving or metrology.

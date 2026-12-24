@@ -622,3 +622,40 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added unit coverage for image interior/edges, out-of-bounds points and malformed image dimensions.
 - This follows the calibration E2E investigation: the original test clicked outside the displayed source image at its left/right margins, and the portable-project validator correctly rejected the resulting impossible coordinates.
 - Implementation is on the shared PR #34 branch `codex/nested-assembly-hierarchy`. CI for this follow-up is pending.
+
+
+### 2026-12-25 — Codex — Undoable assembly reparenting foundation
+
+- Added a validated `entity.reparent` scene command for assembly, part and fastener entities. It keeps `parentId` and `contains` relationships synchronized, preserves prior relationship evidence when possible and rejects missing/non-assembly parents and hierarchy cycles.
+- Added a manufacturing toolbar control to move a selected part under an existing assembly or to the top level. The change is stored as a scene revision in the existing undo history.
+- Added unit coverage for nested reparent, detach, invalid parent and cycle rejection, plus browser coverage for moving the AI-generated housing and undoing the move.
+- Branch: `codex/assembly-reparent-commands`, stacked on PR #34. CI pending.
+- Explicit limits: no subassembly creation, no assembly-node reparent UI, no mate/joint authoring, no constraint solver or kinematics.
+
+
+### 2026-12-25 — Codex — Subassembly creation workflow
+
+- Added a validated `assembly.create` command that creates an identity-transform assembly node and optional parent containment relationship.
+- Added a toolbar workflow: select a part, name a new subassembly, create it under the part's current parent, then reparent the selected part into that group. Both steps are separately undoable.
+- Added command tests for nested/top-level creation, invalid parents, blank names and duplicate IDs. Browser E2E covers create, reparent and undo sequence.
+- Branch: `codex/subassembly-create-workflow`, stacked on PR #37. CI pending.
+- Limits: structural organization only; no mechanical mate/joint definitions, constraint solver, kinematics, interference checks or automated functional grouping.
+
+
+### 2026-12-25 — Codex — Safe empty-assembly deletion
+
+- Added a conservative `assembly.delete` command. It deletes only empty assemblies, removes their containment links and refuses to discard assemblies that still have children or non-containment relationships.
+- Assembly groups can now be selected in the model tree. The toolbar enables Delete empty assembly only when the selected group is empty; deletion is undoable through the existing scene history.
+- Added unit tests for successful deletion, non-empty/non-assembly/unknown targets and relationship safety. Browser E2E covers create → reparent → undo → delete empty group → undo deletion → undo creation.
+- Branch: `codex/assembly-delete-undo`, stacked on PR #38. CI pending.
+
+
+### 2026-12-25 — Codex — Nested assembly reparenting
+
+- Generalized the manufacturing reparent control to move either a selected part or a selected assembly node to another assembly or top level.
+- The existing scene command rejects self/ancestor cycles; moving an assembly preserves its descendants as a subtree. Undo restores the prior hierarchy.
+- Browser E2E now covers moving a subassembly beneath another assembly and undoing that move, in addition to part reparenting and empty-assembly deletion.
+- Branch: `codex/assembly-node-reparent`, stacked on PR #39. CI pending.
+- Constraints and mechanical mates are still not implemented; this feature changes only the assembly tree structure.
+
+- Reparenting preserves world-space transforms through parent matrix conversion and rejects shear-producing cases; it also synchronizes `parentId` with canonical `contains` relationships. Assembly create/delete and moving whole subassemblies are included, with Undo.

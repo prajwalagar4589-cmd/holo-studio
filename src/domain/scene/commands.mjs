@@ -1,4 +1,102 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { validateScene } from './validateScene.mjs';
+
+function nextRelationshipId(scene) {
+  const usedIds = new Set([
+    scene.sceneId,
+    ...scene.entities.map((item) => item.id),
+    ...scene.relationships.map((item) => item.id),
+    ...scene.assets.map((item) => item.id),
+    ...scene.materials.map((item) => item.id),
+    ...(scene.revisions ?? []).map((item) => item.id)
+  ]);
+  let index = 1;
+  let relationshipId = `rel-contains-${index}`;
+  while (usedIds.has(relationshipId)) relationshipId = `rel-contains-${++index}`;
+  return relationshipId;
+}
+
+function entityWorldMatrix(entity, entitiesById) {
+  const chain = [];
+  let current = entity;
+  while (current) {
+    chain.push(current);
+    current = current.parentId ? entitiesById.get(current.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    world.multiply(new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    ));
+  }
+  return world;
+}
+
+function reparentEntity(scene, entity, command) {
+  if (!Object.hasOwn(command, 'parentId')) throw new TypeError('parentId is required; use null to move the entity to the scene root');
+  const parentId = command.parentId;
+  if (parentId !== null && (typeof parentId !== 'string' || !parentId.trim())) {
+    throw new TypeError('parentId must be a non-empty assembly ID or null');
+  }
+  if (parentId === entity.id) throw new Error('An entity cannot parent itself');
+  if (!['assembly', 'part', 'fastener'].includes(entity.kind)) {
+    throw new Error('Only assembly, part and fastener entities can be reparented');
+  }
+  const existingContains = scene.relationships.filter(relationship => relationship.kind === 'contains' && relationship.to === entity.id);
+  const previousContains = existingContains[0];
+  const containmentAlreadyMatches = parentId === null
+    ? existingContains.length === 0
+    : existingContains.length === 1 && previousContains?.from === parentId;
+  if (parentId === (entity.parentId ?? null) && containmentAlreadyMatches) return;
+
+  const entitiesById = new Map(scene.entities.map(item => [item.id, item]));
+  let newParent = null;
+  if (parentId !== null) {
+    newParent = entitiesById.get(parentId);
+    if (!newParent) throw new Error('Unknown parent assembly');
+    if (newParent.kind !== 'assembly') throw new Error('Parent must be an assembly');
+    let ancestor = newParent;
+    while (ancestor) {
+      if (ancestor.id === entity.id) throw new Error('Cannot move an entity into its own descendant');
+      ancestor = ancestor.parentId ? entitiesById.get(ancestor.parentId) : null;
+    }
+  }
+
+  const oldWorld = entityWorldMatrix(entity, entitiesById);
+  const parentWorld = newParent ? entityWorldMatrix(newParent, entitiesById) : new Matrix4();
+  const determinant = parentWorld.determinant();
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
+    throw new Error('Target assembly has a singular world transform');
+  }
+  const local = parentWorld.clone().invert().multiply(oldWorld);
+  const position = new Vector3();
+  const rotation = new Quaternion();
+  const scale = new Vector3();
+  local.decompose(position, rotation, scale);
+  const recomposed = new Matrix4().compose(position, rotation, scale);
+  const magnitude = Math.max(1, ...local.elements.map(value => Math.abs(value)));
+  const error = Math.max(...local.elements.map((value, index) => Math.abs(value - recomposed.elements[index])));
+  if (!Number.isFinite(error) || error / magnitude > 1e-8) {
+    throw new Error('Cannot preserve the world transform under this assembly because it would require shear');
+  }
+
+  if (parentId === null) delete entity.parentId;
+  else entity.parentId = parentId;
+  entity.transform = {
+    translation: position.toArray(),
+    rotation: rotation.normalize().toArray(),
+    scale: scale.toArray()
+  };
+
+  scene.relationships = scene.relationships.filter(relationship => !(relationship.kind === 'contains' && relationship.to === entity.id));
+  if (parentId !== null) {
+    scene.relationships.push(previousContains
+      ? { ...previousContains, from: parentId, to: entity.id }
+      : { id: nextRelationshipId(scene), kind: 'contains', from: parentId, to: entity.id });
+  }
+}
 
 function multiplyQuaternions(a, b) {
   const [ax, ay, az, aw] = a;
@@ -20,12 +118,64 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['entity.translate', 'entity.rotate', 'entity.scale'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
+  if (command.type === 'assembly.delete') {
+    const target = next.entities.find((item) => item.id === command.entityId);
+    if (!target) throw new Error('Unknown entity');
+    if (target.kind !== 'assembly') throw new Error('Only assembly entities can be deleted with assembly.delete');
+    const children = next.entities.filter((item) => item.parentId === target.id);
+    if (children.length > 0) throw new Error('Cannot delete a non-empty assembly; move or delete its children first');
+    const blockingRelationships = next.relationships.filter((relationship) =>
+      (relationship.from === target.id || relationship.to === target.id) && relationship.kind !== 'contains'
+    );
+    if (blockingRelationships.length > 0) {
+      throw new Error('Cannot delete an assembly with non-containment relationships; resolve those relationships first');
+    }
+    next.entities = next.entities.filter((item) => item.id !== target.id);
+    next.relationships = next.relationships.filter((relationship) =>
+      !(relationship.kind === 'contains' && (relationship.from === target.id || relationship.to === target.id))
+    );
+    return validateScene(next);
+  }
+
+  if (command.type === 'assembly.create') {
+    if (typeof command.entityId !== 'string' || !command.entityId.trim()) {
+      throw new TypeError('entityId must be a non-empty assembly ID');
+    }
+    if (typeof command.name !== 'string' || !command.name.trim() || command.name.length > 200) {
+      throw new TypeError('name must be a non-empty string up to 200 characters');
+    }
+    const parentId = command.parentId ?? null;
+    if (parentId !== null && typeof parentId !== 'string') throw new TypeError('parentId must be an assembly ID or null');
+    const parent = parentId === null ? null : next.entities.find((item) => item.id === parentId);
+    if (parentId !== null && !parent) throw new Error('Unknown parent assembly');
+    if (parent && parent.kind !== 'assembly') throw new Error('Parent must be an assembly');
+    next.entities.push({
+      id: command.entityId,
+      kind: 'assembly',
+      name: command.name.trim(),
+      ...(parentId === null ? {} : { parentId }),
+      transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+      attributes: {}
+    });
+    if (parentId !== null) {
+      next.relationships.push({
+        id: nextRelationshipId(next),
+        kind: 'contains',
+        from: parentId,
+        to: command.entityId
+      });
+    }
+    return validateScene(next);
+  }
+
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
 
-  if (command.type === 'entity.translate') {
+  if (command.type === 'entity.reparent') {
+    reparentEntity(next, entity, command);
+  } else if (command.type === 'entity.translate') {
     if (!Array.isArray(command.delta) || command.delta.length !== 3 || !command.delta.every(Number.isFinite)) {
       throw new TypeError('delta must contain three finite numbers');
     }

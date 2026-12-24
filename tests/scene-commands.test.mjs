@@ -47,3 +47,223 @@ test('rejects non-normalized rotations and non-positive scale factors', () => {
     type: 'entity.scale', entityId: 'pen-body', factors: [1, 0, 1]
   }), /positive finite numbers/);
 });
+
+
+function sceneWithSubassembly() {
+  const next = structuredClone(scene);
+  next.entities.push({
+    id: 'pen-subassembly',
+    kind: 'assembly',
+    name: 'Grip module',
+    parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: {}
+  });
+  next.relationships.push({
+    id: 'rel-assembly-subassembly',
+    kind: 'contains',
+    from: 'pen-assembly',
+    to: 'pen-subassembly'
+  });
+  return validateScene(next);
+}
+
+test('reparent command moves a part and keeps contains relationship in sync', () => {
+  const source = sceneWithSubassembly();
+  const before = structuredClone(source);
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent',
+    entityId: 'pen-body',
+    parentId: 'pen-subassembly'
+  });
+  const body = next.entities.find((entity) => entity.id === 'pen-body');
+  const relation = next.relationships.find((item) => item.kind === 'contains' && item.to === 'pen-body');
+  assert.equal(body.parentId, 'pen-subassembly');
+  assert.equal(relation.from, 'pen-subassembly');
+  assert.deepEqual(source, before);
+  assert.equal(validateScene(next), next);
+});
+
+test('reparent command can detach an entity to top level and removes stale containment', () => {
+  const next = applySceneCommand(scene, {
+    type: 'entity.reparent',
+    entityId: 'pen-body',
+    parentId: null
+  });
+  assert.equal(next.entities.find((entity) => entity.id === 'pen-body').parentId, undefined);
+  assert.equal(next.relationships.some((item) => item.kind === 'contains' && item.to === 'pen-body'), false);
+});
+
+test('reparent command rejects missing/non-assembly parents and malformed IDs', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'missing'
+  }), /Unknown parent assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-refill'
+  }), /Parent must be an assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 42
+  }), /parentId must be/);
+});
+
+test('reparent command rejects cyclic assembly hierarchies', () => {
+  const nested = sceneWithSubassembly();
+  assert.throws(() => applySceneCommand(nested, {
+    type: 'entity.reparent',
+    entityId: 'pen-assembly',
+    parentId: 'pen-subassembly'
+  }), /descendant/);
+});
+
+
+test('assembly.create creates a nested subassembly with a synchronized contains relationship', () => {
+  const next = applySceneCommand(scene, {
+    type: 'assembly.create',
+    entityId: 'pen-grip-module',
+    name: 'Grip module',
+    parentId: 'pen-assembly'
+  });
+  const assembly = next.entities.find((entity) => entity.id === 'pen-grip-module');
+  const relation = next.relationships.find((item) => item.kind === 'contains' && item.to === 'pen-grip-module');
+  assert.equal(assembly.kind, 'assembly');
+  assert.equal(assembly.parentId, 'pen-assembly');
+  assert.equal(assembly.transform.rotation[3], 1);
+  assert.equal(relation.from, 'pen-assembly');
+  assert.equal(validateScene(next), next);
+  assert.equal(scene.entities.some((entity) => entity.id === 'pen-grip-module'), false);
+});
+
+test('assembly.create supports top-level assemblies and rejects invalid names or parents', () => {
+  const topLevel = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'top-level-module', name: 'Module', parentId: null
+  });
+  assert.equal(topLevel.entities.find((entity) => entity.id === 'top-level-module').parentId, undefined);
+  assert.equal(topLevel.relationships.some((item) => item.to === 'top-level-module'), false);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-name', name: '  ', parentId: null
+  }), /name must be a non-empty string/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'bad-parent', name: 'Module', parentId: 'pen-body'
+  }), /Parent must be an assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'pen-body', name: 'Duplicate', parentId: null
+  }), /duplicate ID/);
+});
+
+
+test('assembly.delete removes an empty assembly and its containment relationship', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'empty-module', name: 'Empty module', parentId: 'pen-assembly'
+  });
+  const next = applySceneCommand(withEmpty, { type: 'assembly.delete', entityId: 'empty-module' });
+  assert.equal(next.entities.some((entity) => entity.id === 'empty-module'), false);
+  assert.equal(next.relationships.some((item) => item.from === 'empty-module' || item.to === 'empty-module'), false);
+  assert.equal(validateScene(next), next);
+});
+
+test('assembly.delete rejects non-empty, non-assembly and unknown targets', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-assembly'
+  }), /non-empty assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'pen-body'
+  }), /Only assembly entities/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'assembly.delete', entityId: 'missing'
+  }), /Unknown entity/);
+});
+
+test('assembly.delete preserves assemblies with non-containment relationships', () => {
+  const withEmpty = applySceneCommand(scene, {
+    type: 'assembly.create', entityId: 'linked-module', name: 'Linked module', parentId: null
+  });
+  withEmpty.relationships.push({
+    id: 'rel-module-body-reference',
+    kind: 'references',
+    from: 'linked-module',
+    to: 'pen-body'
+  });
+  validateScene(withEmpty);
+  assert.throws(() => applySceneCommand(withEmpty, {
+    type: 'assembly.delete', entityId: 'linked-module'
+  }), /non-containment relationships/);
+});
+
+import { Matrix4, Quaternion, Vector3 } from 'three';
+
+function worldMatrixFor(sceneValue, entityId) {
+  const byId = new Map(sceneValue.entities.map(entity => [entity.id, entity]));
+  const chain = [];
+  let entity = byId.get(entityId);
+  while (entity) {
+    chain.push(entity);
+    entity = entity.parentId ? byId.get(entity.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    world.multiply(new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    ));
+  }
+  return world;
+}
+
+test('reparenting preserves world position, orientation and scale across transformed assemblies', () => {
+  const source = sceneWithSubassembly();
+  source.entities.find(entity => entity.id === 'pen-assembly').transform = {
+    translation: [1, 2, 0],
+    rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    scale: [2, 2, 2]
+  };
+  source.entities.find(entity => entity.id === 'pen-subassembly').transform.translation = [1, 0, 0];
+  const before = worldMatrixFor(source, 'pen-body');
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-subassembly'
+  });
+  const after = worldMatrixFor(next, 'pen-body');
+  assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
+});
+
+test('detaching from a transformed parent preserves the world matrix', () => {
+  const source = structuredClone(scene);
+  source.entities.find(entity => entity.id === 'pen-assembly').transform = {
+    translation: [3, -2, 1],
+    rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    scale: [1.5, 1.5, 1.5]
+  };
+  const before = worldMatrixFor(source, 'pen-body');
+  const next = applySceneCommand(source, { type: 'entity.reparent', entityId: 'pen-body', parentId: null });
+  const after = worldMatrixFor(next, 'pen-body');
+  assert.ok(before.elements.every((value, index) => Math.abs(value - after.elements[index]) < 1e-8));
+});
+
+test('reparenting rejects a target transform that would require shear', () => {
+  const source = structuredClone(scene);
+  source.entities.push({
+    id: 'rotated-nonuniform-parent', kind: 'assembly', name: 'Rotated nonuniform parent',
+    transform: {
+      translation: [0, 0, 0],
+      rotation: [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)],
+      scale: [2, 1, 1]
+    },
+    attributes: {}
+  });
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'rotated-nonuniform-parent'
+  }), /require shear/);
+});
+
+test('reparenting a top-level part creates exactly one containment relationship', () => {
+  const source = structuredClone(scene);
+  delete source.entities.find(entity => entity.id === 'pen-body').parentId;
+  source.relationships = source.relationships.filter(item => item.to !== 'pen-body');
+  const next = applySceneCommand(source, {
+    type: 'entity.reparent', entityId: 'pen-body', parentId: 'pen-assembly'
+  });
+  const links = next.relationships.filter(item => item.kind === 'contains' && item.to === 'pen-body');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].from, 'pen-assembly');
+});
+

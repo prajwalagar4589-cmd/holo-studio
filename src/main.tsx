@@ -130,6 +130,9 @@ function App() {
   const [exploded, setExploded] = useState(false);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
+  const [reparentTargetId, setReparentTargetId] = useState<string | null>(null);
+  const [newAssemblyName, setNewAssemblyName] = useState('');
+  useEffect(() => setReparentTargetId(null), [selected]);
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
   const [refMm, setRefMm] = useState(140);
@@ -852,7 +855,7 @@ function App() {
     const entity = node.entity;
     return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
       {entity.kind === 'assembly'
-        ? <button className={selected === '' && depth === 0 ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ {entity.name}</button>
+        ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
         : entity.kind === 'part'
           ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}</button>
           : <div className="tree-group">{entity.name} · {entity.kind}</div>}
@@ -860,7 +863,12 @@ function App() {
     </div>;
   };
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
+  const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
   const selectedPart = parts.find((part: any) => part.id === selected);
+  const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
+  const selectedAssemblyHasChildren = selectedAssembly
+    ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
+    : false;
   const materialsById = useMemo(() => {
     const index = new Map<string, any>();
     scene.materials.forEach((material: any) => index.set(material.id, material));
@@ -1138,6 +1146,68 @@ function App() {
     }
   }
 
+  function reparentSelected() {
+    const selectedHierarchyEntity = selectedPart ?? selectedAssembly;
+    if (!selectedHierarchyEntity) return;
+    const currentParentId = selectedHierarchyEntity.parentId ?? null;
+    const parentId = reparentTargetId === null ? currentParentId : (reparentTargetId || null);
+    if (parentId === currentParentId) {
+      setStatus(`${selectedHierarchyEntity.name} is already under that assembly.`);
+      return;
+    }
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.reparent',
+        entityId: selectedHierarchyEntity.id,
+        parentId
+      });
+      setHistory([...history, next]);
+      setStatus(parentId
+        ? `${selectedHierarchyEntity.name} moved under ${assemblies.find((item: any) => item.id === parentId)?.name ?? 'the selected assembly'}. Undo is available.`
+        : `${selectedHierarchyEntity.name} moved to the top level. Undo is available.`);
+      setReparentTargetId(null);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not reparent the selected item.');
+    }
+  }
+
+  function createSubassembly() {
+    if (!selectedPart) return;
+    const name = newAssemblyName.trim();
+    if (!name) return;
+    const entityId = `assembly-${crypto.randomUUID()}`;
+    const parentId = selectedPart.parentId ?? null;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'assembly.create',
+        entityId,
+        name,
+        parentId
+      });
+      setHistory([...history, next]);
+      setReparentTargetId(entityId);
+      setNewAssemblyName('');
+      setStatus(`Created subassembly ${name}. Reparent the selected part into it; both changes are undoable.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create the subassembly.');
+    }
+  }
+
+  function deleteSelectedAssembly() {
+    if (!selectedAssembly || selectedAssemblyHasChildren) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'assembly.delete',
+        entityId: selectedAssembly.id
+      });
+      setHistory([...history, next]);
+      setSelected('');
+      setStatus(`Deleted empty assembly ${selectedAssembly.name}. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete the assembly.');
+    }
+  }
+
   async function loadDraft() {
     setStatus('Loading local draft…');
     try {
@@ -1367,12 +1437,20 @@ function App() {
     </div>
     <nav>
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
-      <select aria-label="Select part" value={selected} onChange={(event) => setSelected(event.target.value)}>
+      <select aria-label="Select part" value={selectedPart?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
-      <button disabled={!selected} onClick={moveSelected}>Move selected</button>
-      <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
+      <button disabled={!selectedPart} onClick={moveSelected}>Move selected</button>
+      <input aria-label="New subassembly name" placeholder="New subassembly name" value={newAssemblyName} onChange={(event) => setNewAssemblyName(event.target.value)} />
+      <button disabled={!selectedPart || !newAssemblyName.trim()} onClick={createSubassembly}>Create subassembly</button>
+      <select aria-label="Reparent selected item to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? selectedAssembly?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
+        <option value="">Top level</option>
+        {assemblies.filter((assembly: any) => assembly.id !== selectedAssembly?.id).map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
+      </select>
+      <button disabled={!selectedPart && !selectedAssembly} onClick={reparentSelected}>Reparent selected</button>
+      <button disabled={!selectedAssembly || selectedAssemblyHasChildren} onClick={deleteSelectedAssembly}>Delete empty assembly</button>
+      <button disabled={history.length < 2} onClick={() => { setHistory(history.slice(0, -1)); setReparentTargetId(null); }}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
       <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}

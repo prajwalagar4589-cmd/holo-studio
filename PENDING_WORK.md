@@ -832,3 +832,33 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Added an explicit image-coordinate bounds check for floor-plan pointer interactions, preventing letterbox-margin clicks from entering calibration, room or opening traces.
 - Added unit tests for in-bounds points, inclusive image edges, out-of-bounds margins and malformed inputs.
 - Acceptance: full unit/build/browser CI must pass with the guard enabled; later manual validation should include tall/wide floor-plan aspect ratios and responsive viewport sizes.
+
+
+## 25 December 2026 — Assembly reparenting acceptance gate
+
+- Implemented on `codex/assembly-reparent-commands`: validated `entity.reparent` command, synchronized containment relationships, top-level detach, manufacturing UI control and undoable history integration.
+- Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must verify the component moves under a new parent and Undo restores the original hierarchy.
+- Follow-up: support creating subassemblies and reparenting assembly nodes; add explicit safeguards for moving a parent with descendants; then consider mate/joint authoring only after hierarchy editing is reliable.
+
+
+## 25 December 2026 — Subassembly authoring acceptance gate
+
+- Implemented on `codex/subassembly-create-workflow`: validated `assembly.create` command, optional parent relationship, UI creation flow and separately undoable creation/reparent operations.
+- Acceptance: full CI must pass; browser test must create a named group, move a component into it, then undo both operations and restore the original hierarchy.
+- Follow-up: add assembly-node reparenting, safe deletion with child handling, and explicit hierarchy operation preview before expanding to mates/joints or constraints.
+
+
+## 25 December 2026 — Safe assembly deletion acceptance gate
+
+- Implemented on `codex/assembly-delete-undo`: selectable assembly nodes, conservative delete-empty-only command, containment cleanup, protection against non-containment relationship loss and undo integration.
+- Acceptance: full CI must pass, including browser test of delete and Undo. Verify a non-empty assembly cannot be deleted from the UI and that the command rejects it independently.
+- Follow-up: add a preview/confirmation step for delete, safe handling for assembly-node reparenting, and then relationship/mate editing only with explicit evidence and validation rules.
+
+
+## 25 December 2026 — Nested assembly reparenting acceptance gate
+
+- Implemented on `codex/assembly-node-reparent`: selected assembly nodes can be moved under another assembly or to top level using the existing cycle-safe command. Descendant structure is preserved and Undo restores the original tree.
+- Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must move a subassembly under another group and verify the indentation/Undo result.
+- Follow-up: relationship editing and mechanical mate/joint semantics require a separate design; do not infer constraints from simple containment.
+
+- Validate matrix-preserving reparenting against rotated/scaled parent assemblies. Shear-producing cases must remain rejected; do not silently approximate. Keep `parentId` and `contains` relationships synchronized. Assembly deletion remains limited to empty groups.
