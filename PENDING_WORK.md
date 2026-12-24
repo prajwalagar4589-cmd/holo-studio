@@ -839,3 +839,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/assembly-reparent-commands`: validated `entity.reparent` command, synchronized containment relationships, top-level detach, manufacturing UI control and undoable history integration.
 - Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must verify the component moves under a new parent and Undo restores the original hierarchy.
 - Follow-up: support creating subassemblies and reparenting assembly nodes; add explicit safeguards for moving a parent with descendants; then consider mate/joint authoring only after hierarchy editing is reliable.
+
+
+## 25 December 2026 — Subassembly authoring acceptance gate
+
+- Implemented on `codex/subassembly-create-workflow`: validated `assembly.create` command, optional parent relationship, UI creation flow and separately undoable creation/reparent operations.
+- Acceptance: full CI must pass; browser test must create a named group, move a component into it, then undo both operations and restore the original hierarchy.
+- Follow-up: add assembly-node reparenting, safe deletion with child handling, and explicit hierarchy operation preview before expanding to mates/joints or constraints.
