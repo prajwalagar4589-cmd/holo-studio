@@ -231,6 +231,12 @@ try {
   await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await assemblyRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const transformEditor = assemblyRows.nth(0).getByTestId('asset-transform-editor');
+  await transformEditor.getByLabel('Position X').fill('2.5');
+  await transformEditor.getByLabel('Rotation Z').fill('15');
+  await transformEditor.getByLabel('Scale X').fill('1.5');
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
 
   const portableDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save portable project' }).click();
@@ -245,7 +251,7 @@ try {
   assert.equal(portableManifest.version, 2);
   assert.equal(portableManifest.asset.name, 'assembly.glb');
   assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false }]);
+  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false, position: [2.5, 0, 0], rotationDeg: [0, 0, 15], scale: [1.5, 1, 1] }]);
 
   await page.getByRole('button', { name: 'Remove model' }).click();
   assert.match(await assetPanel.innerText(), /No external asset loaded/);
@@ -255,6 +261,12 @@ try {
   assert.equal(await restoredRows.count(), 2);
   await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await restoredRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const restoredEditor = restoredRows.nth(0).getByTestId('asset-transform-editor');
+  await restoredEditor.getByLabel('Position X').waitFor();
+  assert.equal(await restoredEditor.getByLabel('Position X').inputValue(), '2.5');
+  assert.equal(await restoredEditor.getByLabel('Rotation Z').inputValue(), '15');
+  assert.equal(await restoredEditor.getByLabel('Scale X').inputValue(), '1.5');
   await page.getByRole('button', { name: 'Show all / reset' }).click();
   await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
   await page.getByRole('button', { name: 'Remove model' }).click();
