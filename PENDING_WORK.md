@@ -807,3 +807,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 ### Follow-up — 25 December: property trace-session E2E
 - Fix the browser fixture's calibration click coordinates so they do not overlap the accepted room polygon. The SVG polygon intentionally captures clicks for room selection; the previous fixture accidentally tested that interaction rather than calibration.
 - Re-run the full CI pipeline. Preserve the assertion that exactly one scale measurement survives package export and reopen. Then test with a non-square, real floor-plan image and confirm dimension mismatch handling.
+
+- If the SVG-targeted synthetic clicks still do not enable Add scale measurement, inspect the editor's mode/state and React event delegation. Keep the enabled-state assertion; do not weaken the package assertion.
