@@ -78,3 +78,8 @@ This is a visual inspection aid only:
 ### Automated verification — 24 December 2026
 
 Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E. The E2E toggles the section cut and changes axis/offset on an imported assembly.
+
+
+### Stacked branch verification — 24 December 2026
+
+PR #21 was synchronised with the latest PR #20 base. Run #1180 passed the full Node/Python/build/schema/browser E2E pipeline on the synchronised branch head.
