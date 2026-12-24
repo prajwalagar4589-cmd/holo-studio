@@ -784,7 +784,11 @@ function App() {
 
   async function savePortableProject() {
     try {
-      const archive = await createPortableScenePackage(history[history.length - 1], importedAsset?.sourceFile ?? null, assetNodeOverrides);
+      const committedScene = history[history.length - 1];
+      const evidenceAttachments = [...sceneEvidenceFiles.entries()]
+        .filter(([assetId]) => committedScene.assets.some((asset: any) => asset.id === assetId))
+        .map(([assetId, file]) => ({ assetId, file }));
+      const archive = await createPortableScenePackage(committedScene, importedAsset?.sourceFile ?? null, assetNodeOverrides, evidenceAttachments);
       const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
       const link = document.createElement('a');
       link.href = url;
@@ -793,9 +797,7 @@ function App() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(importedAsset
-        ? 'Portable project exported with the committed scene, original asset and imported-node overrides.'
-        : 'Portable project exported with the committed scene. No imported asset was attached.');
+      setStatus(`Portable project exported with the committed scene, ${evidenceAttachments.length} verified evidence attachment(s)${importedAsset ? ', original imported asset and node overrides' : ''}.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not create the portable project.');
     }
@@ -826,6 +828,11 @@ function App() {
       setAssetNodeOverrides(result.assetOverrides ?? []);
       setHistory(current => [...current, result.scene]);
       setImportedAsset(candidateAsset);
+      setSceneEvidenceFiles(new Map((result.evidenceFiles ?? []).map((item: any) => [
+        item.assetId,
+        new File([item.bytes], item.name, { type: item.mediaType })
+      ])));
+      setSceneEvidenceFile(null);
       clearSurfaceMeasurement();
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
@@ -835,9 +842,7 @@ function App() {
       setAiPreview(null);
       setSelected('');
       setExploded(false);
-      setStatus(result.asset
-        ? `Opened ${file.name}; scene and ${result.asset.name} asset verified.`
-        : `Opened ${file.name}; canonical scene verified.`);
+      setStatus(`Opened ${file.name}; canonical scene, ${(result.evidenceFiles ?? []).length} evidence attachment(s)${result.asset ? `, and ${result.asset.name} asset` : ''} verified.`);
     } catch (error) {
       if (candidateAsset) disposeImportedAsset(candidateAsset.root);
       setStatus(error instanceof Error ? error.message : 'Could not open the portable project.');
