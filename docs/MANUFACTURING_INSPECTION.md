@@ -83,3 +83,8 @@ Reparenting preserves the complete world matrix by converting between parent coo
 ## Draft hierarchy-aware BOM export — 25 December 2026
 
 The manufacturing workspace can export a CSV BOM from canonical part and fastener entities. It includes part number, component, quantity, material, full hierarchy path, evidence status and entity IDs. Grouping occurs only when part number, component and material match; missing part numbers remain separate rows and are reported. CSV formula-like cells are neutralized. The export is a draft and does not infer cost, supplier, compliance or engineering approval. Validate against manually reviewed assemblies before production use.
+
+
+## Evidence-aware BOM metadata — 25 December 2026
+
+The selected part inspector can save part number and physical material metadata as undoable scene revisions. Part-number and material evidence are tracked independently. `measured` requires a linked source asset, but Holo Studio does not verify the source's contents or the truth of user-entered values. BOM export uses physical material metadata, includes both evidence columns, and marks grouped rows as `mixed` when provenance differs. Visual preview material is a separate what-if control.

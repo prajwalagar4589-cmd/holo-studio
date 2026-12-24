@@ -267,3 +267,82 @@ test('reparenting a top-level part creates exactly one containment relationship'
   assert.equal(links[0].from, 'pen-assembly');
 });
 
+
+test('entity.updatePartMetadata stores independent part-number and material evidence immutably', () => {
+  const source = structuredClone(scene);
+  const before = structuredClone(source);
+  const next = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    material: 'ABS',
+    partNumberEvidenceStatus: 'observed',
+    materialEvidenceStatus: 'inferred'
+  });
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  assert.equal(body.attributes.partNumber, 'PN-1001');
+  assert.equal(body.attributes.material, 'ABS');
+  assert.equal(body.attributeEvidence.partNumber.status, 'observed');
+  assert.equal(body.attributeEvidence.material.status, 'inferred');
+  assert.deepEqual(source, before);
+  assert.equal(validateScene(next), next);
+});
+
+test('entity.updatePartMetadata clears optional fields and their evidence', () => {
+  const withMetadata = applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1001', material: 'ABS'
+  });
+  const cleared = applySceneCommand(withMetadata, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: null, material: null
+  });
+  const body = cleared.entities.find(entity => entity.id === 'pen-body');
+  assert.equal(body.attributes.partNumber, undefined);
+  assert.equal(body.attributes.material, undefined);
+  assert.equal(body.attributeEvidence?.partNumber, undefined);
+  assert.equal(body.attributeEvidence?.material, undefined);
+});
+
+test('entity.updatePartMetadata rejects invalid targets, values and evidence', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-assembly', partNumber: 'A', material: null
+  }), /can only be edited on part or fastener/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 123, material: null
+  }), /partNumber must be a string or null/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: 12
+  }), /material must be a string or null/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: null,
+    partNumberEvidenceStatus: 'fabricated'
+  }), /Unsupported Part number evidence status/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body', partNumber: 'A', material: null,
+    partNumberSourceRefs: ['unknown-asset']
+  }), /unknown source asset/);
+});
+
+test('measured metadata requires a valid linked source for each measured field', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1001', material: 'ABS',
+    partNumberEvidenceStatus: 'measured'
+  }), /Measured Part number requires/);
+  const withEvidence = structuredClone(scene);
+  withEvidence.assets.push({
+    id: 'supplier-spec', kind: 'source_document',
+    uri: 'local://supplier-spec.pdf', mediaType: 'application/pdf'
+  });
+  const next = applySceneCommand(withEvidence, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1001', material: 'ABS',
+    partNumberEvidenceStatus: 'measured',
+    partNumberSourceRefs: ['supplier-spec'],
+    materialEvidenceStatus: 'observed'
+  });
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  assert.deepEqual(body.attributeEvidence.partNumber.sourceRefs, ['supplier-spec']);
+  assert.equal(body.attributeEvidence.material.status, 'observed');
+});

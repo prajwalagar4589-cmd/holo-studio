@@ -666,3 +666,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Repeated part numbers are grouped only when component name and material match. Components without part numbers remain separate rows so missing identifiers stay visible.
 - Missing part numbers/materials are counted in the export status. CSV cells are quoted and formula-like values are neutralized for spreadsheet safety.
 - No cost, supplier, certification or engineering approval is inferred. Unit tests and browser download E2E added; CI pending.
+
+
+### Evidence-aware part metadata editor — 25 December 2026
+- Added undoable inspector editing for part number and physical material. Values are stored in canonical `attributes` and included in BOM export; visual preview material remains separate.
+- Part-number and material evidence statuses are tracked independently (`observed`, `inferred`, `ai_suggested`, `unknown`, or `measured`). Measured status requires a linked source asset for that field.
+- BOM CSV now includes separate part-number and material evidence columns. Grouped rows report `mixed` when provenance differs.
+- User-entered or linked evidence is not independently verified by Holo Studio. Browser E2E edits a component, downloads the BOM and checks the CSV contents. CI pending.

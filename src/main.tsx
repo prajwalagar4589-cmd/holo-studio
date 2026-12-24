@@ -139,6 +139,10 @@ function App() {
   const [refMm, setRefMm] = useState(140);
   const [partScale, setPartScale] = useState<[number, number, number]>([1, 1, 1]);
   const [partMaterial, setPartMaterial] = useState('ABS');
+  const [partNumberDraft, setPartNumberDraft] = useState('');
+  const [bomMaterialDraft, setBomMaterialDraft] = useState('');
+  const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
+  const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -889,6 +893,12 @@ function App() {
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
   const selectedPart = parts.find((part: any) => part.id === selected);
+  useEffect(() => {
+    setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
+    setBomMaterialDraft(selectedPart?.attributes.material ?? '');
+    setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
+    setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
+  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
@@ -1144,6 +1154,26 @@ function App() {
       setStatus('Scale applied as an undoable scene revision.');
     } catch {
       setStatus('Could not apply scale. The scale command may not be supported for this entity.');
+    }
+  }
+
+  function savePartMetadata() {
+    if (!selectedPart) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updatePartMetadata',
+        entityId: selectedPart.id,
+        partNumber: partNumberDraft.trim() || null,
+        material: bomMaterialDraft.trim() || null,
+        partNumberEvidenceStatus,
+        materialEvidenceStatus,
+        partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
+        materialSourceRefs: selectedPart.attributeEvidence?.material?.sourceRefs ?? []
+      });
+      setHistory([...history, next]);
+      setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
     }
   }
 
@@ -1425,11 +1455,40 @@ function App() {
         {selectedPart ? <>
           <p className="panel-kicker">Selected component</p>
           <h3>{selectedPart.name}</h3>
+          <section className="metadata-form" aria-label="Manufacturing BOM metadata">
+            <h4>Manufacturing metadata</h4>
+            <label className="field-label" htmlFor="bom-part-number">Part number</label>
+            <input id="bom-part-number" maxLength={128} value={partNumberDraft} onChange={(event) => { setPartNumberDraft(event.target.value); if (partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed'); }} placeholder="Enter a verified part number" />
+            <label className="field-label" htmlFor="bom-physical-material">Physical material</label>
+            <select id="bom-physical-material" value={bomMaterialDraft} onChange={(event) => { setBomMaterialDraft(event.target.value); if (materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed'); }}>
+              <option value="">Unspecified</option>
+              {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
+              {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+            <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
+            <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
+              {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              <option value="observed">User observed / entered</option>
+              <option value="inferred">Inferred</option>
+              <option value="ai_suggested">AI suggested</option>
+              <option value="unknown">Unknown</option>
+            </select>
+            <label className="field-label" htmlFor="bom-material-evidence">Physical material evidence</label>
+            <select id="bom-material-evidence" value={materialEvidenceStatus} onChange={(event) => setMaterialEvidenceStatus(event.target.value)}>
+              {materialEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              <option value="observed">User observed / entered</option>
+              <option value="inferred">Inferred</option>
+              <option value="ai_suggested">AI suggested</option>
+              <option value="unknown">Unknown</option>
+            </select>
+            <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
+            <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
+          </section>
           <dl>
             <dt>Entity ID</dt><dd>{selectedPart.id}</dd>
             <dt>Position</dt><dd>{selectedPart.transform.translation.map((value: number) => value.toFixed(2)).join(', ')}</dd>
             <dt>Dimensions</dt><dd>{(selectedPart.attributes.legacySize ?? []).map((value: number) => value.toFixed(2)).join(' × ') || 'Not specified'}</dd>
-            <dt>Material</dt><dd>{materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
+            <dt>Physical material</dt><dd>{selectedPart.attributes.material ?? materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
             <dt>Evidence</dt><dd>Legacy prototype data</dd>
           </dl>
           {selectedMetrics && originalMetrics ? <div className="metric-grid">
@@ -1440,7 +1499,7 @@ function App() {
             <div><small>Density</small><b>{selectedMetrics.density.toFixed(2)} g/cm³</b></div>
             <div><small>Original mass</small><b>{originalMetrics.mass.toFixed(2)} g</b></div>
           </div> : <p className="muted">Primitive metrics unavailable — check calibration/material.</p>}
-          <label className="field-label" htmlFor="part-material">Material</label>
+          <label className="field-label" htmlFor="part-material">Preview material (visual only)</label>
           <select id="part-material" value={partMaterial} onChange={(event) => setPartMaterial(event.target.value)}>{Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}</select>
           <p className="muted">What-if scale — visual preview only, applied via Move/Undo revisions after you commit with Apply scale</p>
           {(['X', 'Y', 'Z'] as const).map((axis, index) => (
@@ -1475,7 +1534,7 @@ function App() {
       </select>
       <button disabled={!selectedPart && !selectedAssembly} onClick={reparentSelected}>Reparent selected</button>
       <button disabled={!selectedAssembly || selectedAssemblyHasChildren} onClick={deleteSelectedAssembly}>Delete empty assembly</button>
-      <button disabled={history.length < 2} onClick={() => { setHistory(history.slice(0, -1)); setReparentTargetId(null); }}>Undo</button>
+      <button disabled={history.length < 2} onClick={() => setHistory(history.slice(0, -1))}>Undo</button>
       <button onClick={loadDraft}>Load local draft</button>
       <button className={gestureStatus === 'active' ? 'gesture-active' : ''} onClick={toggleGestures} disabled={gestureStatus === 'starting'} aria-pressed={gestureStatus === 'active'}>
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}

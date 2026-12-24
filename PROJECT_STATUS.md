@@ -577,3 +577,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added `src/domain/manufacturing/sceneBom.mjs` to generate a draft BOM from canonical parts/fasteners and parent relationships.
 - CSV includes part number, component, quantity, material, hierarchy path, part-number evidence and entity IDs. Matching part numbers group only when component and material also match; missing part numbers remain separate and are reported.
 - CSV formula injection is neutralized. Export explicitly does not infer cost, supplier, certification or engineering approval. Unit and browser download tests pending CI.
+
+
+## 25 December 2026 — Evidence-aware part metadata
+- Added undoable `entity.updatePartMetadata` for part/fastener part numbers and physical materials.
+- Separate evidence provenance is stored for each field. Measured status requires a valid linked source asset; values are still user-declared and Holo Studio does not verify the source contents.
+- BOM export reads physical `attributes.material`, not visual material/color references, and now includes a separate material-evidence column. Mixed evidence in grouped rows is reported as `mixed`.
+- Browser E2E edits metadata and verifies the downloaded CSV. CI pending.

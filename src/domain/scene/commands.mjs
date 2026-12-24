@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -173,7 +173,75 @@ export function applySceneCommand(scene, command) {
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
 
-  if (command.type === 'entity.reparent') {
+  if (command.type === 'entity.updatePartMetadata') {
+    if (!['part', 'fastener'].includes(entity.kind)) throw new Error('Part metadata can only be edited on part or fastener entities');
+    if (command.partNumber !== null && typeof command.partNumber !== 'string') {
+      throw new TypeError('partNumber must be a string or null');
+    }
+    if (typeof command.partNumber === 'string' && command.partNumber.length > 128) {
+      throw new RangeError('partNumber must be 128 characters or fewer');
+    }
+    if (command.material !== null && typeof command.material !== 'string') {
+      throw new TypeError('material must be a string or null');
+    }
+    if (typeof command.material === 'string' && command.material.length > 128) {
+      throw new RangeError('material must be 128 characters or fewer');
+    }
+
+    const knownAssetIds = new Set(next.assets.map(asset => asset.id));
+    const buildFieldEvidence = (statusValue, refsValue, fieldLabel) => {
+      const status = statusValue ?? command.evidenceStatus ?? 'observed';
+      if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(status)) {
+        throw new Error(`Unsupported ${fieldLabel} evidence status`);
+      }
+      const refs = refsValue ?? command.sourceRefs ?? [];
+      if (!Array.isArray(refs) || refs.some(id => typeof id !== 'string')) {
+        throw new TypeError(`${fieldLabel} sourceRefs must be an array of asset IDs`);
+      }
+      const sourceRefs = [...new Set(refs)];
+      if (sourceRefs.some(id => !knownAssetIds.has(id))) {
+        throw new Error(`${fieldLabel} evidence references an unknown source asset`);
+      }
+      if (status === 'measured' && sourceRefs.length === 0) {
+        throw new Error(`Measured ${fieldLabel} requires at least one evidence source asset`);
+      }
+      return {
+        status,
+        ...(sourceRefs.length ? { sourceRefs } : {}),
+        method: status === 'measured'
+          ? 'User marked as measured with a linked source asset'
+          : 'User-entered in Holo Studio inspector',
+        notes: status === 'measured'
+          ? `${fieldLabel} has a linked source asset; Holo Studio has not independently verified its contents.`
+          : `${fieldLabel} entered by a user in Holo Studio.`
+      };
+    };
+
+    const partNumber = typeof command.partNumber === 'string' ? command.partNumber.trim() : '';
+    const material = typeof command.material === 'string' ? command.material.trim() : '';
+    if (partNumber) {
+      entity.attributes.partNumber = partNumber;
+      entity.attributeEvidence = entity.attributeEvidence ?? {};
+      entity.attributeEvidence.partNumber = buildFieldEvidence(
+        command.partNumberEvidenceStatus, command.partNumberSourceRefs, 'Part number'
+      );
+    } else {
+      delete entity.attributes.partNumber;
+      if (entity.attributeEvidence) delete entity.attributeEvidence.partNumber;
+    }
+    if (material) {
+      entity.attributes.material = material;
+      entity.attributeEvidence = entity.attributeEvidence ?? {};
+      entity.attributeEvidence.material = buildFieldEvidence(
+        command.materialEvidenceStatus, command.materialSourceRefs, 'Physical material'
+      );
+    } else {
+      delete entity.attributes.material;
+      if (entity.attributeEvidence) delete entity.attributeEvidence.material;
+    }
+    if (entity.attributeEvidence && Object.keys(entity.attributeEvidence).length === 0) delete entity.attributeEvidence;
+    return validateScene(next);
+  } else if (command.type === 'entity.reparent') {
     reparentEntity(next, entity, command);
   } else if (command.type === 'entity.translate') {
     if (!Array.isArray(command.delta) || command.delta.length !== 3 || !command.delta.every(Number.isFinite)) {
