@@ -83,3 +83,17 @@ Run #1177 passed 209 Node tests, 16 Python tests, production build, schema valid
 ### Stacked branch verification — 24 December 2026
 
 PR #21 was synchronised with the latest PR #20 base. Run #1182 passed the full Node/Python/build/schema/browser E2E pipeline on the synchronised branch head.
+
+
+## Per-component local transform editing
+
+The imported assembly tree exposes an Edit transform panel for each mesh node:
+- Position X/Y/Z in the node's source-local coordinate units.
+- Rotation X/Y/Z in degrees.
+- Positive per-axis scale.
+
+Edits are applied to the imported Three.js node, retained as validated local overrides, and included in the portable project manifest beside visibility overrides. Existing visibility controls and isolate operations preserve transform edits. Show all / reset restores all captured source-local transforms and visibility.
+
+**Unit warning:** position values remain in source-file units. They are not converted to millimetres by the aggregate longest-extent calibration field. Scale is relative. The editor does not create CAD constraints, modify original source bytes, or make the imported assembly a native editable solid. This is a reversible scene-level transform, not a manufacturing feature-tree operation.
+
+Automated browser coverage edits position, rotation and scale, saves a portable package, reopens it and verifies that the transforms are restored.

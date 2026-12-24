@@ -225,12 +225,27 @@ try {
   assert.match(await sectionControls.innerText(), /Visual half-space clipping only/);
   await sectionToggle.uncheck();
   const assemblyRows = page.locator('.asset-tree-row');
+  const assemblyWraps = page.locator('.asset-tree-row-wrap');
   assert.equal(await assemblyRows.count(), 2);
   await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await assemblyRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const transformEditor = assemblyWraps.nth(0).getByTestId('asset-transform-editor');
+  await transformEditor.getByLabel('Position X').fill('2.5');
+  await transformEditor.getByLabel('Rotation Z').fill('15');
+  await transformEditor.getByLabel('Scale X').fill('1.5');
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
+  // Visibility and isolate operations must not erase local transform overrides.
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
+  await assemblyRows.nth(0).getByRole('button', { name: 'Isolate' }).click();
+  await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '2.5');
 
   const portableDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save portable project' }).click();
@@ -245,18 +260,30 @@ try {
   assert.equal(portableManifest.version, 2);
   assert.equal(portableManifest.asset.name, 'assembly.glb');
   assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false }]);
+  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false, position: [2.5, 0, 0], rotationDeg: [0, 0, 15], scale: [1.5, 1, 1] }]);
 
   await page.getByRole('button', { name: 'Remove model' }).click();
   assert.match(await assetPanel.innerText(), /No external asset loaded/);
   await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
   await page.getByText(/Opened roundtrip\.holo\.zip; scene and assembly\.glb asset verified/).waitFor();
   const restoredRows = page.locator('.asset-tree-row');
+  const restoredWraps = page.locator('.asset-tree-row-wrap');
   assert.equal(await restoredRows.count(), 2);
   await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await restoredRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const restoredEditor = restoredWraps.nth(0).getByTestId('asset-transform-editor');
+  await restoredEditor.getByLabel('Position X').waitFor();
+  assert.equal(await restoredEditor.getByLabel('Position X').inputValue(), '2.5');
+  assert.equal(await restoredEditor.getByLabel('Rotation Z').inputValue(), '15');
+  assert.equal(await restoredEditor.getByLabel('Scale X').inputValue(), '1.5');
   await page.getByRole('button', { name: 'Show all / reset' }).click();
   await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
+  await restoredRows.nth(0).getByRole('button', { name: 'Edit transform' }).click();
+  const resetEditor = restoredWraps.nth(0).getByTestId('asset-transform-editor');
+  assert.equal(await resetEditor.getByLabel('Position X').inputValue(), '0');
+  assert.equal(await resetEditor.getByLabel('Rotation Z').inputValue(), '0');
+  assert.equal(await resetEditor.getByLabel('Scale X').inputValue(), '1');
   await page.getByRole('button', { name: 'Remove model' }).click();
 
   // The property workspace remains available as a separate, honest prototype.

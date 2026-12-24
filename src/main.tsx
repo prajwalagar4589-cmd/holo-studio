@@ -13,7 +13,7 @@ import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
-import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
+import { applyNodeOverrides, captureNodeBaseState, getObjectAtPath, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
@@ -131,6 +131,7 @@ function App() {
   const [sectionAxis, setSectionAxis] = useState<'x' | 'y' | 'z'>('x');
   const [sectionOffset, setSectionOffset] = useState(0);
   const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
+  const [selectedImportedNodePath, setSelectedImportedNodePath] = useState<string | null>(null);
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
@@ -161,7 +162,7 @@ function App() {
 
   const importedMeshRows = useMemo(() => {
     if (!importedAsset) return [];
-    const rows: Array<{ path: string; name: string; visible: boolean; triangles: number }> = [];
+    const rows: Array<{ path: string; name: string; visible: boolean; triangles: number; position: number[]; rotationDeg: number[]; scale: number[] }> = [];
     importedAsset.root.traverse((object: any) => {
       if (!object.isMesh) return;
       const path = getObjectPath(importedAsset.root, object);
@@ -171,24 +172,60 @@ function App() {
         path,
         name: object.name || object.type || 'Unnamed mesh',
         visible: Boolean(object.visible),
-        triangles: Math.floor(indexCount / 3) * (object.isInstancedMesh ? object.count : 1)
+        triangles: Math.floor(indexCount / 3) * (object.isInstancedMesh ? object.count : 1),
+        position: object.position.toArray(),
+        rotationDeg: [object.rotation.x, object.rotation.y, object.rotation.z].map((value: number) => value * 180 / Math.PI),
+        scale: object.scale.toArray()
       });
     });
     return rows;
   }, [importedAsset, assetNodeOverrides]);
 
+  function mergeImportedNodeOverride(current: any[], path: string, patch: Record<string, unknown>) {
+    const base = assetNodeBaseStateRef.current?.get(path);
+    const existing = current.find(override => override.path === path) ?? { path };
+    const merged: Record<string, any> = { ...existing, ...patch, path };
+    for (const key of ['visible', 'position', 'rotationDeg', 'scale']) {
+      const value = merged[key];
+      const original = base?.[key];
+      if (value === undefined || original === undefined) continue;
+      const unchanged = Array.isArray(value) && Array.isArray(original)
+        ? value.length === original.length && value.every((entry, index) => Math.abs(entry - original[index]) < 1e-9)
+        : value === original;
+      if (unchanged) delete merged[key];
+    }
+    const next = current.filter(override => override.path !== path);
+    if (Object.keys(merged).length > 1) next.push(merged);
+    return next;
+  }
+
   function setImportedNodeVisibility(path: string, visible: boolean) {
     if (!importedAsset) return;
     try {
       applyNodeOverrides(importedAsset.root, [{ path, visible }]);
-      const baseVisible = assetNodeBaseStateRef.current?.get(path)?.visible;
-      setAssetNodeOverrides(current => {
-        const next = current.filter(override => override.path !== path);
-        if (baseVisible !== undefined && visible !== baseVisible) next.push({ path, visible });
-        return next;
-      });
+      setAssetNodeOverrides(current => mergeImportedNodeOverride(current, path, { visible }));
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not update component visibility.');
+    }
+  }
+
+  function setImportedNodeTransform(path: string, key: 'position' | 'rotationDeg' | 'scale', axis: number, value: number) {
+    if (!importedAsset || !Number.isFinite(value)) return;
+    try {
+      const object = getObjectAtPath(importedAsset.root, path);
+      const vector = key === 'position'
+        ? object.position.toArray()
+        : key === 'rotationDeg'
+          ? [object.rotation.x, object.rotation.y, object.rotation.z].map((entry: number) => entry * 180 / Math.PI)
+          : object.scale.toArray();
+      vector[axis] = value;
+      const patch: Record<string, unknown> = { path };
+      patch[key] = vector;
+      applyNodeOverrides(importedAsset.root, [patch]);
+      setAssetNodeOverrides(current => mergeImportedNodeOverride(current, path, { [key]: vector }));
+      setAssetStatus('Component local transform updated. Position uses source-file units; calibrate the model before treating dimensions as millimetres.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not update component transform.');
     }
   }
 
@@ -201,8 +238,10 @@ function App() {
     try {
       const changes = importedMeshRows.map(row => ({ path: row.path, visible: row.path === path }));
       applyNodeOverrides(importedAsset.root, changes);
-      const base = assetNodeBaseStateRef.current;
-      setAssetNodeOverrides(changes.filter(change => base?.get(change.path)?.visible !== change.visible));
+      setAssetNodeOverrides(current => changes.reduce(
+        (next, change) => mergeImportedNodeOverride(next, change.path, { visible: change.visible }),
+        current
+      ));
       setAssetStatus('Component isolated. Other mesh components are hidden; use Show all to restore the source visibility.');
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not isolate this component.');
@@ -214,11 +253,13 @@ function App() {
     try {
       restoreAllNodeBaseState(importedAsset.root, assetNodeBaseStateRef.current);
       setAssetNodeOverrides([]);
+      setSelectedImportedNodePath(null);
       setAssetStatus('Imported assembly visibility and transforms restored to source state.');
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not restore the imported assembly.');
     }
   }
+  useEffect(() => { setSelectedImportedNodePath(null); }, [importedAsset]);
   useEffect(() => () => { if (importedAsset) disposeImportedAsset(importedAsset.root); }, [importedAsset]);
   const [gesturePreview, setGesturePreview] = useState<any | null>(null);
   const gestureSceneRef = useRef<{ camera: THREE.Camera | null; scene: THREE.Scene | null }>({ camera: null, scene: null });
@@ -1068,21 +1109,47 @@ function App() {
             <strong>Assembly components · {importedMeshRows.length}</strong>
             <button className="secondary" onClick={restoreImportedAssembly}>Show all / reset</button>
           </div>
-          {importedMeshRows.slice(0, 500).map(row => <div className="asset-tree-row" key={row.path}>
-            <div><b>{row.name}</b><small>Path {row.path} · {row.triangles.toLocaleString()} triangles</small></div>
-            <div>
-              <button className="secondary" onClick={() => setImportedNodeVisibility(row.path, !row.visible)}>{row.visible ? 'Hide' : 'Show'}</button>
-              <button className="secondary" onClick={() => isolateImportedNode(row.path)}>Isolate</button>
+          {importedMeshRows.slice(0, 500).map(row => <div className="asset-tree-row-wrap" key={row.path}>
+            <div className="asset-tree-row">
+              <div><b>{row.name}</b><small>Path {row.path} · {row.triangles.toLocaleString()} triangles</small></div>
+              <div>
+                <button className="secondary" onClick={() => setImportedNodeVisibility(row.path, !row.visible)}>{row.visible ? 'Hide' : 'Show'}</button>
+                <button className="secondary" onClick={() => isolateImportedNode(row.path)}>Isolate</button>
+                <button className="secondary" aria-expanded={selectedImportedNodePath === row.path} onClick={() => setSelectedImportedNodePath(current => current === row.path ? null : row.path)}>{selectedImportedNodePath === row.path ? 'Close editor' : 'Edit transform'}</button>
+              </div>
             </div>
+            {selectedImportedNodePath === row.path ? <div className="asset-transform-editor" data-testid="asset-transform-editor">
+              <p className="muted">Local transform · position is in source-file units (not calibrated millimetres). Rotation is degrees; scale is relative.</p>
+              {([
+                ['position', 'Position', row.position],
+                ['rotationDeg', 'Rotation', row.rotationDeg],
+                ['scale', 'Scale', row.scale]
+              ] as const).map(([field, label, values]) => <div className="asset-transform-group" key={field}>
+                <strong>{label}</strong>
+                {(['X', 'Y', 'Z'] as const).map((axis, index) => <label key={axis}>{axis}
+                  <input
+                    type="number"
+                    step={field === 'rotationDeg' ? 1 : 0.1}
+                    aria-label={`${label} ${axis}`}
+                    value={Number(values[index].toFixed(4))}
+                    onChange={event => {
+                      if (event.currentTarget.value.trim() === '') return;
+                      const value = Number(event.currentTarget.value);
+                      if (Number.isFinite(value)) setImportedNodeTransform(row.path, field, index, value);
+                    }}
+                  />
+                </label>)}
+              </div>)}
+            </div> : null}
           </div>)}
-          {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility overrides can target up to 5,000 nodes.</p> : null}
+          {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility and transform overrides can target up to 5,000 nodes.</p> : null}
         </div>
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setSelectedImportedNodePath(null); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
     <section className="project-panel">
-      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility and local-transform overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
       <div className="panel-actions">
         <button onClick={saveSceneFile}>Export scene</button>
         <label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label>

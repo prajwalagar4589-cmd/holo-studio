@@ -552,3 +552,8 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 
 - Added explicit handling for unexpected video-track termination. If the shirt-mounted camera is unplugged, the tracker stops and the app leaves its Active state, clears the preview/gesture preview, and tells the user to reconnect and reactivate. No automatic device switching occurs.
 - Automated CI and physical USB unplug/reconnect testing are required; see `docs/CHEST_CAMERA_FRAMING.md` and the append-only handoff log.
+
+
+### 24 December 2026 — Imported component transform controls
+
+The manufacturing assembly inspector now exposes local position, rotation (degrees) and scale controls for imported mesh nodes. These scene-level overrides persist in portable project packages and are restored to source transforms by Show all / reset. Position remains in source-file units; this does not create native CAD features or constraints. Automated browser verification is pending on the stacked PR branch.
