@@ -643,6 +643,12 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Continue with section analysis, hide/isolate and STEP/native CAD import after this inspector increment is reviewed.
 
 
+### Imported mesh analysis verification — 24 December 2026
+- [x] Run #1166: 201 Node tests, 16 Python tests, production build, schema validation and browser E2E passed.
+- [ ] Compare calibrated mesh analysis against trusted CAD measurements on closed real engineering models.
+- [ ] Review PR #19 and the parent integrated candidate before merging.
+
+
 ## 24 December 2026 — Imported assembly visibility and persistence
 
 - [x] Add imported mesh component list with Hide/Show.
