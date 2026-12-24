@@ -3,6 +3,7 @@ import { applyPlanOpeningAnnotations } from '../domain/property/applyPlanOpening
 import { buildPropertyFromTracedPlan, createPlanMeasurement, validateRoomTrace } from '../domain/property/planTraceWorkflow.mjs';
 import { mapWorldPointToPlan } from '../domain/property/planScaleCalibration.mjs';
 import { createPropertyTraceSession } from '../domain/property/propertyTraceSession.mjs';
+import { isPlanImagePointWithinBounds } from '../domain/property/planImageCoordinates.mjs';
 
 type Point = [number, number];
 type RoomTrace = { id: string; name: string; pixelBoundary: Point[] };
@@ -219,7 +220,11 @@ export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorH
     point.x = event.clientX;
     point.y = event.clientY;
     const local = point.matrixTransform(matrix.inverse());
-    return [local.x, local.y];
+    // The SVG can letterbox the source image to preserve its aspect ratio.
+    // Ignore clicks in the viewer margin instead of recording impossible plan coordinates.
+    const imagePoint: Point = [local.x, local.y];
+    if (!isPlanImagePointWithinBounds(imagePoint, imageSize)) return null;
+    return imagePoint;
   }
 
   function handleImageClick(event: React.MouseEvent<SVGSVGElement>) {
