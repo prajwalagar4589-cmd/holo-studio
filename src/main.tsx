@@ -1016,7 +1016,7 @@ function App() {
       <p role="status">{assetStatus}</p>
     </section>
     <section className="project-panel">
-      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene plus the original imported mesh and its SHA-256 verification.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
       <div className="panel-actions">
         <button onClick={saveSceneFile}>Export scene</button>
         <label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label>
