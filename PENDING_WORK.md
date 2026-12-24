@@ -874,3 +874,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Add source-asset upload/attachment UI so users can link datasheets, drawings or supplier documents directly to part-number/material evidence.
 - Keep part-number and physical-material evidence independent. Measured status must not be assigned without a linked source asset; never describe user-entered metadata as independently verified.
 - Continue with revision-controlled BOMs, purchased-part classifications and supplier/cost integrations only when backed by explicit sources.
+
+### Manufacturing R&D — fastener metadata usability
+- Verify fasteners can be selected and edited in the browser inspector, then saved through Undo/Redo and exported in a hierarchy-aware BOM.
+- Add browser E2E coverage using a scene fixture containing at least one fastener; confirm it appears as a selectable tree row and its metadata is present in the exported CSV.
+- Keep legacy renderer geometry limited to actual parts; do not turn fasteners into fabricated mesh primitives.
