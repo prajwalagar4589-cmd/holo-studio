@@ -59,9 +59,14 @@ The local GLB/glTF/OBJ/STL importer computes a renderer-independent aggregate tr
 The UI labels the result as a mesh estimate and keeps the limitations visible. The user-provided dimension is a calibration input, not an independently verified measurement.
 
 
+## Automated integration verification — 24 December 2026
+
+GitHub Actions run #1166 passed 201 Node tests, 16 Python service tests, TypeScript/Vite production build, scene schema validation and browser E2E. The browser E2E verifies the open triangle GLB fixture is calibrated and displays surface area while withholding volume and mass.
+
+
 ## Visual section cuts
 
-The R&D imported-model viewport now supports a reversible X/Y/Z half-space clipping plane. Users can enable the cut, choose the world axis, move the plane and center it. Existing material clipping planes are preserved and restored when the feature is disabled or the asset changes.
+The R&D imported-model viewport supports a reversible X/Y/Z half-space clipping plane. Users can enable the cut, choose the world axis, move the plane and center it. Existing material clipping planes are preserved and restored when the feature is disabled or the asset changes.
 
 This is a visual inspection aid only:
 - the cut is not capped;
@@ -70,7 +75,6 @@ This is a visual inspection aid only:
 - it does not calculate volume or certify engineering suitability;
 - it is not a CAD kernel section operation.
 
-
-### Section-cut verification — 24 December 2026
+### Automated verification — 24 December 2026
 
 Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E. The E2E toggles the section cut and changes axis/offset on an imported assembly.
