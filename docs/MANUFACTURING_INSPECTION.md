@@ -93,3 +93,8 @@ The selected part inspector can save part number and physical material metadata 
 ## Per-component quantity semantics — 25 December 2026
 
 A part or fastener may specify a positive integer `attributes.quantity` (default 1; maximum 1,000,000). The BOM sums these values when identical part number, component and physical material rows are grouped. This is a count of discrete units per modeled entity; it is not an assembly-level multiplier and must not be used for length, mass, area or volume. Those require separately typed units.
+
+
+## Fasteners as first-class BOM components — 25 December 2026
+
+Fastener entities are selectable in the assembly tree and use the same evidence-aware metadata editor as parts. Their part number, physical material, quantity and provenance flow into the BOM. Typed thread, standard, diameter, length, grade and finish fields are still pending and must be sourced explicitly; geometry alone cannot establish a fastener standard or grade.
