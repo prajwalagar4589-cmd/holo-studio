@@ -822,3 +822,5 @@ Append a new entry using this template:
 - Inspector supports linking each source independently to part-number and physical-material evidence, switching to measured only when a source is linked, and downloading the original embedded bytes.
 - Supported types are PDF, PNG/JPEG/WebP, UTF-8 text/CSV/JSON, STEP and DXF; hard cap 2 MB per file. Basic format signatures/structure are checked, but authenticity, malware and technical correctness are not verified. No server upload occurs.
 - Unit tests cover type/signature checks, byte round trips, size limits and command validation. Browser E2E attaches a PDF datasheet, marks part-number evidence measured and verifies exact embedded bytes after scene export. CI still needs to execute.
+
+- Scene validation also caps total embedded source bytes at 4 MB. BOM CSV now includes separate part-number source and material source columns using linked document names, preserving provenance in spreadsheet exports.
