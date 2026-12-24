@@ -7,7 +7,8 @@ import { createPropertyTraceSession } from '../domain/property/propertyTraceSess
 type Point = [number, number];
 type RoomTrace = { id: string; name: string; pixelBoundary: Point[] };
 type Measurement = { pixelStart: Point; pixelEnd: Point; pixelDistance: number; knownLengthMeters: number };
-type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void; onSessionChange?: (session: any) => void; restoreSession?: any | null; restoredPropertyDraft?: any | null };\nexport type PropertyPlanTraceEditorHandle = { getSessionSnapshot: () => any | null };
+type Props = { imageUrl: string; imageName: string; onPropertyChange: (property: any | null) => void; onSessionChange?: (session: any) => void; restoreSession?: any | null; restoredPropertyDraft?: any | null };
+export type PropertyPlanTraceEditorHandle = { getSessionSnapshot: () => any | null };
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = '';
@@ -17,7 +18,8 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorHandle, Props>(function PropertyPlanTraceEditor(props, ref) {\n  const { imageUrl, imageName, onPropertyChange, onSessionChange, restoreSession, restoredPropertyDraft } = props;
+export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorHandle, Props>(function PropertyPlanTraceEditor(props, ref) {
+  const { imageUrl, imageName, onPropertyChange, onSessionChange, restoreSession, restoredPropertyDraft } = props;
   const svgRef = useRef<SVGSVGElement | null>(null);
   const aiRequestRef = useRef<AbortController | null>(null);
   const appliedRestoreRef = useRef<any | null>(null);
