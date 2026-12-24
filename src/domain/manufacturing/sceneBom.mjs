@@ -15,7 +15,6 @@ function csvCell(value) {
 export function buildSceneBom(scene) {
   validateScene(scene);
   const entityById = new Map(scene.entities.map((entity) => [entity.id, entity]));
-  const materialById = new Map(scene.materials.map((material) => [material.id, material]));
   const rowsByKey = new Map();
 
   for (const entity of scene.entities) {
@@ -25,8 +24,11 @@ export function buildSceneBom(scene) {
       throw new TypeError(`Part ${entity.id} has an invalid partNumber attribute`);
     }
     const partNumber = typeof rawPartNumber === 'string' ? rawPartNumber.trim() : '';
-    const materialNames = (entity.materialRefs ?? []).map((id) => materialById.get(id)?.name ?? 'Unknown material');
-    const material = materialNames.length ? materialNames.join(' / ') : '';
+    const rawMaterial = entity.attributes.material;
+    if (rawMaterial !== undefined && (typeof rawMaterial !== 'string' || rawMaterial.length > 128)) {
+      throw new TypeError(`Part ${entity.id} has an invalid material attribute`);
+    }
+    const material = typeof rawMaterial === 'string' ? rawMaterial.trim() : '';
     const component = entity.name;
     const groupingKey = partNumber
       ? `part-number:${partNumber}|component:${component}|material:${material}`
