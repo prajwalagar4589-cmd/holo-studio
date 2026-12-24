@@ -520,6 +520,12 @@ Append a new entry using this template:
 - **Next:** Verify the latest CI run; review the inspector with a closed real engineering mesh and an open mesh; only then consider STEP/native CAD support.
 
 
+### Verification follow-up — 24 December 2026
+- GitHub Actions run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed on the calibrated mesh inspector code: 201/201 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
+- Browser E2E verified the open triangle GLB calibration path: calibrated surface area is displayed, while enclosed volume and mass remain withheld.
+- PR #19 remains draft/open and stacked on PR #16. No merge was performed.
+
+
 ## 2026-12-24 — ChatGPT/Codex — Imported assembly visibility and portable persistence
 
 - **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
@@ -541,13 +547,6 @@ Append a new entry using this template:
 - **PR:** [PR #21](https://github.com/prajwalagar4589-cmd/holo-studio/pull/21), stacked on PR #20 → PR #19 → PR #16.
 - **Changes:** Added X/Y/Z world-axis half-space clipping, offset and center controls. Three.js local clipping is enabled in the R&D renderer. Existing material clipping planes are preserved and restored on cleanup. The cut is explicitly not capped and does not alter source geometry.
 - **Tests:** Added unit tests for plane construction, invalid axis/offset, shared materials, material arrays and restoration. Browser E2E toggles sectioning and changes axis/offset on an imported two-mesh GLB.
-- **Verification:** GitHub Actions run for the first implementation exposed a React Three Fiber renderer callback type mismatch; it was corrected to accept both HTMLCanvasElement and OffscreenCanvas. The corrected run is pending.
+- **Verification:** Corrected the React Three Fiber renderer factory signature to accept both HTMLCanvasElement and OffscreenCanvas. Run #1172 passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
 - **Limitations:** Visual half-space clipping only; no cap generation, section drawing, cross-sectional area, geometry rewrite or CAD tolerance validation.
-- **Next:** Verify the corrected CI run; then consider capped section geometry only with robust topology handling and tests.
-
-
-### Verification follow-up — 24 December 2026
-- The initial R3F renderer factory signature failed TypeScript; corrected to accept both `HTMLCanvasElement` and `OffscreenCanvas`.
-- GitHub Actions run [#1172](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51558020860) passed 209 Node tests, 16 Python tests, production build, schema validation and browser E2E.
-- Browser E2E toggled the section cut, changed axis and offset, then continued through assembly visibility and portable save/restore checks.
-- PR #21 remains draft/open, stacked on PR #20 → PR #19 → PR #16.
+- **Next:** Consider capped section geometry only with robust topology handling and tests.
