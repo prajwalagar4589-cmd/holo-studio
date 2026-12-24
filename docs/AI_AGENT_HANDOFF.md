@@ -505,3 +505,14 @@ Append a new entry using this template:
 - E2E covers AI concept/refinement preview, mesh import/BOM, portable package export/open, opt-in local vision room suggestions, polygon vertex drag, known-dimension calibration, 3D property draft, scan preview and first-person walkthrough.
 - All AI model responses in CI are mocked. Real Ollama/Gemma inference, Windows laptop performance, chest-mounted camera, two-hand gesture accuracy, physical activation control, microphone/earpiece routing and actual property-plan accuracy still need founder-side testing.
 - PR #15 targets `freecode/integrated-workspace`; PR #16 targets `main`. Both remain draft/open and are not merged. Older standalone activation PR #14 was closed as superseded.
+
+
+## 2026-12-25 — ChatGPT — Reject overlapping AI room proposals
+
+- **Task:** Extend local vision-model proposal validation from individual polygons to the full room set.
+- **Branch:** `codex/property-ai-room-overlap-guard-2026-12-25`, based on `codex/complete-software-build-2026-12-24`.
+- **Commits:** `b5bd1a91377e8e9d5d5f762fd9ac489794e0b13c` (room-set validator), `f135bd87218a8070ba3ab26025fc8e4cb4ac8d17` (AI proposal parser), `e70b0282ba5d739abf1d4756f9ff60f1f655a802` (editor integration), `6d7b0e84aed0e76512ad5e251af6614e07a7a473` (tests).
+- **Behaviour:** AI proposal sets now reject partial overlap and containment while allowing adjacent rooms that share a wall. The shared validator is exported from `planTraceWorkflow.mjs`.
+- **Tests:** Added regression coverage for partial overlap, containment, and adjacent shared-wall acceptance. Not run in this session; CI and production build pending.
+- **Limitations:** Geometry validation cannot establish whether the room boundaries match the source drawing. User review and scale calibration remain required.
+- **Next:** Run all tests/build; inspect boundary-touching and near-coincident edge cases; add browser tests for rejected AI proposals and accessible correction messaging.
