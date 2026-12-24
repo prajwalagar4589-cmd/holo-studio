@@ -11,7 +11,7 @@ function withPartNumbers() {
   const refill = next.entities.find((entity) => entity.id === 'pen-refill');
   body.attributes.partNumber = 'PEN-BODY-001';
   body.attributes.material = 'ABS';
-  body.attributeEvidence = { ...body.attributeEvidence, partNumber: { status: 'measured', sourceRefs: [] } };
+  body.attributeEvidence = { ...body.attributeEvidence, partNumber: { status: 'measured', sourceRefs: [] }, material: { status: 'observed' } };
   refill.attributes.partNumber = 'PEN-REFILL-001';
   refill.attributes.material = 'PP';
   return next;
@@ -26,6 +26,7 @@ test('builds hierarchy-aware BOM rows with explicit missing metadata', () => {
   assert.equal(body.quantity, 1);
   assert.equal(body.partNumberEvidence, 'measured');
   assert.equal(body.material, 'ABS');
+  assert.equal(body.materialEvidence, 'observed');
   assert.equal(body.missingMaterial, false);
   assert.deepEqual(sceneBomSummary(rows), {
     lines: 2, quantity: 2, missingPartNumbers: 0, missingMaterials: 0
@@ -64,6 +65,7 @@ test('CSV export quotes cells and neutralizes spreadsheet formulas', () => {
     material: 'Aluminium',
     hierarchyPath: 'Main assembly / Bracket',
     partNumberEvidence: 'unknown',
+    materialEvidence: 'observed',
     entityIds: ['part-a', 'part-b']
   }];
   const csv = serializeSceneBomCsv(rows);
@@ -96,4 +98,16 @@ test('does not combine a repeated part number when physical material differs', (
   const matchingRows = buildSceneBom(next).filter((row) => row.partNumber === 'PEN-BODY-001');
   assert.equal(matchingRows.length, 2);
   assert.deepEqual(matchingRows.map((row) => row.material), ['ABS', 'Aluminium']);
+});
+
+test('reports mixed evidence when grouped components have different material provenance', () => {
+  const next = withPartNumbers();
+  const copy = structuredClone(next.entities.find(entity => entity.id === 'pen-body'));
+  copy.id = 'pen-body-copy';
+  copy.attributeEvidence.material = { status: 'inferred' };
+  next.entities.push(copy);
+  next.relationships.push({ id: 'rel-assembly-body-copy', kind: 'contains', from: 'pen-assembly', to: 'pen-body-copy' });
+  const row = buildSceneBom(next).find(item => item.partNumber === 'PEN-BODY-001');
+  assert.equal(row.quantity, 2);
+  assert.equal(row.materialEvidence, 'mixed');
 });
