@@ -887,3 +887,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Add document authenticity / malware scanning only through a trusted local or explicitly configured service; never label file signature checks as authenticity verification.
 
 - Keep BOM source-name columns stable and review grouped-component cases where several source documents support one grouped row; do not imply that linked sources prove correctness.
+
+- Add browser E2E for unlink → save → remove → Undo source document lifecycle, including a blocked removal while linked. Keep the reference guard across entity, material and relationship evidence.
