@@ -212,7 +212,9 @@ try {
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
   assert.match(sceneBomCsv, /"ABS"/);
   assert.match(sceneBomCsv, /Material evidence/);
-  assert.match(sceneBomCsv, /"observed","observed"/);
+  assert.match(sceneBomCsv, /Part number sources/);
+  assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
+  assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
