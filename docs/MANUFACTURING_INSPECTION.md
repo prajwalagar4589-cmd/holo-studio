@@ -83,3 +83,11 @@ Reparenting preserves the complete world matrix by converting between parent coo
 ## Draft hierarchy-aware BOM export — 25 December 2026
 
 The manufacturing workspace can export a CSV BOM from canonical part and fastener entities. It includes part number, component, quantity, material, full hierarchy path, evidence status and entity IDs. Grouping occurs only when part number, component and material match; missing part numbers remain separate rows and are reported. CSV formula-like cells are neutralized. The export is a draft and does not infer cost, supplier, compliance or engineering approval. Validate against manually reviewed assemblies before production use.
+
+
+## Evidence-aware BOM metadata editing — 25 December 2026
+
+- The inspector can edit a selected part/fastener's part number and physical material. Values are stored in canonical entity attributes and used by the hierarchy-aware scene BOM.
+- Physical material is distinct from renderer material references and colour swatches. The BOM reads `attributes.material`; visual appearance is never treated as physical material evidence.
+- Each saved value carries an evidence state. User-entered values default to `observed`; `measured` requires at least one linked source asset. The UI does not claim to verify the values.
+- Metadata changes use a validated canonical scene command and are undoable. BOM export continues to keep unnumbered parts separate and reports missing identifiers/materials.
