@@ -639,3 +639,15 @@ Append a new entry using this template:
 - The test job passed `npm test`, `npm run build`, scene schema JSON validation and Python service tests.
 - The browser E2E job passed. It calibrated a two-node imported GLB, edited one node's position/rotation/scale, exported the visible assembly, inspected the binary GLB/JSON node transforms, and continued through portable project save/reopen.
 - This verifies the deterministic fixture path only. Representative OBJ/STL/GLB material fidelity, large assemblies and target-device performance remain untested.
+
+
+## 2026-12-24 — ChatGPT — Manual property scan registration overlay
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Connect the real-estate track's local scan preview to the traced semantic property draft through a user-calibrated manual registration workflow.
+- **Branch:** `codex/property-scan-registration`, stacked on PR #25 → PR #24 → PR #23.
+- **Changes:** Added longest-extent calibration from source coordinates to metres, manual X/Y/Z metre translation and Y-axis rotation, and a combined property/scan overlay in the orbitable viewport. The scan is cloned and the original source asset is left unchanged. Without calibration, the existing standalone scan preview remains.
+- **Files changed:** `src/domain/property/scanRegistration.mjs`, `src/property/PropertyViewport.tsx`, `src/main.tsx`, `src/style.css`, `tests/scanRegistration.test.mjs`, `tests/browser/import.e2e.mjs`, property reconstruction/real-estate docs, README and status/backlog.
+- **Privacy/accuracy:** Scan files remain local. The supplied dimension determines scale; alignment is manual and session-only. This is not photogrammetry, photo-to-3D reconstruction, surveying or AI semantic reconstruction.
+- **Verification:** Full CI and browser E2E pending on the new stacked PR.
+- **Review focus:** Confirm scan metre conversion, pose controls, combined viewport camera and cleanup when closing/replacing the scan.
