@@ -177,7 +177,8 @@ try {
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
   await page.getByLabel('Part number').fill('HS-HOUSING-001');
   await page.getByLabel('Physical material').selectOption('ABS');
-  await page.getByLabel('Metadata evidence').selectOption('observed');
+  await page.getByLabel('Part number evidence').selectOption('observed');
+  await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
@@ -189,6 +190,8 @@ try {
   const sceneBomCsv = await readFile(sceneBomPath, 'utf8');
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
   assert.match(sceneBomCsv, /"ABS"/);
+  assert.match(sceneBomCsv, /Material evidence/);
+  assert.match(sceneBomCsv, /"observed","observed"/);
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
