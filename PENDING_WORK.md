@@ -771,3 +771,15 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 
 - [x] GitHub Actions run #51592346339 passed Node tests, production build, scene schema validation, Python service tests and browser E2E.
 - [ ] Build a complete local property project package with floor-plan evidence, semantic room geometry, scan source and registration metadata.
+
+
+## Added follow-up — Portable property project package (24 December 2026)
+
+- [x] Define bounded local ZIP package with project metadata and validated 3D property geometry.
+- [x] Include original bytes for all evidence assets and verify SHA-256 on save and open.
+- [x] Preserve optional scan calibration/pose bound to the matching scan hash.
+- [x] Add Real-estate Studio Save/Open controls and restore evidence, plan image, generated draft and scan preview.
+- [x] Add unit tests for round-trip and integrity rejection.
+- [ ] Verify CI on this branch head and manually exercise browser Save/Open with actual floor-plan and scan files.
+- [ ] Persist unfinished trace-editor session (calibration measurements, room polygons, entry room and opening annotations).
+- [ ] Add recovery/autosave and project version history after package format stabilizes.
