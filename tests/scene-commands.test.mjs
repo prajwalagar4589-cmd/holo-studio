@@ -352,3 +352,36 @@ test('measured metadata requires a valid linked source for each measured field',
   assert.deepEqual(body.attributeEvidence.partNumber.sourceRefs, ['supplier-spec']);
   assert.equal(body.attributeEvidence.material.status, 'observed');
 });
+
+test('entity.updatePartMetadata supports fastener entities as first-class BOM components', () => {
+  const source = structuredClone(scene);
+  const fastener = structuredClone(source.entities.find(entity => entity.id === 'pen-body'));
+  fastener.id = 'pen-fastener';
+  fastener.kind = 'fastener';
+  fastener.name = 'Barrel retaining clip';
+  fastener.attributes = { primitive: 'torus' };
+  fastener.attributeEvidence = {};
+  source.entities.push(fastener);
+  source.relationships.push({
+    id: 'rel-assembly-fastener',
+    kind: 'contains',
+    from: 'pen-assembly',
+    to: 'pen-fastener'
+  });
+  const next = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-fastener',
+    partNumber: 'CLIP-001',
+    material: 'Spring steel',
+    quantity: 2,
+    partNumberEvidenceStatus: 'observed',
+    materialEvidenceStatus: 'inferred'
+  });
+  const saved = next.entities.find(entity => entity.id === 'pen-fastener');
+  assert.equal(saved.attributes.partNumber, 'CLIP-001');
+  assert.equal(saved.attributes.material, 'Spring steel');
+  assert.equal(saved.attributes.quantity, 2);
+  assert.equal(saved.attributeEvidence.partNumber.status, 'observed');
+  assert.equal(saved.attributeEvidence.material.status, 'inferred');
+  assert.equal(validateScene(next), next);
+});
