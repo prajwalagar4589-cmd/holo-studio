@@ -384,5 +384,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 
 ### Verification follow-up — 24 December 2026
 - Run #1153 passed Node tests, TypeScript/Vite build, schema validation, Python tests and browser E2E.
-- Updated least-privilege/reproducible CI workflow was verified by run #1154: all jobs passed, including browser E2E.
+- Updated least-privilege/reproducible CI workflow was verified by run #1159: all jobs passed, including browser E2E.
 - PR #18 remains open/draft and has not been merged.
