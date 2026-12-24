@@ -524,3 +524,16 @@ Append a new entry using this template:
 - GitHub Actions run [#1166](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556133675) passed on the calibrated mesh inspector code: 201/201 Node tests, 16/16 Python tests, TypeScript/Vite build, schema validation and browser E2E.
 - Browser E2E verified the open triangle GLB calibration path: calibrated surface area is displayed, while enclosed volume and mass remain withheld.
 - PR #19 remains draft/open and stacked on PR #16. No merge was performed.
+
+
+## 2026-12-24 — ChatGPT/Codex — Imported assembly visibility and portable persistence
+
+- **From / to:** ChatGPT/Codex → Prajwal, Claude and Freecode.
+- **Task:** Make imported manufacturing assemblies inspectable component-by-component and preserve reversible visibility edits in portable projects.
+- **Branch:** `codex/imported-assembly-visibility`.
+- **PR:** [PR #20](https://github.com/prajwalagar4589-cmd/holo-studio/pull/20), stacked on PR #19 → PR #16.
+- **Changes:** Added per-mesh Hide/Show, Isolate and Show all/reset controls. Overrides use validated child-index paths and preserve original source bytes. Portable package manifest v2 stores validated imported-node overrides; version 1 remains readable. Restoring a package verifies source SHA-256 before applying overrides. Component list displays the first 500 mesh nodes; isolate is guarded by the 5,000 override limit.
+- **Files:** `src/main.tsx`, `src/domain/scene/portableProject.mjs`, `src/assetOverrides.mjs` (existing validated override helpers), `src/style.css`, `tests/portable-project.test.mjs`, `tests/browser/import.e2e.mjs`, `docs/PORTABLE_PROJECT_FORMAT.md`, `docs/IMPORT_EXPORT_MATRIX.md`.
+- **Verification:** [Run #1170](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51556919525) passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E. Browser E2E hides and isolates two GLB mesh components, saves a portable project, reopens it and verifies the hidden state is restored.
+- **Limitations:** This is visibility control, not a full CAD feature tree, component transform editor, assembly constraints or native mesh rewrite/export. Child-index paths are stable only for the same source asset hierarchy. The portable file stores original bytes plus overrides.
+- **Next:** Review PR #20 after PR #19 and PR #16; add component transforms only with undo/redo and portable round-trip coverage. Then implement section analysis and STEP/native CAD support.

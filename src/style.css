@@ -92,6 +92,16 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .asset-analysis-controls input,.asset-analysis-controls select{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #416780;border-radius:6px;background:#0b1823;color:#e1eff8}
 .asset-analysis{margin:12px 0;padding:10px;border:1px solid #31546b;border-radius:8px;background:#0b1d2a}
 .asset-analysis .metric-grid{margin-top:0}
+.asset-tree{margin:14px 0;padding:10px;border:1px solid #31546b;border-radius:8px;background:#0b1d2a}
+.asset-tree-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;color:#a6e5ff;font-size:13px}
+.asset-tree-header button,.asset-tree-row button{padding:5px 8px;font-size:11px}
+.asset-tree-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #29475e}
+.asset-tree-row>div:first-child{min-width:0}
+.asset-tree-row b,.asset-tree-row small{display:block;overflow-wrap:anywhere}
+.asset-tree-row b{color:#eaf7ff;font-size:12px}
+.asset-tree-row small{color:#7398ad;font-size:10px}
+.asset-tree-row>div:last-child{display:flex;flex-shrink:0;gap:5px}
+
 @media(max-width:700px){.asset-analysis-controls{grid-template-columns:1fr}.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .file-picker{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #416780;border-radius:6px;background:#19374b;color:#e1eff8;font-size:13px;cursor:pointer}
