@@ -578,3 +578,11 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added a manufacturing workspace Export manufacturing BOM action with a download and visible completeness summary.
 - Added unit tests and browser E2E for export. Branch `codex/scene-bom-export` is stacked on PR #40; CI pending.
 - This is a draft BOM, not ERP/MRP integration or a costed procurement BOM.
+
+
+## 25 December 2026 — Evidence-aware BOM metadata editing
+
+- Added canonical part metadata editing for part number and physical material, including evidence status and optional source references. Changes are undoable.
+- Measured status requires linked source assets; user-entered values default to observed. UI explicitly states that Holo Studio does not independently verify entered metadata.
+- Scene BOM now uses physical `attributes.material`, not render material references or color swatches.
+- Added inspector UI, unit tests and browser download-content assertions. Branch `codex/part-metadata-editor` is stacked on PR #41; CI pending.
