@@ -1,3 +1,4 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { validateScene } from './validateScene.mjs';
 
 function nextRelationshipId(scene) {
@@ -13,6 +14,88 @@ function nextRelationshipId(scene) {
   let relationshipId = `rel-contains-${index}`;
   while (usedIds.has(relationshipId)) relationshipId = `rel-contains-${++index}`;
   return relationshipId;
+}
+
+function entityWorldMatrix(entity, entitiesById) {
+  const chain = [];
+  let current = entity;
+  while (current) {
+    chain.push(current);
+    current = current.parentId ? entitiesById.get(current.parentId) : null;
+  }
+  const world = new Matrix4();
+  for (const item of chain.reverse()) {
+    world.multiply(new Matrix4().compose(
+      new Vector3(...item.transform.translation),
+      new Quaternion(...item.transform.rotation),
+      new Vector3(...item.transform.scale)
+    ));
+  }
+  return world;
+}
+
+function reparentEntity(scene, entity, command) {
+  if (!Object.hasOwn(command, 'parentId')) throw new TypeError('parentId is required; use null to move the entity to the scene root');
+  const parentId = command.parentId;
+  if (parentId !== null && (typeof parentId !== 'string' || !parentId.trim())) {
+    throw new TypeError('parentId must be a non-empty assembly ID or null');
+  }
+  if (parentId === entity.id) throw new Error('An entity cannot parent itself');
+  if (!['assembly', 'part', 'fastener'].includes(entity.kind)) {
+    throw new Error('Only assembly, part and fastener entities can be reparented');
+  }
+  const existingContains = scene.relationships.filter(relationship => relationship.kind === 'contains' && relationship.to === entity.id);
+  const previousContains = existingContains[0];
+  const containmentAlreadyMatches = parentId === null
+    ? existingContains.length === 0
+    : existingContains.length === 1 && previousContains?.from === parentId;
+  if (parentId === (entity.parentId ?? null) && containmentAlreadyMatches) return;
+
+  const entitiesById = new Map(scene.entities.map(item => [item.id, item]));
+  let newParent = null;
+  if (parentId !== null) {
+    newParent = entitiesById.get(parentId);
+    if (!newParent) throw new Error('Unknown parent assembly');
+    if (newParent.kind !== 'assembly') throw new Error('Parent must be an assembly');
+    let ancestor = newParent;
+    while (ancestor) {
+      if (ancestor.id === entity.id) throw new Error('Cannot move an entity into its own descendant');
+      ancestor = ancestor.parentId ? entitiesById.get(ancestor.parentId) : null;
+    }
+  }
+
+  const oldWorld = entityWorldMatrix(entity, entitiesById);
+  const parentWorld = newParent ? entityWorldMatrix(newParent, entitiesById) : new Matrix4();
+  const determinant = parentWorld.determinant();
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
+    throw new Error('Target assembly has a singular world transform');
+  }
+  const local = parentWorld.clone().invert().multiply(oldWorld);
+  const position = new Vector3();
+  const rotation = new Quaternion();
+  const scale = new Vector3();
+  local.decompose(position, rotation, scale);
+  const recomposed = new Matrix4().compose(position, rotation, scale);
+  const magnitude = Math.max(1, ...local.elements.map(value => Math.abs(value)));
+  const error = Math.max(...local.elements.map((value, index) => Math.abs(value - recomposed.elements[index])));
+  if (!Number.isFinite(error) || error / magnitude > 1e-8) {
+    throw new Error('Cannot preserve the world transform under this assembly because it would require shear');
+  }
+
+  if (parentId === null) delete entity.parentId;
+  else entity.parentId = parentId;
+  entity.transform = {
+    translation: position.toArray(),
+    rotation: rotation.normalize().toArray(),
+    scale: scale.toArray()
+  };
+
+  scene.relationships = scene.relationships.filter(relationship => !(relationship.kind === 'contains' && relationship.to === entity.id));
+  if (parentId !== null) {
+    scene.relationships.push(previousContains
+      ? { ...previousContains, from: parentId, to: entity.id }
+      : { id: nextRelationshipId(scene), kind: 'contains', from: parentId, to: entity.id });
+  }
 }
 
 function multiplyQuaternions(a, b) {
@@ -91,29 +174,7 @@ export function applySceneCommand(scene, command) {
   if (!entity) throw new Error('Unknown entity');
 
   if (command.type === 'entity.reparent') {
-    if (command.parentId !== null && typeof command.parentId !== 'string') {
-      throw new TypeError('parentId must be an assembly ID or null');
-    }
-    if (!['assembly', 'part', 'fastener'].includes(entity.kind)) {
-      throw new Error('Only assembly, part and fastener entities can be reparented in the manufacturing workspace');
-    }
-    const nextParent = command.parentId === null ? null : next.entities.find((item) => item.id === command.parentId);
-    if (command.parentId !== null && !nextParent) throw new Error('Unknown parent assembly');
-    if (nextParent && nextParent.kind !== 'assembly') throw new Error('Parent must be an assembly');
-    if (nextParent?.id === entity.id) throw new Error('An entity cannot parent itself');
-
-    if (command.parentId === null) delete entity.parentId;
-    else entity.parentId = command.parentId;
-
-    const previousContains = next.relationships.find((relationship) => relationship.kind === 'contains' && relationship.to === entity.id);
-    next.relationships = next.relationships.filter((relationship) => !(relationship.kind === 'contains' && relationship.to === entity.id));
-    if (command.parentId !== null) {
-      if (previousContains) {
-        next.relationships.push({ ...previousContains, from: command.parentId, to: entity.id });
-      } else {
-        next.relationships.push({ id: nextRelationshipId(next), kind: 'contains', from: command.parentId, to: entity.id });
-      }
-    }
+    reparentEntity(next, entity, command);
   } else if (command.type === 'entity.translate') {
     if (!Array.isArray(command.delta) || command.delta.length !== 3 || !command.delta.every(Number.isFinite)) {
       throw new TypeError('delta must contain three finite numbers');
