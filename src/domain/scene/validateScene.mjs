@@ -162,7 +162,7 @@ export function validateScene(scene) {
       fail(`${field}.mediaType is invalid`);
     }
     if (asset.sha256 !== undefined && !/^[a-fA-F0-9]{64}$/.test(asset.sha256)) fail(`${field}.sha256 is invalid`);
-    if (asset.name !== undefined && (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200 || /[\\/\\0]/.test(asset.name))) {
+    if (asset.name !== undefined && (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200 || asset.name.includes('/') || asset.name.includes('\\\\') || asset.name.includes('\0'))) {
       fail(`${field}.name is invalid`);
     }
     if (asset.embeddedData !== undefined) {
