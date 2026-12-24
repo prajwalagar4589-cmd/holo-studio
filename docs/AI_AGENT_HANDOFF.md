@@ -816,3 +816,13 @@ Append a new entry using this template:
 - Kept the legacy geometry renderer's `parts` collection restricted to `kind: part`; fasteners remain canonical BOM components without being coerced into the old pen primitive renderer.
 - Added a domain regression test and browser E2E coverage for saving fastener metadata and verifying it in the exported BOM CSV.
 - Verification still required: run unit tests, production build, schema/Python checks and the browser E2E. Do not mark this change verified until CI passes.
+
+## 25 December 2026 — Embedded manufacturing source documents
+- Added a validated `source_document` asset helper and undoable `asset.attachSourceDocument` command. Attachments are embedded in scene JSON as base64 with filename, media type and SHA-256.
+- Inspector supports linking each source independently to part-number and physical-material evidence, switching to measured only when a source is linked, and downloading the original embedded bytes.
+- Supported types are PDF, PNG/JPEG/WebP, UTF-8 text/CSV/JSON, STEP and DXF; hard cap 2 MB per file. Basic format signatures/structure are checked, but authenticity, malware and technical correctness are not verified. No server upload occurs.
+- Unit tests cover type/signature checks, byte round trips, size limits and command validation. Browser E2E attaches a PDF datasheet, marks part-number evidence measured and verifies exact embedded bytes after scene export. CI still needs to execute.
+
+- Scene validation also caps total embedded source bytes at 4 MB. BOM CSV now includes separate part-number source and material source columns using linked document names, preserving provenance in spreadsheet exports.
+
+- Added safe source-document removal. The command rejects deletion while entity, material or relationship evidence references the asset; after unlinking/saving, removal is undoable. BOM CSV exports the names of linked sources in separate evidence columns.

@@ -149,6 +149,7 @@ export function validateScene(scene) {
     if (material.evidence !== undefined) checkEvidence(material.evidence, `${field}.evidence`);
   }
 
+  let totalEmbeddedSourceBytes = 0;
   for (const [index, asset] of scene.assets.entries()) {
     const field = `assets[${index}]`;
     if (!isObject(asset)) fail(`${field} must be an object`);
@@ -161,6 +162,22 @@ export function validateScene(scene) {
       fail(`${field}.mediaType is invalid`);
     }
     if (asset.sha256 !== undefined && !/^[a-fA-F0-9]{64}$/.test(asset.sha256)) fail(`${field}.sha256 is invalid`);
+    if (asset.name !== undefined && (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200 || asset.name.includes('/') || asset.name.includes('\\\\') || asset.name.includes('\0'))) {
+      fail(`${field}.name is invalid`);
+    }
+    if (asset.embeddedData !== undefined) {
+      if (asset.kind !== 'source_document' || !isObject(asset.embeddedData) || asset.embeddedData.encoding !== 'base64'
+          || typeof asset.embeddedData.data !== 'string' || asset.embeddedData.data.length === 0 || asset.embeddedData.data.length > 2796204
+          || asset.embeddedData.data.length % 4 !== 0
+          || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(asset.embeddedData.data)) {
+        fail(`${field}.embeddedData is invalid or exceeds the 2 MB source-document limit`);
+      }
+      const padding = asset.embeddedData.data.endsWith('==') ? 2 : asset.embeddedData.data.endsWith('=') ? 1 : 0;
+      const decodedBytes = asset.embeddedData.data.length / 4 * 3 - padding;
+      if (decodedBytes > 2 * 1024 * 1024) fail(`${field}.embeddedData exceeds the 2 MB per-document limit`);
+      totalEmbeddedSourceBytes += decodedBytes;
+      if (totalEmbeddedSourceBytes > 4 * 1024 * 1024) fail('embedded source documents exceed the 4 MB total scene limit');
+    }
   }
 
   for (const [index, revision] of (scene.revisions ?? []).entries()) {

@@ -377,3 +377,80 @@ test('entity.updatePartMetadata supports fastener entities as first-class BOM co
   assert.equal(saved.attributeEvidence.material.status, 'inferred');
   assert.equal(validateScene(next), next);
 });
+
+
+test('asset.attachSourceDocument embeds a validated source document immutably', () => {
+  const source = structuredClone(scene);
+  const asset = {
+    id: 'supplier-drawing',
+    kind: 'source_document',
+    uri: 'local-source://supplier-drawing',
+    mediaType: 'application/pdf',
+    sha256: 'a'.repeat(64),
+    name: 'supplier drawing.pdf',
+    embeddedData: { encoding: 'base64', data: 'JVBERi0xLjQ=' }
+  };
+  const next = applySceneCommand(source, { type: 'asset.attachSourceDocument', asset });
+  assert.equal(next.assets.at(-1).id, 'supplier-drawing');
+  assert.deepEqual(source.assets, scene.assets);
+  assert.equal(validateScene(next), next);
+  assert.throws(() => applySceneCommand(next, { type: 'asset.attachSourceDocument', asset }), /already exists/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'asset.attachSourceDocument',
+    asset: { ...asset, embeddedData: { encoding: 'base64', data: 'not base64!' } }
+  }), /embeddedData is invalid/);
+});
+
+test('scene validation rejects null embedded payloads without throwing a runtime type error', () => {
+  const invalid = structuredClone(scene);
+  invalid.assets.push({
+    id: 'null-embedded', kind: 'source_document', uri: 'local-source://null-embedded',
+    mediaType: 'application/pdf', embeddedData: null
+  });
+  assert.throws(() => validateScene(invalid), /embeddedData is invalid/);
+});
+
+test('asset.detachSourceDocument prevents dangling evidence references and supports undoable removal', () => {
+  const source = structuredClone(scene);
+  const asset = {
+    id: 'supplier-sheet', kind: 'source_document', uri: 'local-source://supplier-sheet',
+    mediaType: 'application/pdf', sha256: 'b'.repeat(64), name: 'supplier sheet.pdf'
+  };
+  source.assets.push(asset);
+  const linked = applySceneCommand(source, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1002', material: 'ABS',
+    partNumberEvidenceStatus: 'measured', partNumberSourceRefs: [asset.id]
+  });
+  assert.throws(() => applySceneCommand(linked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  }), /Cannot remove a source document while it is linked/);
+  const unlinked = applySceneCommand(linked, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: 'PN-1002', material: 'ABS',
+    partNumberEvidenceStatus: 'observed', partNumberSourceRefs: []
+  });
+  const removed = applySceneCommand(unlinked, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  });
+  assert.equal(removed.assets.some(item => item.id === asset.id), false);
+  assert.equal(source.assets.some(item => item.id === asset.id), true);
+  assert.throws(() => applySceneCommand(removed, {
+    type: 'asset.detachSourceDocument', assetId: asset.id
+  }), /Unknown source document asset/);
+});
+
+test('scene validation enforces per-document and total embedded source byte limits', () => {
+  const makeAsset = (id, data) => ({
+    id, kind: 'source_document', uri: `local-source://${id}`, mediaType: 'application/pdf',
+    embeddedData: { encoding: 'base64', data }
+  });
+  const oversizedDocument = structuredClone(scene);
+  oversizedDocument.assets.push(makeAsset('too-large', 'A'.repeat(2796204)));
+  assert.throws(() => validateScene(oversizedDocument), /2 MB per-document limit/);
+
+  const overTotal = structuredClone(scene);
+  const twoMbBase64 = Buffer.alloc(2 * 1024 * 1024).toString('base64');
+  overTotal.assets.push(makeAsset('source-a', twoMbBase64), makeAsset('source-b', twoMbBase64), makeAsset('source-c', 'AQ=='));
+  assert.throws(() => validateScene(overTotal), /4 MB total scene limit/);
+});

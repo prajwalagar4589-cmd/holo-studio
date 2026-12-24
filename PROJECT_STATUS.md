@@ -589,3 +589,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Corrected a UI gap in the evidence-aware BOM editor: the scene command supported both parts and fasteners, but the assembly tree only made parts selectable.
 - Fasteners now render as selectable hierarchy rows and open the same metadata inspector. Legacy pen geometry rendering remains part-only.
 - Added a fastener metadata command regression test and browser E2E coverage that creates a fastener scene, edits metadata and checks BOM export. CI/build/browser validation pending.
+
+## 25 December 2026 — Manufacturing source-document evidence
+- Implemented local embedded source-document attachment for parts and fasteners. Users can link documents separately to part-number and material metadata, then mark evidence measured only when linked.
+- Documents are retained in the scene export with SHA-256, file name and media type. Per-file limit 2 MB; PDF/image signatures and text formats receive basic checks. No upload to a server.
+- Unit and browser regression coverage added; execution/CI pending.
+
+- Added safe source removal with reference guards and Undo. BOM CSV now exports part-number and material source document names separately.
