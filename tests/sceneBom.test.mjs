@@ -111,3 +111,35 @@ test('reports mixed evidence when grouped components have different material pro
   assert.equal(row.quantity, 2);
   assert.equal(row.materialEvidence, 'mixed');
 });
+
+test('uses per-component quantity overrides and sums them in BOM totals', () => {
+  const next = withPartNumbers();
+  next.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 3;
+  next.entities.find(entity => entity.id === 'pen-refill').attributes.quantity = 2;
+  const rows = buildSceneBom(next);
+  assert.equal(rows.find(row => row.partNumber === 'PEN-BODY-001').quantity, 3);
+  assert.equal(rows.find(row => row.partNumber === 'PEN-REFILL-001').quantity, 2);
+  assert.equal(sceneBomSummary(rows).quantity, 5);
+});
+
+test('sums per-entity quantities when identical BOM rows are grouped', () => {
+  const next = withPartNumbers();
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  body.attributes.quantity = 3;
+  const copy = structuredClone(body);
+  copy.id = 'pen-body-copy';
+  copy.attributes.quantity = 4;
+  next.entities.push(copy);
+  next.relationships.push({ id: 'rel-assembly-body-copy', kind: 'contains', from: 'pen-assembly', to: 'pen-body-copy' });
+  const row = buildSceneBom(next).find(item => item.partNumber === 'PEN-BODY-001');
+  assert.equal(row.quantity, 7);
+  assert.deepEqual(row.entityIds, ['pen-body', 'pen-body-copy']);
+});
+
+test('rejects non-positive, fractional and excessive BOM quantities', () => {
+  for (const quantity of [0, -1, 1.5, 1000001, '2']) {
+    const next = structuredClone(fixture);
+    next.entities.find(entity => entity.id === 'pen-body').attributes.quantity = quantity;
+    assert.throws(() => buildSceneBom(next), /invalid BOM quantity/);
+  }
+});

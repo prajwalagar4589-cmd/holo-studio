@@ -810,3 +810,9 @@ Append a new entry using this template:
 - Separate part-number/material evidence states are supported. `measured` requires a valid linked asset reference; the source content is not independently verified by Holo Studio.
 - BOM CSV now uses physical material metadata rather than renderer material refs and exports both part-number and material evidence statuses, including `mixed` for grouped rows with differing provenance.
 - Browser E2E fills part number/material/evidence, saves a scene revision, exports CSV and checks the downloaded contents. CI pending.
+
+
+## 25 December 2026 — Per-component BOM quantity
+- Added positive integer `attributes.quantity` to part/fastener metadata. Defaults to 1 and is bounded to 1,000,000.
+- `buildSceneBom` now sums per-entity quantities when grouping identical part number + component + material; summary units reflect the summed quantity. Invalid values are rejected.
+- Browser E2E sets a component quantity to 3 and checks both exported scene JSON and BOM CSV. Assembly-level multipliers and dimensional units remain out of scope. CI pending.

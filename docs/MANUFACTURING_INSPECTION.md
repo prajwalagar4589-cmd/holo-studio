@@ -88,3 +88,8 @@ The manufacturing workspace can export a CSV BOM from canonical part and fastene
 ## Evidence-aware BOM metadata — 25 December 2026
 
 The selected part inspector can save part number and physical material metadata as undoable scene revisions. Part-number and material evidence are tracked independently. `measured` requires a linked source asset, but Holo Studio does not verify the source's contents or the truth of user-entered values. BOM export uses physical material metadata, includes both evidence columns, and marks grouped rows as `mixed` when provenance differs. Visual preview material is a separate what-if control.
+
+
+## Per-component quantity semantics — 25 December 2026
+
+A part or fastener may specify a positive integer `attributes.quantity` (default 1; maximum 1,000,000). The BOM sums these values when identical part number, component and physical material rows are grouped. This is a count of discrete units per modeled entity; it is not an assembly-level multiplier and must not be used for length, mass, area or volume. Those require separately typed units.

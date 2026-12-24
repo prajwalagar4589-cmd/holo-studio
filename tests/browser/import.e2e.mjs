@@ -178,6 +178,7 @@ try {
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
+  await page.getByLabel('Quantity per modeled component').fill('3');
   await page.getByLabel('Part number evidence').selectOption('observed');
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
@@ -190,6 +191,7 @@ try {
   const savedHousing = metadataSceneDocument.scene.entities.find(entity => entity.name === 'housing');
   assert.equal(savedHousing.attributes.partNumber, 'HS-HOUSING-001');
   assert.equal(savedHousing.attributes.material, 'ABS');
+  assert.equal(savedHousing.attributes.quantity, 3);
   assert.equal(savedHousing.attributeEvidence.partNumber.status, 'observed');
   assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
@@ -200,10 +202,11 @@ try {
   await sceneBomDownload.saveAs(sceneBomPath);
   const sceneBomCsv = await readFile(sceneBomPath, 'utf8');
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
+  assert.match(sceneBomCsv, /"HS-HOUSING-001","housing","3"/);
   assert.match(sceneBomCsv, /"ABS"/);
   assert.match(sceneBomCsv, /Material evidence/);
   assert.match(sceneBomCsv, /"observed","observed"/);
-  await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
+  await page.getByText(/Draft manufacturing BOM exported: 4 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   assert.equal(await housingNode.evaluate(element => element.parentElement.style.paddingLeft), '12px');
   await page.getByLabel('Reparent selected item to assembly').selectOption('');
   await page.getByRole('button', { name: 'Reparent selected' }).click();

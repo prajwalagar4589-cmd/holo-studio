@@ -141,6 +141,7 @@ function App() {
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [partNumberDraft, setPartNumberDraft] = useState('');
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
+  const [bomQuantityDraft, setBomQuantityDraft] = useState('1');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [variants, setVariants] = useState<any[]>([]);
@@ -896,9 +897,10 @@ function App() {
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
+    setBomQuantityDraft(String(selectedPart?.attributes?.quantity ?? 1));
     setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
-  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
+  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributes?.quantity, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
@@ -1165,6 +1167,7 @@ function App() {
         entityId: selectedPart.id,
         partNumber: partNumberDraft.trim() || null,
         material: bomMaterialDraft.trim() || null,
+        quantity: Number(bomQuantityDraft),
         partNumberEvidenceStatus,
         materialEvidenceStatus,
         partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
@@ -1465,6 +1468,8 @@ function App() {
               {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
+            <label className="field-label" htmlFor="bom-quantity">Quantity per modeled component</label>
+            <input id="bom-quantity" type="number" min="1" max="1000000" step="1" value={bomQuantityDraft} onChange={(event) => setBomQuantityDraft(event.target.value)} />
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
             <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
               {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}

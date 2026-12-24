@@ -874,3 +874,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Add source-asset upload/attachment UI so users can link datasheets, drawings or supplier documents directly to part-number/material evidence.
 - Keep part-number and physical-material evidence independent. Measured status must not be assigned without a linked source asset; never describe user-entered metadata as independently verified.
 - Continue with revision-controlled BOMs, purchased-part classifications and supplier/cost integrations only when backed by explicit sources.
+
+
+### BOM quantity follow-up
+- Add assembly-level quantity multipliers only after defining whether they multiply all descendant part/fastener quantities and how nested assemblies compose.
+- Keep part/fastener quantity a positive integer; no fractional units. For stock length, area, mass or fluid volume, add separate typed units rather than overloading this count.

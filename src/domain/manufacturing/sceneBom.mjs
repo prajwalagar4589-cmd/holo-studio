@@ -29,6 +29,11 @@ export function buildSceneBom(scene) {
       throw new TypeError(`Part ${entity.id} has an invalid material attribute`);
     }
     const material = typeof rawMaterial === 'string' ? rawMaterial.trim() : '';
+    const rawQuantity = entity.attributes.quantity;
+    if (rawQuantity !== undefined && (!Number.isSafeInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > 1000000)) {
+      throw new RangeError(`Part ${entity.id} has an invalid BOM quantity`);
+    }
+    const quantity = rawQuantity ?? 1;
     const component = entity.name;
     const groupingKey = partNumber
       ? `part-number:${partNumber}|component:${component}|material:${material}`
@@ -59,7 +64,7 @@ export function buildSceneBom(scene) {
       };
       rowsByKey.set(groupingKey, row);
     }
-    row.quantity += 1;
+    row.quantity += quantity;
     if (!row.hierarchyPaths.includes(hierarchyPath)) row.hierarchyPaths.push(hierarchyPath);
     row.entityIds.push(entity.id);
     if (row.partNumberEvidence !== partNumberEvidence) row.partNumberEvidence = 'mixed';
