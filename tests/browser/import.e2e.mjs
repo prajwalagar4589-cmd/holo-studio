@@ -185,7 +185,7 @@ try {
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
-  await page.getByLabel('Part number evidence').selectOption('observed');
+  await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
@@ -197,9 +197,8 @@ try {
   const savedHousing = metadataSceneDocument.scene.entities.find(entity => entity.name === 'housing');
   assert.equal(savedHousing.attributes.partNumber, 'HS-HOUSING-001');
   assert.equal(savedHousing.attributes.material, 'ABS');
-  assert.equal(savedHousing.attributeEvidence.partNumber.status, 'observed');
-  assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
   assert.equal(savedHousing.attributeEvidence.partNumber.status, 'measured');
+  assert.equal(savedHousing.attributeEvidence.material.status, 'observed');
   const sourceAsset = metadataSceneDocument.scene.assets.find(asset => asset.id === savedHousing.attributeEvidence.partNumber.sourceRefs[0]);
   assert.equal(sourceAsset.name, 'supplier-datasheet.pdf');
   assert.deepEqual(Buffer.from(sourceAsset.embeddedData.data, 'base64'), sourceDocumentBytes);
