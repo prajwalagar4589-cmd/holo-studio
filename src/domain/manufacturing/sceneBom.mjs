@@ -43,7 +43,8 @@ export function buildSceneBom(scene) {
       current = current.parentId ? entityById.get(current.parentId) : null;
     }
     const hierarchyPath = hierarchy.join(' / ');
-    const evidence = entity.attributeEvidence?.partNumber?.status ?? 'unknown';
+    const partNumberEvidence = entity.attributeEvidence?.partNumber?.status ?? 'unknown';
+    const materialEvidence = entity.attributeEvidence?.material?.status ?? 'unknown';
     let row = rowsByKey.get(groupingKey);
     if (!row) {
       row = {
@@ -53,14 +54,16 @@ export function buildSceneBom(scene) {
         material,
         hierarchyPaths: [],
         entityIds: [],
-        partNumberEvidence: evidence
+        partNumberEvidence,
+        materialEvidence
       };
       rowsByKey.set(groupingKey, row);
     }
     row.quantity += 1;
     if (!row.hierarchyPaths.includes(hierarchyPath)) row.hierarchyPaths.push(hierarchyPath);
     row.entityIds.push(entity.id);
-    if (row.partNumberEvidence !== evidence) row.partNumberEvidence = 'mixed';
+    if (row.partNumberEvidence !== partNumberEvidence) row.partNumberEvidence = 'mixed';
+    if (row.materialEvidence !== materialEvidence) row.materialEvidence = 'mixed';
   }
 
   return [...rowsByKey.values()].map((row) => ({
@@ -81,7 +84,7 @@ export function sceneBomSummary(rows) {
 }
 
 export function serializeSceneBomCsv(rows) {
-  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Entity IDs'];
+  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Entity IDs'];
   const records = rows.map((row) => [
     row.partNumber,
     row.component,
@@ -89,6 +92,7 @@ export function serializeSceneBomCsv(rows) {
     row.material || 'Unspecified',
     row.hierarchyPath,
     row.partNumberEvidence,
+    row.materialEvidence,
     row.entityIds.join('; ')
   ]);
   return [header, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n') + '\r\n';
