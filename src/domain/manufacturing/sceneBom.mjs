@@ -1,0 +1,93 @@
+import { validateScene } from '../scene/validateScene.mjs';
+
+function csvCell(value) {
+  const raw = String(value ?? '');
+  const firstNonWhitespace = raw.trimStart()[0];
+  const safe = ['=', '+', '-', '@'].includes(firstNonWhitespace) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Build a draft bill of materials from canonical part/fastener entities.
+ * Identical part numbers are grouped only when component name and material match.
+ * Entities without a part number remain separate rows so missing identifiers are visible.
+ */
+export function buildSceneBom(scene) {
+  validateScene(scene);
+  const entityById = new Map(scene.entities.map((entity) => [entity.id, entity]));
+  const materialById = new Map(scene.materials.map((material) => [material.id, material]));
+  const rowsByKey = new Map();
+
+  for (const entity of scene.entities) {
+    if (!['part', 'fastener'].includes(entity.kind)) continue;
+    const rawPartNumber = entity.attributes.partNumber;
+    if (rawPartNumber !== undefined && (typeof rawPartNumber !== 'string' || rawPartNumber.length > 128)) {
+      throw new TypeError(`Part ${entity.id} has an invalid partNumber attribute`);
+    }
+    const partNumber = typeof rawPartNumber === 'string' ? rawPartNumber.trim() : '';
+    const materialNames = (entity.materialRefs ?? []).map((id) => materialById.get(id)?.name ?? 'Unknown material');
+    const material = materialNames.length ? materialNames.join(' / ') : '';
+    const component = entity.name;
+    const groupingKey = partNumber
+      ? `part-number:${partNumber}|component:${component}|material:${material}`
+      : `entity:${entity.id}`;
+    let hierarchy = [];
+    let current = entity;
+    const seen = new Set();
+    while (current) {
+      if (seen.has(current.id)) throw new Error(`Hierarchy cycle encountered while building BOM at ${current.id}`);
+      seen.add(current.id);
+      hierarchy.unshift(current.name);
+      current = current.parentId ? entityById.get(current.parentId) : null;
+    }
+    const hierarchyPath = hierarchy.join(' / ');
+    const evidence = entity.attributeEvidence?.partNumber?.status ?? 'unknown';
+    let row = rowsByKey.get(groupingKey);
+    if (!row) {
+      row = {
+        partNumber,
+        component,
+        quantity: 0,
+        material,
+        hierarchyPaths: [],
+        entityIds: [],
+        partNumberEvidence: evidence
+      };
+      rowsByKey.set(groupingKey, row);
+    }
+    row.quantity += 1;
+    if (!row.hierarchyPaths.includes(hierarchyPath)) row.hierarchyPaths.push(hierarchyPath);
+    row.entityIds.push(entity.id);
+    if (row.partNumberEvidence !== evidence) row.partNumberEvidence = 'mixed';
+  }
+
+  return [...rowsByKey.values()].map((row) => ({
+    ...row,
+    hierarchyPath: row.hierarchyPaths.join(' ; '),
+    missingPartNumber: !row.partNumber,
+    missingMaterial: !row.material
+  }));
+}
+
+export function sceneBomSummary(rows) {
+  return rows.reduce((summary, row) => ({
+    lines: summary.lines + 1,
+    quantity: summary.quantity + row.quantity,
+    missingPartNumbers: summary.missingPartNumbers + (row.missingPartNumber ? 1 : 0),
+    missingMaterials: summary.missingMaterials + (row.missingMaterial ? 1 : 0)
+  }), { lines: 0, quantity: 0, missingPartNumbers: 0, missingMaterials: 0 });
+}
+
+export function serializeSceneBomCsv(rows) {
+  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Entity IDs'];
+  const records = rows.map((row) => [
+    row.partNumber,
+    row.component,
+    row.quantity,
+    row.material || 'Unspecified',
+    row.hierarchyPath,
+    row.partNumberEvidence,
+    row.entityIds.join('; ')
+  ]);
+  return [header, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

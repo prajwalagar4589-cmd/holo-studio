@@ -659,3 +659,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Constraints and mechanical mates are still not implemented; this feature changes only the assembly tree structure.
 
 - Reparenting preserves world-space transforms through parent matrix conversion and rejects shear-producing cases; it also synchronizes `parentId` with canonical `contains` relationships. Assembly create/delete and moving whole subassemblies are included, with Undo.
+
+
+### Hierarchy-aware manufacturing BOM export — 25 December 2026
+- Added a draft CSV BOM built from canonical part and fastener entities, including part number, component, quantity, material, full assembly hierarchy path, part-number evidence and source entity IDs.
+- Repeated part numbers are grouped only when component name and material match. Components without part numbers remain separate rows so missing identifiers stay visible.
+- Missing part numbers/materials are counted in the export status. CSV cells are quoted and formula-like values are neutralized for spreadsheet safety.
+- No cost, supplier, certification or engineering approval is inferred. Unit tests and browser download E2E added; CI pending.

@@ -571,3 +571,9 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Still not implemented: mates/joints, constraint solving, kinematics, interference detection or mechanical simulation.
 
 - Reparenting now preserves world-space position/orientation/scale using matrix conversion, synchronizes `parentId` and `contains` links, and rejects cases requiring shear. The hierarchy UI supports creating subassemblies, moving parts or subassemblies, deleting empty assemblies and Undo.
+
+
+## 25 December 2026 — Hierarchy-aware manufacturing BOM
+- Added `src/domain/manufacturing/sceneBom.mjs` to generate a draft BOM from canonical parts/fasteners and parent relationships.
+- CSV includes part number, component, quantity, material, hierarchy path, part-number evidence and entity IDs. Matching part numbers group only when component and material also match; missing part numbers remain separate and are reported.
+- CSV formula injection is neutralized. Export explicitly does not infer cost, supplier, certification or engineering approval. Unit and browser download tests pending CI.
