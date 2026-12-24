@@ -1488,7 +1488,7 @@ function App() {
             <dt>Entity ID</dt><dd>{selectedPart.id}</dd>
             <dt>Position</dt><dd>{selectedPart.transform.translation.map((value: number) => value.toFixed(2)).join(', ')}</dd>
             <dt>Dimensions</dt><dd>{(selectedPart.attributes.legacySize ?? []).map((value: number) => value.toFixed(2)).join(' × ') || 'Not specified'}</dd>
-            <dt>Material</dt><dd>{materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
+            <dt>Physical material</dt><dd>{selectedPart.attributes.material ?? materialsById.get(selectedPart.materialRefs?.[0])?.name ?? 'Unassigned'}</dd>
             <dt>Evidence</dt><dd>Legacy prototype data</dd>
           </dl>
           {selectedMetrics && originalMetrics ? <div className="metric-grid">
@@ -1499,7 +1499,7 @@ function App() {
             <div><small>Density</small><b>{selectedMetrics.density.toFixed(2)} g/cm³</b></div>
             <div><small>Original mass</small><b>{originalMetrics.mass.toFixed(2)} g</b></div>
           </div> : <p className="muted">Primitive metrics unavailable — check calibration/material.</p>}
-          <label className="field-label" htmlFor="part-material">Material</label>
+          <label className="field-label" htmlFor="part-material">Preview material (visual only)</label>
           <select id="part-material" value={partMaterial} onChange={(event) => setPartMaterial(event.target.value)}>{Object.entries(MATERIALS).map(([name, info]: any) => <option key={name} value={name}>{name} · {info.density} g/cm³</option>)}</select>
           <p className="muted">What-if scale — visual preview only, applied via Move/Undo revisions after you commit with Apply scale</p>
           {(['X', 'Y', 'Z'] as const).map((axis, index) => (
