@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { createGestureSession, createLandmarkSmoother, createTwoHandScaleSession } from './gestures.mjs';
 import type { HandTracker, Landmark } from './handTracking';
 import { createDoublePressDetector } from './activation.mjs';
@@ -626,6 +627,45 @@ function App() {
     setAssetStatus(`Draft BOM exported: ${importedBomSummary.quantity} mesh instances. No cost or material is inferred.`);
   }
 
+  async function exportCalibratedGlb() {
+    if (!importedAsset || !importedAssetAnalysis) {
+      setAssetStatus('Enter a known longest bounding-box extent before exporting a calibrated GLB.');
+      return;
+    }
+    try {
+      // The importer applies a visual fit transform. Remove it on a clone and apply
+      // the user calibration as metres per source unit for the glTF output.
+      const exportRoot = importedAsset.root.clone(true);
+      exportRoot.position.set(0, 0, 0);
+      exportRoot.scale.setScalar(importedAssetAnalysis.mmPerUnit / 1000);
+      exportRoot.updateMatrixWorld(true);
+
+      const exporter = new GLTFExporter();
+      const binary = await new Promise<ArrayBuffer>((resolve, reject) => {
+        exporter.parse(
+          exportRoot,
+          result => result instanceof ArrayBuffer
+            ? resolve(result)
+            : reject(new Error('GLB exporter did not return a binary asset.')),
+          error => reject(error),
+          { binary: true, onlyVisible: true, trs: true }
+        );
+      });
+      const url = URL.createObjectURL(new Blob([binary], { type: 'model/gltf-binary' }));
+      const link = document.createElement('a');
+      const baseName = importedAsset.name.replace(/\\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-') || 'holo-studio-assembly';
+      link.href = url;
+      link.download = `${baseName}-calibrated.glb`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setAssetStatus('Calibrated GLB exported in metres with visible mesh transforms. Visual section cuts are not baked; this is mesh interchange, not native CAD or engineering validation.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not export a calibrated GLB.');
+    }
+  }
+
   async function savePortableProject() {
     try {
       const archive = await createPortableScenePackage(history[history.length - 1], importedAsset?.sourceFile ?? null, assetNodeOverrides);
@@ -1144,7 +1184,12 @@ function App() {
           </div>)}
           {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility and transform overrides can target up to 5,000 nodes.</p> : null}
         </div>
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setSelectedImportedNodePath(null); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        <div className="panel-actions">
+          <button onClick={exportImportedBom}>Export draft BOM (CSV)</button>
+          <button onClick={exportCalibratedGlb} disabled={!importedAssetAnalysis}>Export calibrated GLB</button>
+          <button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setSelectedImportedNodePath(null); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button>
+        </div>
+        <p className="muted">GLB export requires a user-known longest extent for metre conversion. Only visible meshes are exported; visual section cuts are not baked into the file.</p>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>

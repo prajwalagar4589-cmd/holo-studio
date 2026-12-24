@@ -557,3 +557,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 ### 24 December 2026 — Imported component transform controls
 
 The manufacturing assembly inspector now exposes local position, rotation (degrees) and scale controls for imported mesh nodes. These scene-level overrides persist in portable project packages and are restored to source transforms by Show all / reset. Position remains in source-file units; this does not create native CAD features or constraints. Automated browser verification is pending on the stacked PR branch.
+
+
+### 24 December 2026 — Calibrated GLB export
+
+Imported assemblies can now be exported as calibrated binary GLB after entering a known longest bounding-box extent. Export includes visible meshes and their local transforms, converts source coordinates to glTF metres on a clone, and leaves original source bytes unchanged. Visual section cuts are not baked. This is mesh interchange, not STEP/native CAD or manufacturing validation; verify the supplied dimension before relying on scale.
+
+
+**Verification — calibrated GLB export:** GitHub Actions run [#51590436949](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/51590436949) passed the full automated test/build/schema/Python and browser E2E pipeline. The E2E checks a generated two-node GLB fixture; representative customer assets and physical calibration still require review.

@@ -718,3 +718,22 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [ ] Verify TypeScript build, all Node/Python tests, schema validation and browser E2E on the new stacked branch.
 - [ ] Review interaction with nested parent transforms and InstancedMesh source nodes; the editor currently targets mesh-node local transforms.
 - [ ] Validate on representative real engineering assemblies; source-unit calibration and native CAD constraints remain separate work.
+
+
+## Added follow-up — Calibrated GLB export (24 December 2026)
+
+- [x] Add calibrated binary GLB export for imported assets.
+- [x] Remove viewport-only fit/centering transforms on a clone; convert using user-known longest extent to glTF metres.
+- [x] Export visible mesh nodes with local transforms; omit hidden nodes.
+- [x] Preserve original source asset bytes and avoid baking visual section clipping.
+- [x] Add browser E2E checks for GLB container, visible mesh count and edited transforms.
+- [ ] Verify full CI and browser E2E on the new branch head.
+- [ ] Validate material/texture fidelity and round-trip on representative GLB, OBJ and STL files.
+- [ ] Keep STEP/native CAD export, constraints and manufacturing validation as separate specialist-tool work.
+
+
+### Verification follow-up — calibrated GLB export — 24 December 2026
+
+- [x] GitHub Actions run #51590436949 passed Node tests, TypeScript/Vite build, scene schema validation, Python service tests and browser E2E on PR #25 head.
+- [ ] Validate material/texture fidelity and round-trip on representative real GLB, OBJ and STL assets.
+- [ ] Review source-unit calibration with physical dimensions before any manufacturing hand-off.
