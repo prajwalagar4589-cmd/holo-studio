@@ -19,8 +19,9 @@ function validateSelfContainedGlb(buffer) {
   const jsonLength=view.getUint32(12,true),jsonType=view.getUint32(16,true);
   if(jsonType!==0x4e4f534a||20+jsonLength>buffer.byteLength)throw new Error('GLB JSON chunk is missing or invalid.');
   let document;
-  try{document=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)).replace(/[\\u0000\\u0020]+$/g,''));}
+  try{document=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)).trimEnd());}
   catch{throw new Error('GLB JSON chunk could not be parsed.');}
+  if(!document||typeof document!=='object')throw new Error('GLB JSON root must be an object.');
   const external=[...(document.buffers||[]),...(document.images||[])].some(item=>item.uri&&!item.uri.startsWith('data:'));
   if(external)throw new Error('This GLB references external files. Use a self-contained GLB with embedded buffers and images.');
 }
@@ -48,6 +49,7 @@ export async function parseEngineeringFile(file, sourceUnits = 'mm') {
   } else if (ext === 'obj') {
     root = new OBJLoader().parse(new TextDecoder().decode(buffer));
   } else {
+    validateSelfContainedGlb(buffer);
     root = await parseGltf(buffer);
   }
   return buildImportedParts(root,{format:ext,sourceUnits:ext==='glb'?'m':sourceUnits,sourceName:file.name});
