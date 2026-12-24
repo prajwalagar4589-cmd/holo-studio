@@ -24,6 +24,7 @@ import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
+import { createEmbeddedSourceDocument, decodeEmbeddedSourceDocument } from './domain/manufacturing/sourceDocument.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { buildAssemblyTree } from './domain/assembly/assemblyTree.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
@@ -143,6 +144,10 @@ function App() {
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
+  const [partNumberSourceRefs, setPartNumberSourceRefs] = useState<string[]>([]);
+  const [materialSourceRefs, setMaterialSourceRefs] = useState<string[]>([]);
+  const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
+  const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -893,12 +898,15 @@ function App() {
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const assemblies = scene.entities.filter((entity: any) => entity.kind === 'assembly');
   const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
+  const selectedSourceDocuments = scene.assets.filter((asset: any) => asset.kind === 'source_document');
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
     setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
-  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
+    setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
+    setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
+  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs, selectedPart?.attributeEvidence?.material?.sourceRefs]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
@@ -1167,13 +1175,56 @@ function App() {
         material: bomMaterialDraft.trim() || null,
         partNumberEvidenceStatus,
         materialEvidenceStatus,
-        partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
-        materialSourceRefs: selectedPart.attributeEvidence?.material?.sourceRefs ?? []
+        partNumberSourceRefs,
+        materialSourceRefs
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
+    }
+  }
+
+  async function attachPartSourceDocument(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file || !selectedPart) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Source documents are limited to 2 MB each.');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const sha256 = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+      const asset = createEmbeddedSourceDocument({
+        id: `source-${crypto.randomUUID()}`,
+        name: file.name,
+        mediaType: file.type,
+        bytes,
+        sha256
+      });
+      const next = applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset });
+      setHistory(current => [...current, next]);
+      if (linkSourceToPartNumber) setPartNumberSourceRefs(current => [...new Set([...current, asset.id])]);
+      if (linkSourceToMaterial) setMaterialSourceRefs(current => [...new Set([...current, asset.id])]);
+      setStatus(`Attached ${file.name} to the scene. Link it to the selected metadata fields, then save BOM metadata. The file is embedded in the scene; its contents are not independently verified.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not attach the source document.');
+    }
+  }
+
+  function downloadPartSourceDocument(asset: any) {
+    try {
+      const bytes = decodeEmbeddedSourceDocument(asset);
+      const blob = new Blob([bytes], { type: asset.mediaType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = asset.name || 'source-document';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not open the embedded source document.');
     }
   }
 
@@ -1465,9 +1516,23 @@ function App() {
               {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
+            <h5>Source documents</h5>
+            <p className="muted">Attach a drawing, datasheet or supplier document (PDF, image, CSV, JSON, STEP or DXF). Files up to 2 MB are embedded in the scene so they travel with the scene export.</p>
+            <label className="field-label" htmlFor="bom-source-document">Attach source document</label>
+            <input id="bom-source-document" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json,.step,.stp,.dxf,application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,model/step,application/step,application/dxf" onChange={attachPartSourceDocument} />
+            <label className="check-row"><input type="checkbox" checked={linkSourceToPartNumber} onChange={(event) => setLinkSourceToPartNumber(event.target.checked)} /> Link new documents to part-number evidence</label>
+            <label className="check-row"><input type="checkbox" checked={linkSourceToMaterial} onChange={(event) => setLinkSourceToMaterial(event.target.checked)} /> Link new documents to material evidence</label>
+            {selectedSourceDocuments.length > 0 && <div className="source-document-list">
+              {selectedSourceDocuments.map((asset: any) => <div className="source-document-row" key={asset.id}>
+                <span>{asset.name || asset.id} · {Math.round((asset.embeddedData?.data?.length ?? 0) * 0.75 / 1024)} KB</span>
+                <button className="secondary small" type="button" onClick={() => downloadPartSourceDocument(asset)}>Open</button>
+                <label><input type="checkbox" checked={partNumberSourceRefs.includes(asset.id)} onChange={(event) => setPartNumberSourceRefs(current => event.target.checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id))} /> Part number</label>
+                <label><input type="checkbox" checked={materialSourceRefs.includes(asset.id)} onChange={(event) => setMaterialSourceRefs(current => event.target.checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id))} /> Material</label>
+              </div>)}
+            </div>}
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
             <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
-              {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              {partNumberSourceRefs.length > 0 && <option value="measured">Measured · linked source</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
@@ -1475,7 +1540,7 @@ function App() {
             </select>
             <label className="field-label" htmlFor="bom-material-evidence">Physical material evidence</label>
             <select id="bom-material-evidence" value={materialEvidenceStatus} onChange={(event) => setMaterialEvidenceStatus(event.target.value)}>
-              {materialEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              {materialSourceRefs.length > 0 && <option value="measured">Measured · linked source</option>}
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
