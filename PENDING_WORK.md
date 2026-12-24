@@ -697,3 +697,13 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Reconnect the camera, reselect it if necessary and activate again.
 - Repeat in Chrome and Edge. Automatic device switching is not a requirement for Prototype 1.
 - Acceptance: no stale active state, no camera stream left running after disconnect, and manual restart succeeds.
+
+
+## Added follow-up — Two-hand gesture configuration hardening (24 December 2026)
+
+- [x] Reject non-finite/out-of-range pinch ratio thresholds when creating the two-hand scale session.
+- [x] Reject non-positive/non-finite minimum hand separation.
+- [x] Reject non-positive, non-finite or reversed scale-factor bounds.
+- [x] Add regression coverage for invalid configuration and valid custom clamp bounds.
+- [ ] Verify the full Node, Python, production-build, schema and browser E2E workflow on the resulting PR head.
+- [ ] Physically test two-hand gesture ordering, occlusion, camera framing and false positives on the target laptop.
