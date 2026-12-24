@@ -111,3 +111,21 @@ test('reports mixed evidence when grouped components have different material pro
   assert.equal(row.quantity, 2);
   assert.equal(row.materialEvidence, 'mixed');
 });
+
+test('includes linked source document names in the matching BOM evidence columns', () => {
+  const next = withPartNumbers();
+  next.assets.push({
+    id: 'supplier-datasheet', kind: 'source_document', uri: 'local-source://supplier-datasheet',
+    mediaType: 'application/pdf', name: 'supplier datasheet.pdf', sha256: 'a'.repeat(64)
+  });
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  body.attributeEvidence.partNumber.sourceRefs = ['supplier-datasheet'];
+  body.attributeEvidence.material = { status: 'measured', sourceRefs: ['supplier-datasheet'] };
+  const row = buildSceneBom(next).find(item => item.partNumber === 'PEN-BODY-001');
+  assert.deepEqual(row.partNumberSources, ['supplier datasheet.pdf']);
+  assert.deepEqual(row.materialSources, ['supplier datasheet.pdf']);
+  const csv = serializeSceneBomCsv([row]);
+  assert.match(csv, /Part number sources/);
+  assert.match(csv, /Material sources/);
+  assert.match(csv, /supplier datasheet\.pdf/);
+});
