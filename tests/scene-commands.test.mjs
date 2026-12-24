@@ -385,3 +385,25 @@ test('entity.updatePartMetadata supports fastener entities as first-class BOM co
   assert.equal(saved.attributeEvidence.material.status, 'inferred');
   assert.equal(validateScene(next), next);
 });
+
+test('entity.updateAssemblyQuantity stores a positive integer on assemblies immutably', () => {
+  const source = structuredClone(sceneWithSubassembly());
+  const before = structuredClone(source);
+  const next = applySceneCommand(source, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-subassembly', quantity: 3
+  });
+  assert.equal(next.entities.find(entity => entity.id === 'pen-subassembly').attributes.quantity, 3);
+  assert.deepEqual(source, before);
+  assert.equal(validateScene(next), next);
+});
+
+test('entity.updateAssemblyQuantity rejects non-assemblies and invalid counts', () => {
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-body', quantity: 2
+  }), /only be edited on assembly/);
+  for (const quantity of [0, -1, 1.5, 1000001, '2']) {
+    assert.throws(() => applySceneCommand(scene, {
+      type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity
+    }), /whole number between 1 and 1000000/);
+  }
+});
