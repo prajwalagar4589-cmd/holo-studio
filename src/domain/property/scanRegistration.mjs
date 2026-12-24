@@ -6,6 +6,16 @@ function positiveFinite(value) {
  * Register a locally imported scan in the same metre-based frame as a traced property.
  * The source mesh is not mutated; the caller applies the returned transform to a clone.
  */
+/**
+ * @returns {{
+ *   scaleMetersPerSourceUnit: number,
+ *   position: [number, number, number],
+ *   rotationYRadians: number,
+ *   knownLongestExtentMm: number,
+ *   sourceDimensions: number[],
+ *   source: string
+ * }}
+ */
 export function calibrateScanRegistration(sourceDimensions, knownLongestExtentMm, position = [0, 0, 0], rotationYDeg = 0) {
   if (!Array.isArray(sourceDimensions) || sourceDimensions.length !== 3
       || !sourceDimensions.every(value => Number.isFinite(value) && value >= 0)
