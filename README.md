@@ -622,3 +622,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Added unit coverage for image interior/edges, out-of-bounds points and malformed image dimensions.
 - This follows the calibration E2E investigation: the original test clicked outside the displayed source image at its left/right margins, and the portable-project validator correctly rejected the resulting impossible coordinates.
 - Implementation is on the shared PR #34 branch `codex/nested-assembly-hierarchy`. CI for this follow-up is pending.
+
+
+### Undoable assembly reparenting — 25 December 2026
+- Added `entity.reparent` to the validated scene command layer and an inspector control for moving a selected part into another assembly or to the scene root.
+- The command computes old and new parent world matrices and derives a new local transform, preserving world position/orientation/scale when representable. It rejects missing/non-assembly parents, descendant cycles and transforms that would require shear.
+- Reparent operations are committed as normal undoable scene revisions. Unit tests compare world matrices and cover invalid/cyclic/sheared cases; browser E2E verifies moving a part into a subassembly and undoing it.
+- This is hierarchy editing only; no mates, joints, constraint solver, kinematics or interference analysis. CI pending.
