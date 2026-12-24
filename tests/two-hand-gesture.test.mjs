@@ -65,3 +65,24 @@ test('invalid landmark coordinates cannot start or corrupt a scale gesture', () 
   assert.equal(end.type, 'scale-end');
   assert.equal(end.factor, 1);
 });
+
+
+test('two-hand scale rejects invalid configuration before creating a session', () => {
+  assert.throws(() => createTwoHandScaleSession({ pinchRatioThreshold: 0 }), /Pinch ratio threshold/);
+  assert.throws(() => createTwoHandScaleSession({ pinchRatioThreshold: 1.1 }), /Pinch ratio threshold/);
+  assert.throws(() => createTwoHandScaleSession({ pinchRatioThreshold: Number.NaN }), /Pinch ratio threshold/);
+  assert.throws(() => createTwoHandScaleSession({ minHandDistance: 0 }), /Minimum hand distance/);
+  assert.throws(() => createTwoHandScaleSession({ minHandDistance: Number.POSITIVE_INFINITY }), /Minimum hand distance/);
+  assert.throws(() => createTwoHandScaleSession({ minScaleFactor: 0 }), /Scale factor bounds/);
+  assert.throws(() => createTwoHandScaleSession({ minScaleFactor: 2, maxScaleFactor: 1 }), /Scale factor bounds/);
+  assert.throws(() => createTwoHandScaleSession({ maxScaleFactor: Number.NaN }), /Scale factor bounds/);
+});
+
+test('two-hand scale accepts valid custom bounds and applies them', () => {
+  const session = createTwoHandScaleSession({ minScaleFactor: 0.5, maxScaleFactor: 2 });
+  session([makeHand(0.45), makeHand(0.55)]);
+  const expanded = session([makeHand(0.05), makeHand(0.95)]);
+  assert.equal(expanded.factor, 2);
+  const contracted = session([makeHand(0.48), makeHand(0.52)]);
+  assert.equal(contracted.factor, 0.5);
+});
