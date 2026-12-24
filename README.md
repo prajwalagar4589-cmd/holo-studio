@@ -614,3 +614,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - `buildAssemblyTree` rejects duplicate IDs, missing parents, cycles and unreachable entities rather than silently hiding components.
 - The existing flat pen scene remains supported. Current scope is read-only hierarchy inspection; create/delete/reparent, mates/joints, constraints, kinematics and interference analysis remain unimplemented.
 - Added unit tests and browser coverage for nested legacy assembly rendering. CI pending.
+
+
+### Undoable assembly reparenting — 25 December 2026
+- Added `entity.reparent` to the validated scene command layer and an inspector control for moving a selected part into another assembly or to the scene root.
+- The command computes old and new parent world matrices and derives a new local transform, preserving world position/orientation/scale when representable. It rejects missing/non-assembly parents, descendant cycles and transforms that would require shear.
+- Reparent operations are committed as normal undoable scene revisions. Unit tests compare world matrices and cover invalid/cyclic/sheared cases; browser E2E verifies moving a part into a subassembly and undoing it.
+- This is hierarchy editing only; no mates, joints, constraint solver, kinematics or interference analysis. CI pending.
