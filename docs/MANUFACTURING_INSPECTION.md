@@ -45,3 +45,8 @@ The stacked follow-up branch recalculates each saved variant's displayed dimensi
 - The existing flat pen scene remains supported: its migrated assembly root simply renders one level of child parts.
 - Current scope is inspection/navigation only. The UI does not yet create subassemblies, reparent parts, define mates/joints, solve constraints or perform motion simulation. Selection remains available for part entities; non-part entities are shown as structural labels.
 - This is a step toward manufacturing assembly workflows, not a claim of CAD constraint solving or engineering validation.
+
+
+## Safe assembly reparenting — 25 December 2026
+
+The inspector now supports moving a selected part into another assembly or to the scene root. The command computes the old world transform and new parent's world transform, then derives a new local transform so the part does not jump when reparented. It rejects non-assembly parents, cycles and cases where preserving the transform would require shear. Changes are undoable scene revisions. Unit and browser coverage are pending CI; this is not a mate/joint or constraint solver.
