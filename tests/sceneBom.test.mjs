@@ -9,9 +9,11 @@ function withPartNumbers() {
   const next = structuredClone(fixture);
   const body = next.entities.find((entity) => entity.id === 'pen-body');
   const refill = next.entities.find((entity) => entity.id === 'pen-refill');
-  body.attributes.partNumber = 'PEN-BODY-001';\n  body.attributes.material = 'ABS';
+  body.attributes.partNumber = 'PEN-BODY-001';
+  body.attributes.material = 'ABS';
   body.attributeEvidence = { ...body.attributeEvidence, partNumber: { status: 'measured', sourceRefs: [] } };
-  refill.attributes.partNumber = 'PEN-REFILL-001';\n  refill.attributes.material = 'PP';
+  refill.attributes.partNumber = 'PEN-REFILL-001';
+  refill.attributes.material = 'PP';
   return next;
 }
 
@@ -23,7 +25,8 @@ test('builds hierarchy-aware BOM rows with explicit missing metadata', () => {
   assert.equal(body.hierarchyPath, 'Pen assembly / Barrel');
   assert.equal(body.quantity, 1);
   assert.equal(body.partNumberEvidence, 'measured');
-  assert.equal(body.material, 'ABS');\n  assert.equal(body.missingMaterial, false);
+  assert.equal(body.material, 'ABS');
+  assert.equal(body.missingMaterial, false);
   assert.deepEqual(sceneBomSummary(rows), {
     lines: 2, quantity: 2, missingPartNumbers: 0, missingMaterials: 0
   });
