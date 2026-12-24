@@ -582,3 +582,16 @@ Append a new entry using this template:
 - **Status:** Implemented; automated CI pending.
 - **Limitations or risks:** MediaPipe WASM/model assets still download from their configured public CDNs on first use. Camera frames remain local. This change does not make model assets offline-capable.
 - **Next action requested:** Review cancellation paths and confirm that a late permission prompt cannot reactivate tracking after standby.
+
+
+## 2026-12-24 — ChatGPT — Camera disconnect recovery
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Ensure the app exits the active state and gives actionable recovery guidance when a shirt-mounted USB camera is unplugged or its video track ends unexpectedly.
+- **Branch:** `codex/camera-disconnect-recovery`.
+- **Commit / PR:** Follow-up PR stacked on PR #22; link added after creation.
+- **Files changed:** `src/handTracking.ts`, `src/main.tsx`, `docs/CHEST_CAMERA_FRAMING.md`, `README.md`, `PROJECT_STATUS.md`, `PENDING_WORK.md`.
+- **Tests run and results:** Full CI required; physical USB unplug/reconnect validation remains outstanding.
+- **Status:** Implemented; CI pending.
+- **Limitations or risks:** Recovery requires the user to reactivate tracking after reconnecting. Browser/device behaviour varies; no automatic camera switching is attempted.
+- **Next action requested:** Verify unplug/replug with the intended USB camera in Chrome/Edge and confirm the UI leaves Active state, stops stale tracking and allows manual restart.
