@@ -34,7 +34,7 @@ test('rejects identical picks and invalid calibration', () => {
   const base = { startWorld: [0, 0, 0], endWorld: [0, 0, 0], fitScale: 1, dimensions: [1, 1, 1], knownLongestExtentMm: 10 };
   assert.throws(() => createSurfaceDistanceMeasurement(base), /distinct points/);
   assert.throws(() => createSurfaceDistanceMeasurement({ ...base, endWorld: [1, 0, 0], fitScale: 0 }), /fit scale/);
-  assert.throws(() => createSurfaceDistanceMeasurement({ ...base, endWorld: [1, 0, 0], dimensions: [1, 0, 1] }), /source dimensions/);
+  assert.throws(() => createSurfaceDistanceMeasurement({ ...base, endWorld: [1, 0, 0], dimensions: [1, 0, 1] }), /Source dimensions/);
   assert.throws(() => createSurfaceDistanceMeasurement({ ...base, endWorld: [1, 0, 0], knownLongestExtentMm: 0 }), /Known longest extent/);
   assert.throws(() => createSurfaceDistanceMeasurement({ ...base, endWorld: [1, 0, 0], startWorld: [0, 0] }), /startWorld/);
 });
