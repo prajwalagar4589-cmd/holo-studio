@@ -200,3 +200,22 @@ test('rejects total BOM quantities that overflow the safe integer range', () => 
     { quantity: 1, missingPartNumber: false, missingMaterial: false }
   ]), /safe integer range/);
 });
+
+test('exports linked source document names with BOM evidence provenance', () => {
+  const next = withPartNumbers();
+  next.assets.push({
+    id: 'supplier-datasheet',
+    kind: 'source_document',
+    uri: 'local-source://supplier-datasheet',
+    mediaType: 'application/pdf',
+    name: 'supplier-datasheet.pdf'
+  });
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  body.attributeEvidence.partNumber.sourceRefs = ['supplier-datasheet'];
+  const rows = buildSceneBom(next);
+  const row = rows.find(item => item.partNumber === 'PEN-BODY-001');
+  assert.deepEqual(row.partNumberSources, ['supplier-datasheet.pdf']);
+  const csv = serializeSceneBomCsv(rows);
+  assert.match(csv, /Part number sources/);
+  assert.match(csv, /supplier-datasheet\.pdf/);
+});
