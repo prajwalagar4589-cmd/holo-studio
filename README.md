@@ -11,7 +11,9 @@ Holo Studio is an AI-assisted 3D engineering and visualization workspace. The pr
 - Local deterministic component-template prompts for spring, clicker, clip, grip, button, washer and housing. This is **not hosted AI generation**.
 - Undoable scene edits, component properties and notes.
 - Estimated bill of materials with dimensions, mass and raw-material cost; CSV export.
-- JSON scene import/export (schema v1 read, schema v2 write).\n- Native triangle-mesh intake for STL, OBJ and binary GLB, with explicit STL/OBJ units, glTF metre handling, multi-mesh assembly paths, mesh selection, exploded inspection, orbit/pan/zoom and source provenance.\n- Replace-scene or add-beside-current import modes; imported meshes remain editable as assembly components and export through scene JSON.
+- JSON scene import/export (schema v1 read, schema v2 write).
+- Native triangle-mesh intake for STL, OBJ and binary GLB, with explicit STL/OBJ units, glTF metre handling, multi-mesh assembly paths, mesh selection, exploded inspection, orbit/pan/zoom and source provenance.
+- Replace-scene or add-beside-current import modes; imported meshes remain editable as assembly components and export through scene JSON.
 - Centre-to-centre measurement between selected part origins.
 - A/B scene snapshots with estimated mass/material-cost deltas.
 - Preliminary printer-envelope and thin-feature screening, clearly labelled as estimates.
@@ -21,7 +23,7 @@ Holo Studio is an AI-assisted 3D engineering and visualization workspace. The pr
 
 - Real hand tracking and calibration. The earlier MediaPipe prototype needs a fresh real-hand test on the target laptop.
 - Hosted/local generative AI adapters for text, images and blueprints.
-- Native STEP import/export, CAD-kernel geometry operations and native-format export. STL/OBJ/GLB intake is now implemented for triangle meshes; GLB material maps, skinning, morph animation and external-resource .gltf are not preserved.
+- Native STEP import/export, CAD-kernel geometry operations and native-format export. STL/OBJ/GLB intake is now implemented for triangle meshes; GLB texture maps are not preserved; skinned/morph-animated meshes and external-resource .gltf files are rejected with an explanation.
 - CAD-kernel geometry, true wall thickness, constraints, tolerance analysis, simulation or production-grade manufacturing checks.
 - Full migration of the Reality Studio experience.
 - Multi-user workspaces, customer isolation, authentication, audit logs and production hosting.
@@ -75,7 +77,14 @@ Read `RULES_AND_REGULATIONS.md`, `AGENTS.md`, `CLAUDE.md` and `docs/AI_AGENT_HAN
 - Reviewed live `main` and the supplied historical project archive before editing.
 - Created a focused implementation branch.
 - Replaced the four-part scaffold demo with a nine-part parametric assembly and added an engineering workbench, inspector, estimated BOM, scene JSON import/export, measurement, variant snapshots and preliminary prototype checks.
-- Automated checks: 9 JavaScript tests and 2 Python service tests passed; TSX syntax transpilation and preserved Python/JavaScript syntax checks passed.
-- GitHub Actions run `51440020885` passed `npm install`, `npm test`, `npm run build` and Python service tests at code commit `db0234b74ea4dcf58309857ec9ec7c63c1bef197`. The legacy browser E2E suite was not run against this React branch. Do not claim a browser-tested release.
+- GitHub Actions run `51552675093` passed `npm install`, all 20 Node tests, the TypeScript/Vite production build and both Python service tests at code commit `4f3f822da44e38e6025e6e2336756ca6fc7edb1e`.
+- Browser E2E, real-device camera testing and manual visual QA have not yet been completed. Do not claim a browser-tested release.
 - Open items: native CAD import, hosted AI, real camera integration and full Reality Studio migration.
-\n### 2026-12-24 — Engineering model intake\n\n- Added STL, OBJ and binary GLB triangle-mesh import with 100 MB, 500-mesh and vertex-count guards.\n- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit.\n- Multi-mesh hierarchy paths and source provenance are retained; imported assemblies are centered and can replace the scene or be added beside the current assembly.\n- Added orbit controls and dynamic camera framing. Imported mesh BOM volume/mass/cost remain unavailable rather than being guessed from a bounding box.\n- STEP, native CAD solids, texture maps, skinning, animation, and native-format export remain out of scope for this increment.\n
+
+### 2026-12-24 — Engineering model intake
+
+- Added STL, OBJ and binary GLB triangle-mesh import with 100 MB, 500-mesh and vertex-count guards.
+- STL/OBJ units are selected explicitly (mm/cm/m/in); GLB follows glTF metre units and all imports convert to the 50 mm scene unit.
+- Multi-mesh hierarchy paths and source provenance are retained; imported assemblies are centered and can replace the scene or be added beside the current assembly.
+- Added orbit controls and dynamic camera framing. Imported mesh BOM volume/mass/cost remain unavailable rather than being guessed from a bounding box.
+- STEP, native CAD solids, GLB texture maps, skinned/morph-animated geometry, animation, and native-format export remain out of scope for this increment.
