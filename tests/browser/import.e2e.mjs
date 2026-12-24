@@ -176,8 +176,8 @@ try {
   await housingNode.waitFor();
   await housingNode.click();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
-  await page.getByLabel('Part number').fill('HS-HOUSING-001');
-  await page.getByLabel('Physical material').selectOption('ABS');
+  await page.getByLabel('Part number', { exact: true }).fill('HS-HOUSING-001');
+  await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   await page.getByLabel('Part number evidence').selectOption('observed');
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
