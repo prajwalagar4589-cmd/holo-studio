@@ -539,3 +539,10 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Added a local framing check for the shirt/collar camera using existing MediaPipe hand landmarks. The activation panel now reports whether hands are missing, near image edges, too small/distant, or comfortably framed.
 - Added deterministic tests and a physical setup validation note. The feature does not claim to calibrate camera intrinsics or verify physical distance.
 - Branch: `codex/chest-camera-framing-calibration`. CI and real camera tests are pending; see `docs/CHEST_CAMERA_FRAMING.md` and `docs/AI_AGENT_HANDOFF.md`.
+
+
+### 2026-12-24 — ChatGPT — Cancel-safe wearable camera startup
+
+- Hardened camera startup against cancellation during dynamic import, MediaPipe WASM/model loading, and camera permission acquisition. A generation token prevents a stale activation attempt from turning tracking back on after standby; pending streams/models are disposed when cancellation is detected.
+- Added async-session unit tests. Browser permission-prompt race testing and physical camera validation remain outstanding.
+- See [PR #22](https://github.com/prajwalagar4589-cmd/holo-studio/pull/22) and the append-only handoff log.
