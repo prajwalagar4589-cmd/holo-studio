@@ -194,7 +194,7 @@ try {
   const assetPanel = page.locator('.asset-panel');
   assert.match(await assetPanel.innerText(), /fixture\.glb/);
   assert.match(await assetPanel.innerText(), /Source units remain unspecified/);
-  await assetPanel.getByLabel('Known longest side (mm)').fill('100');
+  await assetPanel.getByLabel('Known longest bounding-box extent (mm)').fill('100');
   const meshAnalysis = assetPanel.getByTestId('imported-mesh-analysis');
   await meshAnalysis.waitFor();
   assert.match(await meshAnalysis.innerText(), /5000\.00 mm²/);
