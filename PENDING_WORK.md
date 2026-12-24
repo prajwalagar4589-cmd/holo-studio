@@ -860,3 +860,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Implemented on `codex/assembly-node-reparent`: selected assembly nodes can be moved under another assembly or to top level using the existing cycle-safe command. Descendant structure is preserved and Undo restores the original tree.
 - Acceptance: full unit/build/schema/Python/browser CI must pass. Browser test must move a subassembly under another group and verify the indentation/Undo result.
 - Follow-up: relationship editing and mechanical mate/joint semantics require a separate design; do not infer constraints from simple containment.
+
+
+## 25 December 2026 — Canonical scene BOM acceptance gate
+
+- Implemented on `codex/scene-bom-export`: hierarchy-aware scene BOM rows, safe grouping, evidence and missing-metadata reporting, CSV serialization and workspace download.
+- Acceptance: unit tests, production build, schema/Python tests and browser download test must pass. Verify repeated part numbers aggregate only when material/name also match; missing part numbers must never be guessed.
+- Follow-up: add editable part-number/material metadata with evidence provenance, then add validated export mappings for common CAD/ERP formats. Do not infer costs or supplier data.
