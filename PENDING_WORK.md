@@ -885,3 +885,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Add remove/replace attachment controls with safe reference cleanup. Do not remove an asset still referenced by part-number/material evidence without an explicit confirmation or reassignment.
 - Consider a separate asset bundle for larger drawings/datasheets rather than increasing the 2 MB embedded scene limit. Keep hash checks and source provenance visible.
 - Add document authenticity / malware scanning only through a trusted local or explicitly configured service; never label file signature checks as authenticity verification.
+
+- Keep BOM source-name columns stable and review grouped-component cases where several source documents support one grouped row; do not imply that linked sources prove correctness.
