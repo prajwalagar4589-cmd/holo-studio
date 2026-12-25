@@ -816,3 +816,9 @@ Append a new entry using this template:
 - Kept the legacy geometry renderer's `parts` collection restricted to `kind: part`; fasteners remain canonical BOM components without being coerced into the old pen primitive renderer.
 - Added a domain regression test and browser E2E coverage for saving fastener metadata and verifying it in the exported BOM CSV.
 - Verification still required: run unit tests, production build, schema/Python checks and the browser E2E. Do not mark this change verified until CI passes.
+
+## 25 December 2026 — Manufacturing source-document attachment
+- Added allowlisted `asset.attachSourceDocument` scene command for embedded PDF, PNG, JPEG, TXT and CSV evidence documents (2 MB maximum). The validator applies a separate bounded URI limit to embedded source-document assets.
+- The manufacturing inspector can attach a document to the selected part/fastener and link it to both current metadata evidence fields on save. Existing field-specific source references are preserved.
+- `measured` can be selected only when a linked source reference exists. This is a provenance record, not document verification or engineering approval.
+- Added unit coverage for allowed/blocked attachment shapes and independent evidence references, plus browser E2E coverage for PDF attachment and measured BOM export. Tests/build remain unrun in this session; CI must validate before merge.
