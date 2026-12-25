@@ -33,11 +33,13 @@ Camera frames stay in the browser for hand tracking. Gestures map to scene comma
 
 ### Milestones
 
-1. **Pen demo** — Show a pen with body, refill, spring and tip. A gesture switches between assembled and exploded views. Include mouse controls and measure responsiveness.
-2. **Conversational edits** — Generate a draft from a text prompt, then apply a request such as adding a spring. Validate scene edits and show changes before acceptance.
+1. **Life-size Iron Man armour flagship demo** — Replace the pen as the primary demonstration subject with a full-body, millimetre-scaled, multi-part cinematic armour assembly. Build the digital engineering model first: component hierarchy, source provenance, measured-versus-estimated dimensions, explode/reassemble, section cuts, inspection and articulation previews. See [Iron Man armour demo specification](docs/IRON_MAN_ARMOUR_DEMO.md). The pen remains only as a lightweight regression fixture.
+2. **Conversational edits** — Generate or modify armour components from text, validate proposed edits, preview changes and preserve undo. Do not claim AI-generated dimensions are verified.
 3. **Blueprint experiment** — Test a small set of floor plans with known dimensions. Measure geometry and scale errors, and flag missing information for review.
-4. **Real estate demo** — Present a furnished flat walkthrough suitable for a builder's sales office. Evaluate usability and rendering performance with prospective users.
-5. **Business validation** — Interview builders, estimate scene preparation costs and test willingness to pay before committing to production scope.
+4. **Real estate demo** — Keep the furnished flat walkthrough working as a separate product track. Evaluate usability and rendering performance with prospective users.
+5. **Business validation** — Interview manufacturers and builders, estimate scene preparation costs and test willingness to pay before committing to production scope.
+
+The suit is a visualisation and engineering-workflow benchmark, not a claim that Holo Studio is building a powered exoskeleton. Exact millimetre accuracy requires licensed source geometry or independently validated measurements; estimates must remain labelled.
 
 The desired draft-to-refinement workflow is an aspiration. Accuracy depends on input quality and must be measured. A visual model needs independent dimensional verification before manufacturing use.
 
@@ -47,7 +49,7 @@ Prajwal has authorized initial infrastructure now. The scaffold is a starting po
 
 ## Current implementation
 
-See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
+See [development](docs/development.md) for setup and current limitations. The browser workspace currently supports the earlier pen scaffold's selection, exploded view, movement and undo. The life-size armour scene is the next flagship implementation target; it is specified but not yet implemented. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
 
 The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
 
@@ -73,3 +75,12 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+### 2026-12-25 — ChatGPT/Codex
+
+- Goal: Replace the pen prototype as the flagship demo subject with a life-size Iron Man armour engineering model.
+- Completed: Added [docs/IRON_MAN_ARMOUR_DEMO.md](docs/IRON_MAN_ARMOUR_DEMO.md), covering the component taxonomy, millimetre accuracy contract, source provenance, licensing constraints, scene schema, interaction workflows, low-spec performance plan and acceptance gates. Updated the milestones to make the suit the flagship target and retain the pen only as a regression fixture.
+- Verification: Reviewed the current main-branch README and development notes before editing. Researched public CGTrader, Cults3D and Sketchfab listings. No candidate mesh has yet been downloaded, license-cleared, inspected or dimensionally validated; no suit scene is claimed as implemented.
+- Next: Implement a dedicated armour scene and model-intake pipeline on this branch. Claude should review the suit variant and source/licensing approach before asset integration. Use Mark III only as the provisional variant until Prajwal confirms the exact film suit.
+- Branch: feature/life-size-iron-man-suit-demo
