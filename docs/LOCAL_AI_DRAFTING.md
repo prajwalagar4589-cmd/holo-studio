@@ -62,3 +62,14 @@ Replace the origin with the actual Render hostname or custom domain. Do not use 
 Text drafting keeps a bounded history of accepted user/assistant turns (up to 12 messages) and sends that context with the current supported assembly when Refine current assembly is enabled. A proposed revision is not added to the accepted history until the user accepts it; discarding a proposal leaves both the committed scene and accepted conversation unchanged. The user can clear the context independently of the scene.
 
 Only plain user/assistant text is accepted by the local service. System-role messages, extra fields, empty messages and oversized histories are rejected. The current validated assembly remains the source of truth for geometry.
+
+
+## Real local-model smoke test
+
+After starting Ollama and the Holo Studio companion, run the verification script from the repository root with a representative mechanical drawing:
+
+    py -3 scripts/verify_local_ai.py --image "C:\path\to\mechanical-sketch.png" --reference-dimension-mm 120
+
+The script checks the companion health endpoint, confirms the configured text and vision models are installed, runs a real text-to-3D request, performs a conversational revision with accepted context, and runs image-to-3D with the selected image. It prints component counts and pass/fail results only; it does not upload the image or design data to a cloud service.
+
+Use a representative drawing with a known longest overall extent. Compare the returned dimensions with independent measurements and record correction time. A passing smoke test confirms the local model/API contract, not geometric accuracy or manufacturability.
