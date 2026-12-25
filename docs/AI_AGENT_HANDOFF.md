@@ -839,3 +839,8 @@ Append a new entry using this template:
 - Added pure `filterInspectionAnnotations` helper with allowlisted severity/status filters. The selected-component inspector exposes both controls and a visible filtered/total count; filters compose with AND semantics.
 - Filtering is view-only: it does not mutate the scene, hide records from the report export, or change annotation state. Selecting a different component resets filters to all.
 - Added unit tests for combined filters, stable source order, invalid options and malformed arguments, plus browser E2E for severity/status filtering, resolve/reopen and delete. CI still needs to execute.
+
+## 25 December 2026 — Edit inspection annotations
+- Added in-place edit mode for existing component notes, including bounded text and severity updates. Save uses the existing undoable `annotation.update` command; cancel discards the local draft.
+- Status remains a distinct resolve/reopen control. Editing preserves the original target relationship and creation timestamp. Changing severity may move a note out of the currently selected severity filter by design.
+- Added unit and browser E2E coverage for text/severity edits, validation, and subsequent deletion. CI still needs to run.
