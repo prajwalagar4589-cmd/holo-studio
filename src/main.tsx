@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { localApiUrl } from './localApi.mjs';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -603,7 +604,7 @@ function App() {
           }))
         : null;
       if (refineCurrent && !baseParts?.length) throw new Error('The current scene has no supported parametric parts to refine yet.');
-      const response = await fetch('/api/draft', {
+      const response = await fetch(localApiUrl('/draft'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel, base_parts: baseParts })
@@ -1397,7 +1398,7 @@ function App() {
   async function loadDraft() {
     setStatus('Loading local draft…');
     try {
-      const response = await fetch('/api/draft', {
+      const response = await fetch(localApiUrl('/draft'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: 'Create a pen' })
