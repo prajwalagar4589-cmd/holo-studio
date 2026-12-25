@@ -79,7 +79,7 @@ For the hosted browser preview, see [deployment instructions](docs/deployment.md
 ### 2026-12-25 — ChatGPT/Codex
 
 - Goal: Make the existing prototype deployable as a browser preview without changing the product's data/privacy boundary.
-- Completed on branch `codex/render-preview-readiness`: added a multi-stage Docker build (Node 20 frontend build + Python 3.12 runtime), Render Blueprint, deployment instructions, and updated the local Python service to serve the built frontend and API from one origin. Added a Render-compatible `PORT` binding, health endpoint, bounded request size, and basic browser security headers.
+- Completed on branch `codex/render-preview-readiness`: added a multi-stage Docker build (Node 20 frontend build + Python 3.12 runtime), Render Blueprint, deployment instructions, a Docker build-context ignore list for large training assets and Git history, and updated the local Python service to serve the built frontend and API from one origin. Added a Render-compatible `PORT` binding, health endpoint, bounded request size, and basic browser security headers.
 - Verification: Python syntax check passed. HTTP smoke tests passed for health, static homepage, successful local pen draft and rejection of an unsupported prompt. Full npm build and JavaScript suite were not rerun in this environment.
 - Safety: Preview uses a deterministic pen template only. No authentication, persistence or customer-data protections; do not upload customer plans or confidential files. Render deployment has not been created.
 - Next: Review/merge this branch, then Prajwal can connect the repository in Render and explicitly create the preview service. After deployment, test camera permissions and the prototype on target devices.
