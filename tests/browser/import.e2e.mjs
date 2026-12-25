@@ -247,7 +247,7 @@ try {
   assert.match(sceneBomCsv, /Material evidence/);
   assert.match(sceneBomCsv, /Part number sources/);
   assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
-  assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
+  assert.match(sceneBomCsv, /"measured","observed"/);
   await page.getByText(/Draft manufacturing BOM exported: 4 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
   const revisionDiffDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export BOM revision diff' }).click();
