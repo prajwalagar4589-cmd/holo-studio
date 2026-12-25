@@ -129,3 +129,36 @@ test('includes linked source document names in the matching BOM evidence columns
   assert.match(csv, /Material sources/);
   assert.match(csv, /supplier datasheet\.pdf/);
 });
+
+
+test('fastener specifications remain visible in BOM and prevent incompatible thread grouping', () => {
+  const next = structuredClone(fixture);
+  const first = structuredClone(next.entities.find(entity => entity.id === 'pen-body'));
+  first.id = 'bolt-m6';
+  first.kind = 'fastener';
+  first.name = 'Hex bolt';
+  first.attributes = { partNumber: 'BOLT-001', material: 'Steel', fastenerSpecification: {
+    standard: 'ISO_4014', threadDesignation: 'M6 × 1', nominalDiameterMm: 6, lengthMm: 25, grade: '8.8', finish: 'Zinc'
+  }};
+  first.attributeEvidence = { fastenerSpecification: { status: 'observed' } };
+  const second = structuredClone(first);
+  second.id = 'bolt-m8';
+  second.attributes.fastenerSpecification = {
+    standard: 'ISO_4014', threadDesignation: 'M8 × 1.25', nominalDiameterMm: 8, lengthMm: 25, grade: '8.8', finish: 'Zinc'
+  };
+  next.entities.push(first, second);
+  next.relationships.push(
+    { id: 'rel-bolt-m6', kind: 'contains', from: 'pen-assembly', to: 'bolt-m6' },
+    { id: 'rel-bolt-m8', kind: 'contains', from: 'pen-assembly', to: 'bolt-m8' }
+  );
+  const rows = buildSceneBom(next).filter(row => row.partNumber === 'BOLT-001');
+  assert.equal(rows.length, 2, 'Different thread specifications must not be grouped into one BOM line');
+  assert.deepEqual(rows.map(row => row.threadDesignation), ['M6 × 1', 'M8 × 1.25']);
+  assert.equal(rows[0].fastenerStandard, 'ISO_4014');
+  assert.equal(rows[0].nominalDiameterMm, 6);
+  assert.equal(rows[0].lengthMm, 25);
+  const csv = serializeSceneBomCsv(rows);
+  assert.match(csv, /Thread designation/);
+  assert.match(csv, /M6 × 1/);
+  assert.match(csv, /M8 × 1\.25/);
+});
