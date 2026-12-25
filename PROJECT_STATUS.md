@@ -626,3 +626,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run 51755655615 passed on commit 16a235d. The test job passed npm tests, TypeScript/Vite build, Docker build, scene schema JSON validation, all Python service/preview tests and Python syntax checks for the smoke script/server.
 - The browser end-to-end job also passed. It exercises source-evidence unlinking, BOM metadata, inspection annotations and scene export, image-to-3D review/discard, accepted conversational context, assembly editing, manual primitive creation/deletion/undo and project workflows.
 - Code-level preview deployment is prepared. Real Ollama inference/quality on the target laptop and an actual Render deployment remain unverified and require user-side execution.
+
+## 25 December 2026 — Typed fastener specifications
+- Added fastener-only structured metadata for standard, thread designation, nominal diameter/length, grade and finish, with independent source-document provenance.
+- BOM exports the specification and source names; incompatible fastener specs are kept in separate rows. Unit/browser tests added; CI pending.
