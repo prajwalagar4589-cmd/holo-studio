@@ -85,3 +85,21 @@ test('revision diff CSV neutralizes formula-like component metadata', () => {
 test('revision diff CSV rejects non-array input', () => {
   assert.throws(() => serializeBomRevisionDiffCsv(null), /changes must be an array/);
 });
+
+
+test('BOM revision diff detects per-part and ancestor assembly multiplier changes', () => {
+  const updatedPart = applySceneCommand(fixture, {
+    type: 'entity.updatePartMetadata', entityId: 'pen-body',
+    partNumber: null, material: null, quantity: 3
+  });
+  const partChange = buildBomRevisionDiff(fixture, updatedPart).find(item => item.entityId === 'pen-body');
+  assert.equal(partChange.after.quantity, 3);
+  assert.ok(partChange.changedFields.includes('Effective quantity'));
+  const updatedAssembly = applySceneCommand(updatedPart, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 2
+  });
+  const assemblyChanges = buildBomRevisionDiff(updatedPart, updatedAssembly);
+  assert.deepEqual(assemblyChanges.map(item => item.entityId), ['pen-body', 'pen-refill']);
+  assert.ok(assemblyChanges.every(item => item.changedFields.includes('Effective quantity')));
+  assert.deepEqual(assemblyChanges.map(item => item.after.quantity), [6, 2]);
+});
