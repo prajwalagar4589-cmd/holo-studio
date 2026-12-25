@@ -289,6 +289,10 @@ nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .mini-btn::after{display:none}
 .mini-btn:hover{color:var(--gold-bright);border-color:rgba(201,162,75,.55)}
 .mini-btn.active{outline:2px solid var(--orange);color:var(--orange-hot)}
+.section-heading{margin-top:14px;margin-bottom:4px}
+.section-row{margin-bottom:2px}
+.section-chip{display:flex;align-items:center;gap:8px}
+.section-count{margin-left:auto;font-size:10px;letter-spacing:.14em;color:var(--gold);border:1px solid #4a3f22;border-radius:999px;padding:1px 8px;background:rgba(201,162,75,.08)}
 .rnd-tools{margin-top:14px}
 .inspector-box{margin-top:12px}
 .inspector-box input{width:100%;margin:4px 0 10px}

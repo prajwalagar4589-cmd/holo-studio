@@ -20,6 +20,7 @@ import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNode
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
+import { buildSuit, SUIT_SECTIONS, sectionExplodeOffset, disposeSuit, type SuitSectionId } from './suitGeometry';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
@@ -56,6 +57,45 @@ function pickPartAt(ndc: [number, number], camera: THREE.Camera, scene: THREE.Sc
   return raycaster.intersectObjects(meshes, false)[0]?.object.name ?? null;
 }
 
+// Code-built smooth armor mesh (lofted/lathed geometry in suitGeometry.ts).
+// Sections are named groups: click solos a section, double-click explodes
+// just that section; whole-suit explode moves every section outward.
+// This replaces the primitive-part rendering entirely when the suit is on.
+function SuitView({ solo, explodedSection, wholeExplode, sequence, onSelect, onDouble }: {
+  solo: string; explodedSection: string; wholeExplode: boolean; sequence: number;
+  onSelect: (id: SuitSectionId, meshName: string) => void;
+  onDouble: (id: SuitSectionId) => void;
+}) {
+  const suit = useMemo(() => buildSuit(), []);
+  useEffect(() => () => disposeSuit(suit), [suit]);
+  useEffect(() => {
+    suit.sections.forEach((grp, id) => {
+      grp.visible = !solo || solo === id;
+      let offset: [number, number, number] = [0, 0, 0];
+      if (wholeExplode) offset = sectionExplodeOffset(id, Math.max(0, Math.min(1, sequence)) * 1.6);
+      else if (explodedSection === id) offset = sectionExplodeOffset(id, Math.max(0, Math.min(1, sequence)));
+      grp.position.set(...offset);
+    });
+    suit.meshes.forEach((m) => {
+      const mat = m.material as THREE.MeshStandardMaterial;
+      const isSoloMesh = !solo || (m.userData.section as string) === solo;
+      mat.opacity = isSoloMesh ? 0.94 : 0.94;
+    });
+  }, [solo, explodedSection, wholeExplode, sequence, suit]);
+  const handle = (event: any, dbl: boolean) => {
+    let node: any = event.object;
+    while (node && !node.userData?.section) node = node.parent;
+    const sectionId = node?.userData?.section as SuitSectionId | undefined;
+    if (!sectionId) return;
+    event.stopPropagation();
+    if (dbl) onDouble(sectionId);
+    else onSelect(sectionId, event.object.name || sectionId);
+  };
+  return <primitive object={suit.group}
+    onClick={(e: any) => handle(e, false)}
+    onDoubleClick={(e: any) => handle(e, true)} />;
+}
+
 function SceneRig({ gestureRef }: { gestureRef: React.MutableRefObject<{ camera: THREE.Camera | null; scene: THREE.Scene | null }> }) {
   const { camera, scene } = useThree();
   useEffect(() => {
@@ -72,7 +112,16 @@ extend({ OrbitControls: OrbitControlsImpl });
 // the whole app. Wire it imperatively instead, mirroring PropertyViewport.
 function OrbitControlsView() {
   const { camera, gl, set } = useThree() as any;
-  const controls = useMemo(() => new OrbitControlsImpl(camera as any, gl.domElement), [camera, gl]);
+  const controls = useMemo(() => {
+    const c = new OrbitControlsImpl(camera as any, gl.domElement);
+    // Frame the full life-sized figure by default (target at mid-body),
+    // otherwise the camera looks at the floor and crops the helmet.
+    c.target.set(0, 0.95, 0);
+    c.minDistance = 0.4;
+    c.maxDistance = 12;
+    c.update();
+    return c;
+  }, [camera, gl]);
   useEffect(() => {
     set({ controls });
     return () => { controls.dispose(); set({ controls: null }); };
@@ -154,11 +203,15 @@ function App() {
     if (property?.entryRoomId) setActiveRoom(property.entryRoomId);
   }, []);
   const [exploded, setExploded] = useState(false);
+  // Default scene: pen primitives stay the canonical scene/history for
+  // tools/BOM, but the viewport shows the code-built smooth suit mesh
+  // (suitGeometry) by default. Toggle `showSuitMesh` off to see the pen.
+  const [showSuitMesh, setShowSuitMesh] = useState(true);
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
-  const [refMm, setRefMm] = useState(140);
+  const [refMm, setRefMm] = useState(1900);
   const [partScale, setPartScale] = useState<[number, number, number]>([1, 1, 1]);
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [variants, setVariants] = useState<any[]>([]);
@@ -285,6 +338,10 @@ function App() {
   const [future, setFuture] = useState<any[]>([]);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [isolatedId, setIsolatedId] = useState('');
+  // Section-level display for the armor hologram: isolate a whole section
+  // (helmet / reactor / torso / each limb) or explode just that section.
+  const [isolatedSection, setIsolatedSection] = useState('');
+  const [explodedSection, setExplodedSection] = useState('');
   const [autoRotate, setAutoRotate] = useState(false);
   const [viewRequest, setViewRequest] = useState<any>(null);
   const [focusRequest, setFocusRequest] = useState<any>(null);
@@ -636,6 +693,7 @@ function App() {
     pushScene(aiPreview);
     setAiPreview(null);
     setExploded(false);
+    setExplodedSection('');
     setSelected('');
     setStatus('AI concept accepted as a new undoable scene revision. Verify dimensions independently.');
   }
@@ -734,6 +792,7 @@ function App() {
       setAiPreview(null);
       setSelected('');
       setExploded(false);
+      setExplodedSection('');
       setStatus(result.asset
         ? `Opened ${file.name}; scene and ${result.asset.name} asset verified.`
         : `Opened ${file.name}; canonical scene verified.`);
@@ -771,6 +830,7 @@ function App() {
       setAiPreview(null);
       setSelected('');
       setExploded(false);
+      setExplodedSection('');
       setStatus(`Opened ${nextScene.name}. The previous scene remains available through Undo.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not open this scene file.');
@@ -787,14 +847,14 @@ function App() {
     return index;
   }, [scene]);
   const explodedPositions = useMemo(() => {
-    if (!exploded) return new Map();
+    if (!exploded || showSuitMesh) return new Map();
     const ends = computeExplodedTransforms(scene.entities, 'legacy-assembly-root', 0.9);
     return sequencedPositions(parts, ends, sequence);
-  }, [scene, exploded, sequence, parts]);
+  }, [scene, exploded, sequence, parts, showSuitMesh]);
 
   // Sequence playback (0->1 over ~3s) while exploded view is on.
   useEffect(() => {
-    if (!seqPlaying || !exploded) return;
+    if (!seqPlaying || (!exploded && !explodedSection)) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -809,14 +869,18 @@ function App() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [seqPlaying, exploded]);
-  useEffect(() => { if (!exploded) setSequence(1); }, [exploded]);
+  }, [seqPlaying, exploded, explodedSection]);
+  useEffect(() => { if (!exploded && !explodedSection) setSequence(1); }, [exploded, explodedSection]);
 
   const sceneChecks = useMemo(() => {
     try { return preflightScene(scene); }
     catch (e: any) { return { issues: [{ level: 'error', code: 'preflight-failed', message: e?.message || 'Preflight failed' }], summary: { errors: 1, warnings: 0, ready: false } }; }
   }, [scene]);
-  const isVisible = (id: string) => (!isolatedId || isolatedId === id) && !hiddenIds.has(id);
+  const isVisible = (id: string) => {
+    if (hiddenIds.has(id)) return false;
+    if (isolatedId && isolatedId !== id) return false;
+    return true;
+  };
   const visibleParts = parts.filter((p: any) => isVisible(p.id));
 
   useEffect(() => {
@@ -846,7 +910,26 @@ function App() {
     setHiddenIds((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }
   function toggleIsolate(id: string) { setIsolatedId((cur) => (cur === id ? '' : id)); }
-  function showAll() { setHiddenIds(new Set()); setIsolatedId(''); }
+  function showAll() { setHiddenIds(new Set()); setIsolatedId(''); setIsolatedSection(''); }
+  // Click a suit section (tree row, section chip, or the part itself):
+  // selects its first part and toggles solo display of the whole section.
+  function focusSection(sectionId: string, solo = true) {
+    const section = SUIT_SECTIONS.find((s) => s.id === sectionId);
+    if (!section) return;
+    if (solo) setIsolatedSection((cur) => (cur === sectionId ? '' : sectionId));
+    setStatus(`${section.label} — click again to show the whole suit. Use ✦ to explode just this section.`);
+  }
+  function onSuitSelect(sectionId: SuitSectionId, meshName: string) {
+    const section = SUIT_SECTIONS.find((s) => s.id === sectionId);
+    setSelected(meshName);
+    setIsolatedSection(sectionId);
+    setStatus(`${section?.label ?? sectionId} · ${meshName} — solo display. Click the section again to restore.`);
+  }
+  function toggleSectionExplode(sectionId: string) {
+    setExplodedSection((cur) => (cur === sectionId ? '' : sectionId));
+    setSequence(0);
+    setSeqPlaying(true);
+  }
 
   function sceneFrame() {
     const pool = visibleParts.length ? visibleParts : parts;
@@ -1077,6 +1160,7 @@ function App() {
       pushScene(nextScene);
       setSelected('');
       setExploded(false);
+      setExplodedSection('');
       setStatus('Loaded local template and converted it to the canonical scene. Dimensions are illustrative.');
     } catch {
       setStatus('Could not load draft. Start the local scene service first.');
@@ -1161,6 +1245,21 @@ function App() {
       <aside className="workspace-panel parts-panel">
         <h2>Model hierarchy</h2>
         <p className="panel-kicker">Assembly · {parts.length} components</p>
+        {showSuitMesh && <>
+          <p className="panel-kicker section-heading">Suit sections — click to solo · ✦ explodes that section</p>
+          {SUIT_SECTIONS.map((section: any) => {
+            const solo = isolatedSection === section.id;
+            const burst = explodedSection === section.id;
+            return <div key={section.id} className="tree-row section-row">
+              <button className={(solo ? 'tree-item active' : 'tree-item') + ' section-chip'} aria-pressed={solo}
+                title={`${solo ? 'Show whole suit' : 'Show only'} ${section.label}`}
+                onClick={() => focusSection(section.id)}>{section.icon} {section.label}</button>
+              <button className={burst ? 'mini-btn active' : 'mini-btn'} aria-label={`Explode ${section.label} section`} aria-pressed={burst}
+                title={burst ? `Assemble ${section.label}` : `Explode ${section.label} only`} onClick={() => toggleSectionExplode(section.id)}>✦</button>
+            </div>;
+          })}
+          <label className="refine-toggle"><input type="checkbox" checked={showSuitMesh} onChange={(e) => setShowSuitMesh(e.target.checked)} /> Code-built suit mesh (off = pen scene)</label>
+        </>}
         <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
         {parts.map((part: any) => (
           <div key={part.id} className="tree-row">
@@ -1169,7 +1268,7 @@ function App() {
             <button className={isolatedId === part.id ? 'mini-btn active' : 'mini-btn'} aria-label={`Isolate ${part.name}`} title={isolatedId === part.id ? 'Show all parts' : 'Isolate part'} onClick={() => toggleIsolate(part.id)}>◎</button>
           </div>
         ))}
-        {(hiddenIds.size > 0 || isolatedId) && <button className="secondary small" onClick={showAll}>Show all parts</button>}
+        {(hiddenIds.size > 0 || isolatedId || isolatedSection) && <button className="secondary small" onClick={showAll}>Show all parts</button>}
       </aside>
       <section className="viewport" aria-label="Interactive 3D assembly test bench">
         <div className="performance-readout" aria-live="off">
@@ -1177,14 +1276,14 @@ function App() {
             ? 'FPS: measuring…'
             : `FPS: ${frameStats.fps.toFixed(1)} · P95: ${frameStats.p95FrameTimeMs?.toFixed(1) ?? '—'} ms`}
         </div>
-        <Canvas gl={(canvas: any) => { const r = createClippingRenderer(canvas); r.domElement; glRef.current = r; return r; }} camera={{ position: [3, 2, 6], fov: 42 }} onPointerMissed={() => setSelected('')} onCreated={(state) => { glRef.current = state.gl; }}>
+        <Canvas gl={(canvas: any) => { const r = createClippingRenderer(canvas); r.domElement; glRef.current = r; return r; }} camera={{ position: [2.35, 1.35, 4.85], fov: 40 }} onPointerMissed={() => setSelected('')} onCreated={(state) => { glRef.current = state.gl; }}>
           <SceneRig gestureRef={gestureSceneRef} />
           <FrameStats onSample={setFrameStats} />
           <CameraRig autoRotate={autoRotate} viewRequest={viewRequest} focusRequest={focusRequest} />
           <OrbitControlsView />
           <ambientLight intensity={1.5} />
           <directionalLight position={[4, 5, 5]} intensity={2} />
-          <gridHelper args={[12, 12, '#234c66', '#183346']} position={[0, -3, 0]} />
+          <gridHelper args={[8, 16, '#2b6ea8', '#173d63']} position={[0, 0.001, 0]} />
           {measurePoints.length === 2 && (
             <line>
               <bufferGeometry>
@@ -1199,46 +1298,74 @@ function App() {
               <meshBasicMaterial color="#ffb347" />
             </mesh>
           ))}
-          {visibleParts.map((part: any) => {
+          {showSuitMesh
+            ? <SuitView solo={isolatedSection} explodedSection={explodedSection} wholeExplode={exploded} sequence={sequence}
+                onSelect={onSuitSelect} onDouble={(id) => toggleSectionExplode(id)} />
+            : visibleParts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];
             const position = explodedPositions.get(part.id) ?? part.transform.translation;
             const material = materialsById.get(part.materialRefs?.[0]);
-            return <mesh
-              key={part.id}
-              name={part.id}
-              position={position as [number, number, number]}
-              quaternion={part.transform.rotation as [number, number, number, number]}
-              scale={part.transform.scale as [number, number, number]}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (measureOn && (event as any).point) { handleMeasurePoint((event as any).point as THREE.Vector3); return; }
-                setSelected(part.id);
-              }}
-            >
-              {(part.attributes.shape ?? 'frustum') === 'box' || (part.attributes.shape ?? 'frustum') === 'plate'
-                ? <boxGeometry args={[size[0], size[1], size[2]]} />
-                : (part.attributes.shape ?? 'frustum') === 'sphere'
-                  ? <sphereGeometry args={[size[0] / 2, 24, 16]} />
-                  : (part.attributes.shape ?? 'frustum') === 'hole' || (part.attributes.shape ?? 'frustum') === 'slot'
-                    ? <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 24, 1, true]} />
-                    : <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />}
-              {(part.attributes.shape ?? 'frustum') === 'hole' || (part.attributes.shape ?? 'frustum') === 'slot' ? (
-                <meshBasicMaterial
-                  color={selected === part.id ? '#ffce61' : '#ff5d5d'}
-                  transparent
-                  opacity={0.9}
-                  side={THREE.DoubleSide}
-                  depthWrite={false}
-                />
-              ) : (
-                <meshStandardMaterial
-                  color={selected === part.id ? '#ffce61' : material?.baseColor ?? '#aab9c4'}
-                  transparent
-                  opacity={part.name === 'body' ? 0.45 : 1}
-                />
-              )}
-            </mesh>;
+            const shape = part.attributes.shape ?? 'frustum';
+            const isHolo = false;
+            const isSel = selected === part.id;
+            const inSoloSection = false;
+            const geometry = shape === 'box' || shape === 'plate'
+              ? <boxGeometry args={[size[0], size[1], size[2]]} />
+              : shape === 'sphere'
+                ? <sphereGeometry args={[size[0] / 2, 24, 16]} />
+                : shape === 'hole' || shape === 'slot'
+                  ? <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 24, 1, true]} />
+                  : <cylinderGeometry args={[size[0] / 2, size[2] / 2, size[1], 32]} />;
+            const onPart = (event: any) => {
+              event.stopPropagation();
+              if (measureOn && event.point) { handleMeasurePoint(event.point as THREE.Vector3); return; }
+              setSelected(part.id);
+            };
+            const onPartDouble = (event: any) => { event.stopPropagation(); };
+            const children = geometry;
+            if (shape === 'hole' || shape === 'slot') {
+              return <mesh key={part.id} name={part.id} position={position as [number, number, number]}
+                quaternion={part.transform.rotation as [number, number, number, number]}
+                scale={part.transform.scale as [number, number, number]} onClick={onPart} onDoubleClick={onPartDouble}>
+                {children}
+                <meshBasicMaterial color={isSel ? '#ffce61' : '#ff5d5d'} transparent opacity={0.9} side={THREE.DoubleSide} depthWrite={false} />
+              </mesh>;
+            }
+            return <group key={part.id}>
+              <mesh name={part.id} position={position as [number, number, number]}
+                quaternion={part.transform.rotation as [number, number, number, number]}
+                scale={part.transform.scale as [number, number, number]} onClick={onPart} onDoubleClick={onPartDouble}>
+                {children}
+                {isHolo
+                  ? <meshStandardMaterial color={isSel ? '#ffb347' : (material?.baseColor ?? '#3b82c4')}
+                      transparent opacity={isSel ? 1 : inSoloSection ? 0.98 : 0.88}
+                      roughness={0.45} metalness={0.25}
+                      emissive={isSel ? '#7a3c00' : '#0a2c4f'} emissiveIntensity={isSel ? 0.8 : 0.35} />
+                  : <meshStandardMaterial color={isSel ? '#ffce61' : material?.baseColor ?? '#aab9c4'}
+                      transparent opacity={part.name === 'body' ? 0.45 : 1} />}
+              </mesh>
+              {isHolo && isSel && <mesh position={position as [number, number, number]}
+                quaternion={part.transform.rotation as [number, number, number, number]}
+                scale={(part.transform.scale as [number, number, number]).map((v: number) => v * 1.04) as [number, number, number]}>
+                {geometry}
+                <meshBasicMaterial color="#ffb347" wireframe transparent opacity={0.55} depthWrite={false} />
+              </mesh>}
+            </group>;
           })}
+          {showSuitMesh && !isolatedSection && <>
+            <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.72, 0.78, 64]} />
+              <meshBasicMaterial color="#59c2ff" transparent opacity={0.55} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.92, 0.95, 64]} />
+              <meshBasicMaterial color="#2b7fc4" transparent opacity={0.35} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.72, 64]} />
+              <meshBasicMaterial color="#0a2e4d" transparent opacity={0.35} side={THREE.DoubleSide} />
+            </mesh>
+          </>}
           {importedAsset && <primitive object={importedAsset.root} />}
         </Canvas>
         {gestureStatus === 'active' && reticle && (
@@ -1327,7 +1454,7 @@ function App() {
         {measurePoints.length === 1 && <span className="muted">Point A ({measurePoints[0].map((v) => v.toFixed(2)).join(', ')}) — click a second point.</span>}
         {measurePoints.length === 2 && <span className="muted">Distance <b>{distanceBetween(measurePoints[0], measurePoints[1]).toFixed(2)} {scene.units?.length}</b> · Δ ({deltaBetween(measurePoints[0], measurePoints[1]).map((v) => v.toFixed(2)).join(', ')})</span>}
       </div>
-      {exploded && <div className="panel-actions">
+      {(exploded || explodedSection) && <div className="panel-actions">
         <span className="muted">Assembly sequence {Math.round(sequence * 100)}%</span>
         <button className="secondary small" onClick={() => { if (sequence >= 1) setSequence(0); setSeqPlaying((v) => !v); }}>{seqPlaying ? 'Pause' : '▶ Play'}</button>
         <button className="secondary small" onClick={() => { setSeqPlaying(false); setSequence(0); }}>Restart</button>
@@ -1346,7 +1473,8 @@ function App() {
       <p className="muted">STEP-style sanity checks on the canonical scene: materials, thin features, provenance, interpenetration. Advisory only — not a manufacturing sign-off.</p>
     </section>
     <nav>
-      <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
+      <button onClick={() => { if (exploded) { setExploded(false); } else { setExplodedSection(''); setExploded(true); } }}>{exploded ? 'Assemble suit' : 'Explode whole suit'}</button>
+      {explodedSection && <button onClick={() => setExplodedSection('')}>Assemble {SUIT_SECTIONS.find((s) => s.id === explodedSection)?.label ?? 'section'}</button>}
       <select aria-label="Select part" value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
