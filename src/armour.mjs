@@ -1,13 +1,18 @@
 // Provisional full-height armour blockout. All geometry is estimated and intentionally simple.
 // Units: metres in the renderer; dimensions_mm are explicit scene metadata.
 // This is NOT a screen-accurate mesh and must not be presented as millimetre-verified.
-const part = (id, size, position, shape = 'box', color = '#a51f28', extra = {}) => ({
-  id, size, position, shape, color,
-  dimensions_mm: size.map(v => Math.round(v * 1000)),
+const MODEL_SCALE = 0.86;
+const part = (id, size, position, shape = 'box', color = '#a51f28', extra = {}) => {
+  const scaledSize = size.map(v => v * MODEL_SCALE);
+  const scaledPosition = [position[0] * MODEL_SCALE, position[1] * MODEL_SCALE + 0.305, position[2] * MODEL_SCALE];
+  return {
+  id, size: scaledSize, position: scaledPosition, shape, color,
+  dimensions_mm: scaledSize.map(v => Math.round(v * 1000)),
   dimension_status: 'estimated',
   source: 'procedural-blockout-2026-12-25',
   ...extra
-});
+  };
+};
 
 export const armour = [
   // Head and neck
