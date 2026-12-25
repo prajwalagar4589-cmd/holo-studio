@@ -834,3 +834,8 @@ Append a new entry using this template:
 - Added command/schema unit tests and browser UI lifecycle coverage. CI/build/E2E execution remains pending.
 
 - Added a separate inspection-report CSV export. It includes component identity, hierarchy path, part number/material, severity, status, timestamp and note text; CSV formula injection is neutralized. Keep it separate from the BOM and do not present it as a compliance certificate.
+
+## 25 December 2026 — Inspection note filtering
+- Added pure `filterInspectionAnnotations` helper with allowlisted severity/status filters. The selected-component inspector exposes both controls and a visible filtered/total count; filters compose with AND semantics.
+- Filtering is view-only: it does not mutate the scene, hide records from the report export, or change annotation state. Selecting a different component resets filters to all.
+- Added unit tests for combined filters, stable source order, invalid options and malformed arguments, plus browser E2E for severity/status filtering, resolve/reopen and delete. CI still needs to execute.
