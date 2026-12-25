@@ -198,7 +198,7 @@ try {
   await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
   const assemblyPanel = page.locator('.parts-panel');
   await assemblyPanel.getByText('Imported legacy assembly').waitFor();
-  const housingNode = assemblyPanel.getByRole('button', { name: 'housing' });
+  const housingNode = assemblyPanel.getByRole('button', { name: /housing/ });
   await housingNode.waitFor();
   await housingNode.click();
   await assemblyPanel.getByRole('button', { name: 'shaft' }).waitFor();
@@ -219,6 +219,7 @@ try {
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for housing/).waitFor();
+  await assemblyPanel.getByRole('button', { name: /housing ×3/ }).waitFor();
   const metadataSceneDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export scene' }).click();
   const metadataSceneDownload = await metadataSceneDownloadPromise;
@@ -265,6 +266,7 @@ try {
   await page.getByLabel('Instances of this assembly').fill('2');
   await page.getByRole('button', { name: 'Save assembly quantity' }).click();
   await page.getByText(/Saved Imported legacy assembly assembly quantity 2/).waitFor();
+  await assemblyPanel.getByRole('button', { name: /Imported legacy assembly ×2/ }).waitFor();
   const multipliedBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const multipliedBomDownload = await multipliedBomDownloadPromise;
@@ -470,6 +472,7 @@ try {
   await page.getByLabel('Physical material evidence').selectOption('inferred');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for Retaining clip/).waitFor();
+  await assemblyPanel.getByRole('button', { name: /Retaining clip · fastener ×4/ }).waitFor();
   await sourceRow.locator('label').filter({ hasText: 'Fastener spec' }).click();
   await page.getByLabel('Standard', { exact: true }).selectOption('ISO_4762');
   await page.getByLabel('Thread designation').fill('M6 × 1');
