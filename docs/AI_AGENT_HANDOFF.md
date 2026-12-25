@@ -864,3 +864,5 @@ Append a new entry using this template:
 - Fastener BOM grouping now includes kind and the complete typed specification so unlike thread/length/grade variants cannot collapse into one row. CSV includes spec fields and linked source document names.
 - Added command/schema/BOM unit tests and browser E2E for source linking, measured evidence, CSV columns and scene-export round trip. Tests/build still need CI execution.
 - Do not infer standards, thread form, grade, coating or dimensional values from mesh geometry. These fields are user-entered and source-linked, not engineering-certified.
+- Editing any typed fastener specification field automatically downgrades its evidence state from measured to observed. Removing the final linked source also prevents the measured status from remaining selected; source linkage must be re-established before marking the updated values measured.
+
