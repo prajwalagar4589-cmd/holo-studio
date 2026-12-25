@@ -935,3 +935,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Review standard applicability by fastener family (bolt, screw, nut, washer) before expanding the allowlist; do not let a standard be selected for an incompatible component type.
 - Add validated unit-aware diameter/length entry and display in the scene's declared units; current fields are explicitly millimetres.
 - Keep actual helical thread geometry, tolerance classes, torque/preload, material certificates and compliance assessment separate from these metadata fields.
+
+### Manufacturing R&D — BOM revision control follow-up
+- Run CI for adjacent-revision BOM diff, including add/remove/modify, grouped duplicate parts, fastener spec changes and formula-safe CSV.
+- Add named/release baselines and a multi-revision comparison browser only after defining revision identity, approval roles, immutable release snapshots and rollback policy.
+- Keep this CSV diff separate from formal engineering change orders or sign-off until those workflows exist.
