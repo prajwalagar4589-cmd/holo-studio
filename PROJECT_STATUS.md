@@ -630,3 +630,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — Typed fastener specifications
 - Added fastener-only structured metadata for standard, thread designation, nominal diameter/length, grade and finish, with independent source-document provenance.
 - BOM exports the specification and source names; incompatible fastener specs are kept in separate rows. Unit/browser tests added; CI pending.
+
+## 25 December 2026 — BOM revision comparison
+- Added component-ID-level before/after BOM diff and CSV export for the current versus previous undoable scene state. Reports additions, removals and metadata/spec/evidence changes without conflating grouped rows.
+- Unit and browser E2E coverage added; CI pending.
