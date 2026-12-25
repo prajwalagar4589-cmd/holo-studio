@@ -2,6 +2,8 @@ import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from
 import { applyPlanOpeningAnnotations } from '../domain/property/applyPlanOpeningAnnotations.mjs';
 import { buildPropertyFromTracedPlan, createPlanMeasurement, validateRoomTrace } from '../domain/property/planTraceWorkflow.mjs';
 import { mapWorldPointToPlan } from '../domain/property/planScaleCalibration.mjs';
+import { parseRoomProposals } from '../domain/property/parseRoomProposals.mjs';
+import { localApiUrl } from '../localApi.mjs';
 import { createPropertyTraceSession } from '../domain/property/propertyTraceSession.mjs';
 import { isPlanImagePointWithinBounds } from '../domain/property/planImageCoordinates.mjs';
 
@@ -163,7 +165,7 @@ export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorH
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) throw new Error('Local AI analysis supports PNG, JPEG and WebP floor plans only.');
       if (blob.size > 6 * 1024 * 1024) throw new Error('Floor-plan image exceeds the 6 MB local vision limit.');
       const encoded = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
-      const response = await fetch('/api/property/draft', {
+      const response = await fetch(localApiUrl('/property/draft'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_base64: encoded, image_type: blob.type, image_name: imageName, model: 'gemma3:4b' }),
@@ -171,14 +173,10 @@ export const PropertyPlanTraceEditor = React.forwardRef<PropertyPlanTraceEditorH
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Local vision analysis failed.');
-      if (data.schemaVersion !== 1 || !Array.isArray(data.rooms) || !data.rooms.length) throw new Error('Local vision model returned no usable room proposals.');
-      const proposals: RoomTrace[] = data.rooms.map((room: any, index: number) => ({
-        id: `proposal-${index + 1}`,
-        name: String(room.name || `Room ${index + 1}`).slice(0, 64),
-        pixelBoundary: room.polygon.map((point: number[]) => [point[0] * imageSize.width, point[1] * imageSize.height] as Point)
-      }));
+      const parsed = parseRoomProposals(data, imageSize);
+      const proposals: RoomTrace[] = parsed.proposals;
       setAiRoomProposals(proposals);
-      setAiRoomWarnings(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []);
+      setAiRoomWarnings(parsed.warnings);
       setMode('rooms');
       setStatus(`Local Gemma 3 suggested ${proposals.length} room outline(s). Review the amber overlays before accepting them.`);
     } catch (error) {
