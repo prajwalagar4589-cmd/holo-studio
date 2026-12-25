@@ -17,7 +17,7 @@ import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
 import { buildBomRevisionDiff, serializeBomRevisionDiffCsv } from './domain/manufacturing/bomRevisionDiff.mjs';
-import { buildInspectionReport, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
+import { buildInspectionReport, filterInspectionAnnotations, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
@@ -165,6 +165,11 @@ function App() {
   const [fastenerSpecSourceRefs, setFastenerSpecSourceRefs] = useState<string[]>([]);
   const [annotationDraft, setAnnotationDraft] = useState('');
   const [annotationSeverity, setAnnotationSeverity] = useState('info');
+  const [annotationSeverityFilter, setAnnotationSeverityFilter] = useState('all');
+  const [annotationStatusFilter, setAnnotationStatusFilter] = useState('all');
+  const [annotationEditId, setAnnotationEditId] = useState<string | null>(null);
+  const [annotationEditDraft, setAnnotationEditDraft] = useState('');
+  const [annotationEditSeverity, setAnnotationEditSeverity] = useState('info');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
   const [linkSourceToFastenerSpec, setLinkSourceToFastenerSpec] = useState(false);
@@ -1047,6 +1052,7 @@ function App() {
   const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
   const selectedSourceDocuments = scene.assets.filter((asset: any) => asset.kind === 'source_document');
   const selectedAnnotations = selectedPart ? scene.entities.filter((entity: any) => entity.kind === 'annotation' && scene.relationships.some((relationship: any) => relationship.kind === 'references' && relationship.from === entity.id && relationship.to === selectedPart.id)) : [];
+  const visibleSelectedAnnotations = filterInspectionAnnotations(selectedAnnotations, { severity: annotationSeverityFilter, status: annotationStatusFilter });
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
@@ -1068,6 +1074,10 @@ function App() {
     setFastenerSpecSourceRefs(selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs ?? []);
     setAnnotationDraft('');
     setAnnotationSeverity('info');
+    setAnnotationSeverityFilter('all');
+    setAnnotationStatusFilter('all');
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributes?.quantity, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|'), selectedPart?.attributes?.fastenerSpecification?.standard, selectedPart?.attributes?.fastenerSpecification?.threadDesignation, selectedPart?.attributes?.fastenerSpecification?.nominalDiameterMm, selectedPart?.attributes?.fastenerSpecification?.lengthMm, selectedPart?.attributes?.fastenerSpecification?.grade, selectedPart?.attributes?.fastenerSpecification?.finish, selectedPart?.attributeEvidence?.fastenerSpecification?.status, selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   useEffect(() => setAssemblyQuantityDraft(String(selectedAssembly?.attributes?.quantity ?? 1)), [selectedAssembly?.id, selectedAssembly?.attributes?.quantity]);
@@ -1463,6 +1473,37 @@ function App() {
       setStatus(`Added ${annotationSeverity} inspection note to ${selectedPart.name}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not add the inspection note.');
+    }
+  }
+
+  function beginEditingInspectionAnnotation(annotation: any) {
+    setAnnotationEditId(annotation.id);
+    setAnnotationEditDraft(annotation.attributes.text);
+    setAnnotationEditSeverity(annotation.attributes.severity);
+  }
+
+  function cancelEditingInspectionAnnotation() {
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
+  }
+
+  function saveEditedInspectionAnnotation(annotation: any) {
+    if (!annotationEditDraft.trim()) {
+      setStatus('Inspection note text cannot be empty.');
+      return;
+    }
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'annotation.update',
+        annotationId: annotation.id,
+        text: annotationEditDraft,
+        severity: annotationEditSeverity
+      });
+      setHistory(current => [...current, next]);
+      cancelEditingInspectionAnnotation();
+      setStatus('Updated inspection note. Undo is available.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update the inspection note.');
     }
   }
 
@@ -1915,15 +1956,42 @@ function App() {
               <option value="critical">Critical</option>
             </select>
             <button className="secondary small" onClick={addInspectionAnnotation} disabled={!annotationDraft.trim()}>Add inspection note</button>
-            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : selectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
-              <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
-              <p>{annotation.attributes.text}</p>
-              <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
-              <div className="button-row">
-                <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
-                <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : <>
+              <div className="inspection-filter-row">
+                <label className="field-label" htmlFor="inspection-filter-severity">Filter severity</label>
+                <select id="inspection-filter-severity" aria-label="Filter inspection notes by severity" value={annotationSeverityFilter} onChange={(event) => setAnnotationSeverityFilter(event.target.value)}>
+                  <option value="all">All severities</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Information</option>
+                </select>
+                <label className="field-label" htmlFor="inspection-filter-status">Filter status</label>
+                <select id="inspection-filter-status" aria-label="Filter inspection notes by status" value={annotationStatusFilter} onChange={(event) => setAnnotationStatusFilter(event.target.value)}>
+                  <option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option>
+                </select>
               </div>
-            </article>)}
+              <p className="muted">Showing {visibleSelectedAnnotations.length} of {selectedAnnotations.length} notes.</p>
+              {visibleSelectedAnnotations.length === 0 ? <p className="muted">No notes match these filters.</p> : visibleSelectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
+                {annotationEditId === annotation.id ? <>
+                  <label className="field-label" htmlFor={`inspection-edit-text-${annotation.id}`}>Edit note</label>
+                  <textarea id={`inspection-edit-text-${annotation.id}`} aria-label="Edit inspection note text" maxLength={1000} value={annotationEditDraft} onChange={(event) => setAnnotationEditDraft(event.target.value)} />
+                  <label className="field-label" htmlFor={`inspection-edit-severity-${annotation.id}`}>Edit severity</label>
+                  <select id={`inspection-edit-severity-${annotation.id}`} aria-label="Edit inspection note severity" value={annotationEditSeverity} onChange={(event) => setAnnotationEditSeverity(event.target.value)}>
+                    <option value="info">Information</option><option value="warning">Warning</option><option value="critical">Critical</option>
+                  </select>
+                  <div className="button-row">
+                    <button className="secondary small" onClick={() => saveEditedInspectionAnnotation(annotation)} disabled={!annotationEditDraft.trim()}>Save note changes</button>
+                    <button className="secondary small" onClick={cancelEditingInspectionAnnotation}>Cancel edit</button>
+                  </div>
+                </> : <>
+                  <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
+                  <p>{annotation.attributes.text}</p>
+                  <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
+                  <div className="button-row">
+                    <button className="secondary small" onClick={() => beginEditingInspectionAnnotation(annotation)}>Edit note</button>
+                    <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
+                    <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+                  </div>
+                </>}
+              </article>)}
+            </>}
             <p className="muted">Notes are attached to this component in the scene and remain separate from engineering certification or automated safety decisions.</p>
           </section>
           <dl>
