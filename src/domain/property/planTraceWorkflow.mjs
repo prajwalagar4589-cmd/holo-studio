@@ -71,6 +71,27 @@ function roomPolygonsOverlap(a, b) {
   return false;
 }
 
+/** Validate a collection of room traces and reject intersecting/contained room regions. */
+export function validateRoomTraceSet(rooms, imageSize) {
+  if (!Array.isArray(rooms) || rooms.length === 0) throw new TypeError('At least one room trace is required');
+  const ids = new Set();
+  const validated = rooms.map((room) => {
+    if (!room || typeof room.id !== 'string' || !room.id.trim() || ids.has(room.id)) {
+      throw new TypeError('Room IDs must be unique non-empty strings');
+    }
+    ids.add(room.id);
+    return { id: room.id, pixelBoundary: validateRoomTrace(room.pixelBoundary, imageSize) };
+  });
+  for (let i = 0; i < validated.length; i++) {
+    for (let j = i + 1; j < validated.length; j++) {
+      if (roomPolygonsOverlap(validated[i].pixelBoundary, validated[j].pixelBoundary)) {
+        throw new Error(`Room boundaries overlap: ${validated[i].id} and ${validated[j].id}`);
+      }
+    }
+  }
+  return validated;
+}
+
 function segmentsIntersect(a, b, c, d) {
   const o1 = orientation(a, b, c), o2 = orientation(a, b, d);
   const o3 = orientation(c, d, a), o4 = orientation(c, d, b);
