@@ -254,11 +254,11 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
 
-    def post(self, body, headers):
+    def post(self, body, headers, path="/draft"):
         from http.client import HTTPConnection
         connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
         try:
-            connection.request("POST", "/draft", body=body, headers=headers)
+            connection.request("POST", path, body=body, headers=headers)
             response = connection.getresponse()
             return response.status, json.loads(response.read().decode("utf-8"))
         finally:
@@ -302,6 +302,54 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
             )
         self.assertEqual(status, 200)
         model.assert_called_once_with("Create a spacer", None, None)
+
+    def test_image_draft_route_validates_and_calls_local_vision(self):
+        image_bytes = LocalImageTo3DDraftTests.PNG_BYTES
+        payload = {
+            "image_base64": base64.b64encode(image_bytes).decode("ascii"),
+            "image_type": "image/png",
+            "image_name": "bracket.png",
+            "model": "gemma3:4b",
+            "reference_dimension_mm": 120
+        }
+        expected = {"schemaVersion": 1, "parts": [], "warnings": []}
+        with patch("scene_service.draft_from_image", return_value=expected) as vision:
+            status, result = self.post(
+                json.dumps(payload),
+                {"Content-Type": "application/json", "Origin": "http://127.0.0.1:5173"},
+                path="/image/draft"
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(result, expected)
+        vision.assert_called_once_with(payload["image_base64"], "image/png", "bracket.png", "gemma3:4b", 120)
+
+    def test_private_network_preflight_is_allowed_only_for_trusted_origin(self):
+        from http.client import HTTPConnection
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        try:
+            connection.request("OPTIONS", "/image/draft", headers={
+                "Origin": "http://127.0.0.1:5173",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+                "Access-Control-Request-Private-Network": "true"
+            })
+            response = connection.getresponse()
+            response.read()
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.getheader("Access-Control-Allow-Private-Network"), "true")
+            self.assertEqual(response.getheader("Access-Control-Allow-Origin"), "http://127.0.0.1:5173")
+        finally:
+            connection.close()
+
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        try:
+            connection.request("OPTIONS", "/image/draft", headers={"Origin": "https://attacker.example"})
+            response = connection.getresponse()
+            payload = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.status, 403)
+            self.assertEqual(payload["error"], "Untrusted request origin")
+        finally:
+            connection.close()
 
     def test_returns_429_when_local_inference_is_busy(self):
         from threading import BoundedSemaphore
