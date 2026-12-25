@@ -5,7 +5,7 @@ export const LOCAL_API_BASE = configuredBase || (meta.PROD ? 'http://127.0.0.1:8
 export function createLocalApiUrl(base, path) {
   if (typeof base !== 'string' || !base.trim()) throw new TypeError('Local API base must be a non-empty string');
   if (typeof path !== 'string' || !path.trim()) throw new TypeError('Local API path must be a non-empty string');
-  return `${base.replace(/\\/+$/, '')}/${path.replace(/^\\/+/, '')}`;
+  return base.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
 }
 
 export function localApiUrl(path) {
