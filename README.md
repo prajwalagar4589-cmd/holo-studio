@@ -73,3 +73,16 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+### 2026-12-25 — Claude
+
+- Goal: original articulated exosuit (Kestrel) as a second assembly demo.
+- Changes: Added the Kestrel demo, geometry, GLB export script and scene validation test.
+- Limits: visual model only, not manufacturing CAD; no gesture tracking; frame rate and appearance not yet checked on the target laptop.
+- Run `npm run dev` and open `/armor.html` for the Kestrel demo. Run `node scripts/export-glb.mjs [output.glb]` to export the visual model and Walk animation.
+
+### 2026-12-25 — Codex
+
+- Verified the Kestrel patch against the current main branch. Five JavaScript tests and the production build passed. The GLB export generated a Walk animation.
+- Added the demo page to the production build and shared styles. The build reports a large shared bundle. Target-laptop appearance and frame rate remain unverified.
+- Next: Review the demo on the target laptop and measure rendering performance.

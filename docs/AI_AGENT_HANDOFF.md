@@ -35,3 +35,15 @@ Append a new entry using this template:
 
 ## Handoff entries
 
+
+## 2026-12-25 — Codex — Kestrel demo verification
+
+- **From / to:** Codex to Prajwal and the next reviewer
+- **Task:** Verify and publish the Kestrel visual demo.
+- **Branch:** `codex/kestrel-exosuit`
+- **Commit / PR:** See the branch head.
+- **Files changed:** Kestrel page, geometry, scene data, UI, GLB export, tests, Vite configuration and README.
+- **Tests run and results:** Five JavaScript tests passed. Production build passed and includes `armor.html`. GLB export produced a `Walk` animation.
+- **Status:** implemented
+- **Limitations or risks:** Visual model only. Target-laptop appearance and frame rate remain unverified. The build reports a large shared bundle.
+- **Next action requested:** Review the demo on the target laptop and measure rendering performance.
