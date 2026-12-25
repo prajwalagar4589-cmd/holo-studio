@@ -127,7 +127,7 @@ export function buildBomRevisionDiff(previousScene, currentScene, options = {}) 
 export function serializeBomRevisionDiffCsv(changes) {
   if (!Array.isArray(changes)) throw new TypeError('changes must be an array');
   const header = [
-    'Change', 'Entity ID', 'Component type',
+    'Change', 'Entity ID', 'Component type', 'Effective quantity before', 'Effective quantity after',
     'Component before', 'Component after',
     'Part number before', 'Part number after',
     'Material before', 'Material after',
@@ -146,6 +146,8 @@ export function serializeBomRevisionDiffCsv(changes) {
       change.changeType,
       change.entityId,
       after.kind ?? before.kind ?? '',
+      before.quantity,
+      after.quantity,
       before.component,
       after.component,
       before.partNumber,
