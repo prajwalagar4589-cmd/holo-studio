@@ -251,3 +251,26 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .part-create-grid button {
   min-height: 36px;
 }
+
+
+.ai-conversation-context {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #29465a;
+  border-radius: 6px;
+  background: rgba(7, 18, 28, 0.72);
+}
+.ai-conversation-context > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ai-conversation-context p {
+  margin: 0;
+  color: #a9bfce;
+  font-size: 11px;
+  line-height: 1.45;
+}
