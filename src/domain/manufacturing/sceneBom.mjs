@@ -79,6 +79,12 @@ export function buildSceneBom(scene) {
   return [...rowsByKey.values()].map((row) => ({
     ...row,
     hierarchyPath: row.hierarchyPaths.join(' ; '),
+    fastenerStandard: row.fastenerSpec.standard ?? '',
+    threadDesignation: row.fastenerSpec.threadDesignation ?? '',
+    nominalDiameterMm: row.fastenerSpec.nominalDiameterMm ?? '',
+    lengthMm: row.fastenerSpec.lengthMm ?? '',
+    fastenerGrade: row.fastenerSpec.grade ?? '',
+    fastenerFinish: row.fastenerSpec.finish ?? '',
     missingPartNumber: !row.partNumber,
     missingMaterial: !row.material
   }));
