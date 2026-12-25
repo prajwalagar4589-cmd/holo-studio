@@ -1500,7 +1500,7 @@ function App() {
             </select>
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
             <select id="bom-part-number-evidence" value={partNumberEvidenceStatus} onChange={(event) => setPartNumberEvidenceStatus(event.target.value)}>
-              {partNumberEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              <option value="measured" disabled={!((selectedPart.attributeEvidence?.partNumber?.sourceRefs?.length ?? 0) + pendingSourceRefs.length)}>Measured · linked source</option>
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
@@ -1508,7 +1508,7 @@ function App() {
             </select>
             <label className="field-label" htmlFor="bom-material-evidence">Physical material evidence</label>
             <select id="bom-material-evidence" value={materialEvidenceStatus} onChange={(event) => setMaterialEvidenceStatus(event.target.value)}>
-              {materialEvidenceStatus === 'measured' && <option value="measured" disabled>Measured · linked source</option>}
+              <option value="measured" disabled={!((selectedPart.attributeEvidence?.material?.sourceRefs?.length ?? 0) + pendingSourceRefs.length)}>Measured · linked source</option>
               <option value="observed">User observed / entered</option>
               <option value="inferred">Inferred</option>
               <option value="ai_suggested">AI suggested</option>
@@ -1517,6 +1517,10 @@ function App() {
             <label className="field-label" htmlFor="bom-source-document">Attach source drawing / datasheet (PDF, PNG, JPEG, TXT, CSV · max 2 MB)</label>
             <input id="bom-source-document" type="file" accept="application/pdf,image/png,image/jpeg,text/plain,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void attachSourceDocument(file); event.currentTarget.value = ''; }} />
             {pendingSourceRefs.length > 0 && <p className="muted">{pendingSourceRefs.length} new source document(s) attached; save metadata to link them to both evidence fields.</p>}
+            {['partNumber', 'material'].flatMap((field) => selectedPart.attributeEvidence?.[field]?.sourceRefs ?? []).filter((id: string, index: number, refs: string[]) => refs.indexOf(id) === index).map((id: string) => {
+              const asset = scene.assets.find((item: any) => item.id === id);
+              return asset ? <p className="muted" key={id}>Linked source: {asset.name ?? asset.id} · {asset.mediaType}</p> : null;
+            })}
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
