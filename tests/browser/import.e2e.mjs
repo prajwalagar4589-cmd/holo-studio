@@ -243,6 +243,7 @@ try {
   await sceneBomDownload.saveAs(sceneBomPath);
   const sceneBomCsv = await readFile(sceneBomPath, 'utf8');
   assert.match(sceneBomCsv, /HS-HOUSING-001/);
+  assert.match(sceneBomCsv, /"housing","3","ABS"/);
   assert.match(sceneBomCsv, /"ABS"/);
   assert.match(sceneBomCsv, /Material evidence/);
   assert.match(sceneBomCsv, /Part number sources/);
@@ -269,7 +270,8 @@ try {
   const multipliedBomDownload = await multipliedBomDownloadPromise;
   await multipliedBomDownload.saveAs(multipliedBomPath);
   const multipliedBomCsv = await readFile(multipliedBomPath, 'utf8');
-  assert.match(multipliedBomCsv, /"6"/);
+  assert.match(multipliedBomCsv, /"housing","6","ABS"/);
+  assert.match(multipliedBomCsv, /"shaft","2"/);
   assert.match(multipliedBomCsv, /"2"/);
   await page.getByText(/Draft manufacturing BOM exported: 8 units across 2 lines/).waitFor();
   const assemblyDiffDownloadPromise = page.waitForEvent('download');
