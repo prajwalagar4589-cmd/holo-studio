@@ -866,3 +866,8 @@ Append a new entry using this template:
 - Do not infer standards, thread form, grade, coating or dimensional values from mesh geometry. These fields are user-entered and source-linked, not engineering-certified.
 - Editing any typed fastener specification field automatically downgrades its evidence state from measured to observed. Removing the final linked source also prevents the measured status from remaining selected; source linkage must be re-established before marking the updated values measured.
 
+## 25 December 2026 — Manufacturing BOM revision diff
+- Added `buildBomRevisionDiff` and CSV serialization for comparing adjacent scene snapshots. It uses stable component IDs, not grouped BOM row quantity, to avoid falsely flagging all members when one duplicate component is added.
+- Diff reports added/removed/modified components and before/after part number, physical material, assembly path, evidence states, linked source names and typed fastener specifications. Unchanged rows are omitted by default; tests can request them.
+- Inspector toolbar exports the diff between the latest and immediately previous undoable scene state. Disabled while an unaccepted AI/gesture preview is active. Browser E2E verifies metadata edits appear in the diff.
+- This is a review aid only; no approval, sign-off, release baseline or multi-revision browser has been implemented. Run CI before merge.
