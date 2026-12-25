@@ -564,3 +564,11 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Tests (actual, this machine): npm ci OK; npm test 238/238 pass; python -m unittest discover -s service 19/19 pass; npm run build passes (large-chunk warning only).
 - Branch: freecode/cloud-build-2026-12-23 (provisional — Claude to review; main and codex/* untouched).
 - Next: Claude review/reconcile against codex/* branches; browser E2E and live camera remain unverified here.
+
+### 2026-12-26 — Freecode (Desktop) — Kestrel suit replaces the pen prototype
+
+- Goal: Model Claude's Kestrel exosuit into the main Holo Studio prototype instead of the pen, so the suit is the opening view in the software.
+- Changes: Added `src/KestrelView.tsx` embedding Claude's armor model (poseable joints, articulated hands, micro joint drives, wearer body) into `src/main.tsx` as the default viewport model at 0.38 scale standing on the ground plane; the pen scene and its tools remain available by unticking "Kestrel exosuit model". The standalone `armor.html` demo is unchanged. No pen code was deleted.
+- Verification (this machine): `npm run build` passes (large-chunk warning only); `npm test` 240/240 JS tests pass. Preview opened in the workspace browser from the main app (`http://127.0.0.1:5180/`).
+- Limits: Kestrel is shown in its rest pose inside the main app (joint sliders live in the standalone armor demo); visual model only, not manufacturing CAD.
+- Branch: `claude/kestrel-exosuit`. Next: Claude review; decide whether to wire Kestrel posing/explode controls into the inspector.

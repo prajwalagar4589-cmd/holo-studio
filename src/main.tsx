@@ -21,6 +21,7 @@ import { parseSceneDocument, serializeSceneDocument } from './domain/scene/proje
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
 import { buildSuit, SUIT_SECTIONS, SUIT_SYSTEMS, sectionExplodeOffset, disposeSuit, type SuitSectionId, type SuitSystemId } from './suitGeometry';
+import { KestrelView, KESTREL_PART_COUNT } from './KestrelView';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
@@ -208,10 +209,13 @@ function App() {
     if (property?.entryRoomId) setActiveRoom(property.entryRoomId);
   }, []);
   const [exploded, setExploded] = useState(false);
-  // Default scene: pen primitives stay the canonical scene/history for
-  // tools/BOM, but the viewport shows the code-built smooth suit mesh
-  // (suitGeometry) by default. Toggle `showSuitMesh` off to see the pen.
+  // Default scene: the pen primitives remain the canonical scene/history
+  // for tools/BOM, but the viewport now shows Claude's Kestrel exosuit
+  // (armor.tsx model, embedded in KestrelView) by default — it replaces
+  // the pen AND the earlier code-built suitGeometry hologram as the hero
+  // model. Toggle `showSuitMesh` off to see the pen scene again.
   const [showSuitMesh, setShowSuitMesh] = useState(true);
+  const [kestrelSelected, setKestrelSelected] = useState('');
   const [history, setHistory] = useState<any[]>(() => [convertLegacyPartsToScene(pen)]);
   const [selected, setSelected] = useState('');
   const [status, setStatus] = useState('');
@@ -1252,7 +1256,7 @@ function App() {
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
         <h2>Model hierarchy</h2>
-        <p className="panel-kicker">Assembly · {parts.length} components</p>
+        <p className="panel-kicker">Assembly · {showSuitMesh ? `${KESTREL_PART_COUNT} Kestrel parts (pen tools below)` : `${parts.length} components`}</p>
         {showSuitMesh && <>
           <p className="panel-kicker section-heading">Suit sections — click to solo · ✦ explodes that section</p>
           {SUIT_SECTIONS.map((section: any) => {
@@ -1266,7 +1270,7 @@ function App() {
                 title={burst ? `Assemble ${section.label}` : `Explode ${section.label} only`} onClick={() => toggleSectionExplode(section.id)}>✦</button>
             </div>;
           })}
-          <label className="refine-toggle"><input type="checkbox" checked={showSuitMesh} onChange={(e) => setShowSuitMesh(e.target.checked)} /> Code-built suit mesh (off = pen scene)</label>
+          <label className="refine-toggle"><input type="checkbox" checked={showSuitMesh} onChange={(e) => setShowSuitMesh(e.target.checked)} /> Kestrel exosuit model (off = pen scene)</label>
           <p className="panel-kicker section-heading">Suit systems — tick to show · ✦ glow = thrust</p>
           {SUIT_SYSTEMS.map((system) => (
             <div key={system.id} className="tree-row section-row system-row">
@@ -1321,8 +1325,8 @@ function App() {
             </mesh>
           ))}
           {showSuitMesh
-            ? <SuitView solo={isolatedSection} explodedSection={explodedSection} wholeExplode={exploded} sequence={sequence} systems={suitSystems} thrustOn={thrustOn}
-                onSelect={onSuitSelect} onDouble={(id) => toggleSectionExplode(id)} />
+            ? <KestrelView explode={exploded ? sequence : 0} selected={kestrelSelected}
+                onSelect={(partId: string) => { setKestrelSelected(partId); setStatus(`Kestrel part ${partId} selected — ${KESTREL_PART_COUNT} parts in the suit. Use Explode to pull it apart.`); }} />
             : visibleParts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];
             const position = explodedPositions.get(part.id) ?? part.transform.translation;
