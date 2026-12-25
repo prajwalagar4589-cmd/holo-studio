@@ -940,3 +940,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Run CI for adjacent-revision BOM diff, including add/remove/modify, grouped duplicate parts, fastener spec changes and formula-safe CSV.
 - Add named/release baselines and a multi-revision comparison browser only after defining revision identity, approval roles, immutable release snapshots and rollback policy.
 - Keep this CSV diff separate from formal engineering change orders or sign-off until those workflows exist.
+
+### Manufacturing R&D — quantity model follow-up
+- Run CI for per-component and nested assembly quantity editing, BOM multiplication, grouped rows, overflow handling and revision diff.
+- Define whether purchased kits, bulk consumables, optional components and alternate configurations need distinct quantity semantics; do not silently treat suppressed/optional parts as required quantity.
+- Add quantity-aware variant/configuration handling only after assembly configuration semantics are defined.
