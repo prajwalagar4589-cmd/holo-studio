@@ -1316,6 +1316,11 @@ function App() {
     }
   }
 
+  function updateFastenerSpecDraft(field: keyof typeof fastenerSpecDraft, value: string) {
+    setFastenerSpecDraft(current => ({ ...current, [field]: value }));
+    if (fastenerSpecEvidenceStatus === 'measured') setFastenerSpecEvidenceStatus('observed');
+  }
+
   function saveFastenerSpecification() {
     if (!selectedPart || selectedPart.kind !== 'fastener') return;
     try {
@@ -1818,7 +1823,7 @@ function App() {
             <h4>Fastener specification</h4>
             <p className="muted">Enter values from a drawing, datasheet or physical measurement. Holo Studio does not infer standards, threads or grades from mesh geometry.</p>
             <label className="field-label" htmlFor="fastener-standard">Standard</label>
-            <select id="fastener-standard" value={fastenerSpecDraft.standard} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, standard: event.target.value }))}>
+            <select id="fastener-standard" value={fastenerSpecDraft.standard} onChange={(event) => updateFastenerSpecDraft('standard', event.target.value)}>
               <option value="">Unspecified</option>
               <option value="ISO_4014">ISO 4014 · Hexagon head bolts</option>
               <option value="ISO_4762">ISO 4762 · Hexagon socket head cap screws</option>
@@ -1832,15 +1837,15 @@ function App() {
               <option value="UNKNOWN">Unknown</option>
             </select>
             <label className="field-label" htmlFor="fastener-thread">Thread designation</label>
-            <input id="fastener-thread" maxLength={64} value={fastenerSpecDraft.threadDesignation} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, threadDesignation: event.target.value }))} placeholder="e.g. M6 × 1 or 1/4-20 UNC" />
+            <input id="fastener-thread" maxLength={64} value={fastenerSpecDraft.threadDesignation} onChange={(event) => updateFastenerSpecDraft('threadDesignation', event.target.value)} placeholder="e.g. M6 × 1 or 1/4-20 UNC" />
             <label className="field-label" htmlFor="fastener-diameter">Nominal diameter (mm)</label>
-            <input id="fastener-diameter" type="number" min="0.001" max="1000" step="any" value={fastenerSpecDraft.nominalDiameterMm} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, nominalDiameterMm: event.target.value }))} placeholder="e.g. 6" />
+            <input id="fastener-diameter" type="number" min="0.001" max="1000" step="any" value={fastenerSpecDraft.nominalDiameterMm} onChange={(event) => updateFastenerSpecDraft('nominalDiameterMm', event.target.value)} placeholder="e.g. 6" />
             <label className="field-label" htmlFor="fastener-length">Nominal length (mm)</label>
-            <input id="fastener-length" type="number" min="0.001" max="10000" step="any" value={fastenerSpecDraft.lengthMm} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, lengthMm: event.target.value }))} placeholder="e.g. 25" />
+            <input id="fastener-length" type="number" min="0.001" max="10000" step="any" value={fastenerSpecDraft.lengthMm} onChange={(event) => updateFastenerSpecDraft('lengthMm', event.target.value)} placeholder="e.g. 25" />
             <label className="field-label" htmlFor="fastener-grade">Grade / property class</label>
-            <input id="fastener-grade" maxLength={64} value={fastenerSpecDraft.grade} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, grade: event.target.value }))} placeholder="e.g. 8.8, 10.9, A2-70" />
+            <input id="fastener-grade" maxLength={64} value={fastenerSpecDraft.grade} onChange={(event) => updateFastenerSpecDraft('grade', event.target.value)} placeholder="e.g. 8.8, 10.9, A2-70" />
             <label className="field-label" htmlFor="fastener-finish">Finish / coating</label>
-            <input id="fastener-finish" maxLength={64} value={fastenerSpecDraft.finish} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, finish: event.target.value }))} placeholder="e.g. zinc plated, black oxide" />
+            <input id="fastener-finish" maxLength={64} value={fastenerSpecDraft.finish} onChange={(event) => updateFastenerSpecDraft('finish', event.target.value)} placeholder="e.g. zinc plated, black oxide" />
             <label className="field-label" htmlFor="fastener-spec-evidence">Specification evidence</label>
             <select id="fastener-spec-evidence" value={fastenerSpecEvidenceStatus} onChange={(event) => setFastenerSpecEvidenceStatus(event.target.value)}>
               {fastenerSpecSourceRefs.length > 0 && <option value="measured">Measured · linked source</option>}
