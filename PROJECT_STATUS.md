@@ -606,3 +606,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — Inspection note filtering
 - Added combined severity/status filters to the selected-component inspection notes panel with visible match counts. Filters are presentation-only and preserve all scene records.
 - Unit and browser E2E coverage added; CI/build validation pending.
+
+## 25 December 2026 — Editable inspection notes
+- Added in-place editing of note text and severity, with save/cancel controls. Edits are undoable and preserve the original component target; resolve/reopen remains separate.
+- Unit and browser E2E coverage added; CI/build pending.
