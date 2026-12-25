@@ -258,7 +258,7 @@ try {
   assert.match(revisionDiffCsv, /HS-HOUSING-001/);
   assert.match(revisionDiffCsv, /Part number/);
   assert.match(revisionDiffCsv, /Material evidence/);
-  const assemblyNode = page.getByRole('button', { name: 'Pen assembly' });
+  const assemblyNode = page.getByRole('button', { name: 'Imported legacy assembly' });
   await assemblyNode.waitFor();
   await assemblyNode.click();
   await page.getByLabel('Instances of this assembly').fill('2');
