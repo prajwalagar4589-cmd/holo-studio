@@ -407,6 +407,7 @@ test('source document attachment rejects unsupported, oversized and duplicate as
   };
   assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, uri: 'file:///private/datasheet.pdf' } }), /embedded PDF/);
   assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, uri: 'data:application/x-msdownload;base64,AAAA' } }), /embedded PDF/);
+  assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, mediaType: 'image/png' } }), /matching media type/);
   assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, size: 2 * 1024 * 1024 + 1 } }), /size is invalid|2 MB/);
   const once = applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: base });
   assert.throws(() => applySceneCommand(once, { type: 'asset.attachSourceDocument', asset: base }), /already exists/);
