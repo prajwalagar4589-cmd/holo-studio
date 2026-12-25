@@ -167,6 +167,20 @@ def call_ollama(prompt, model, base_parts=None):
     return output
 
 
+IMAGE_DRAFT_SYSTEM_PROMPT = """You are a mechanical concept-design assistant interpreting a 2D image, sketch or technical drawing.
+Return only one JSON object with this exact shape:
+{"parts":[{"id":"housing","shape":"box","size":[40,20,12],"position":[0,0,0],"color":"#336699","material":"ABS"}],"warnings":[]}
+Rules:
+- Create 1 to 30 visible, simple parametric components. Allowed shapes: frustum, cylinder, box and sphere only.
+- Use unique snake_case IDs, finite positive dimensions, finite positions, six-digit hex colors and materials from ABS, Nylon, Polycarbonate, Aluminium, Stainless steel or Brass.
+- If a user-supplied reference dimension is provided, use millimetres and scale the visible concept consistently around that reference. Otherwise use consistent relative source units and do not claim a real-world scale.
+- Infer only geometry that is reasonably visible in the image. Do not invent hidden internals, holes, threads, joints, tolerances or exact manufacturing features.
+- For a multi-view technical drawing, use the views together to estimate simple component proportions. Do not treat perspective distortion as a calibrated measurement.
+- If the image is ambiguous, return a simpler draft and explain uncertainty in warnings. Do not fabricate certainty.
+- Never claim dimensions are measured, verified, structurally safe or manufacturable.
+- Do not include scripts, code, URLs, markdown fences or text outside the JSON object.
+"""
+
 PROPERTY_SYSTEM_PROMPT = """You are a floor-plan interpretation assistant. Inspect the supplied 2D floor-plan image.
 Return only a JSON object with this exact structure:
 {"rooms":[{"id":"living_room","name":"Living room","polygon":[[0.1,0.1],[0.5,0.1],[0.5,0.5],[0.1,0.5]]}],"warnings":[]}
@@ -214,10 +228,10 @@ def _validate_room_proposals(rooms):
     return normalized
 
 
-def call_ollama_vision(prompt, model, image_bytes):
+def call_ollama_vision(prompt, model, image_bytes, system_prompt=PROPERTY_SYSTEM_PROMPT):
     request_body = json.dumps({
         "model": model,
-        "system": PROPERTY_SYSTEM_PROMPT,
+        "system": system_prompt,
         "prompt": prompt,
         "images": [base64.b64encode(image_bytes).decode("ascii")],
         "format": "json",
@@ -288,6 +302,73 @@ def draft_property(image_base64, image_type, image_name="floor-plan", model="gem
         "No metric scale, wall thickness, wall height, doors, windows, materials or unseen surfaces were inferred."
     ])
     return {"schemaVersion": 1, "source": "ollama-local-vision", "model": model, "rooms": rooms, "warnings": warnings}
+
+
+
+def draft_from_image(image_base64, image_type, image_name="design-image", model="gemma3:4b", reference_dimension_mm=None):
+    """Turn a user-selected design image into a reviewable primitive assembly draft."""
+    if model != "gemma3:4b":
+        raise ValueError("Image-to-3D drafting currently requires the local vision model gemma3:4b")
+    if not isinstance(image_type, str) or image_type not in {"image/png", "image/jpeg", "image/webp"}:
+        raise ValueError("Image drafting accepts PNG, JPEG or WebP images only")
+    if not isinstance(image_name, str) or not image_name.strip() or len(image_name) > 120 or "/" in image_name or "\\" in image_name:
+        raise ValueError("Invalid design image filename")
+    if reference_dimension_mm is not None:
+        if isinstance(reference_dimension_mm, bool) or not isinstance(reference_dimension_mm, (int, float)) or not math.isfinite(reference_dimension_mm) or not 0.01 <= reference_dimension_mm <= 100000:
+            raise ValueError("Reference dimension must be between 0.01 and 100000 millimetres")
+        reference_dimension_mm = float(reference_dimension_mm)
+    if not isinstance(image_base64, str) or not image_base64 or len(image_base64) > (MAX_PROPERTY_IMAGE_BYTES * 4 // 3 + 16):
+        raise ValueError("Design image is missing or exceeds the 6 MB limit")
+    try:
+        image_bytes = base64.b64decode(image_base64, validate=True)
+    except (ValueError, base64.binascii.Error) as exc:
+        raise ValueError("Design image encoding is invalid") from exc
+    if not image_bytes or len(image_bytes) > MAX_PROPERTY_IMAGE_BYTES:
+        raise ValueError("Design image must be between 1 byte and 6 MB")
+    valid_signature = (
+        image_type == "image/png" and image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+        or image_type == "image/jpeg" and image_bytes.startswith(b"\\xff\\xd8\\xff")
+        or image_type == "image/webp" and image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP"
+    )
+    if not valid_signature:
+        raise ValueError("Image bytes do not match the declared PNG/JPEG/WebP type")
+    scale_note = (
+        f"The user supplied one known reference dimension of {reference_dimension_mm:g} mm. "
+        "Use that single reference to estimate scale, and clearly warn that other dimensions remain approximate."
+        if reference_dimension_mm is not None
+        else "No known physical dimension was supplied. Keep consistent relative units and mark the scale as uncalibrated."
+    )
+    prompt = (
+        f"Interpret the image named {image_name!r} as a preliminary mechanical design concept. "
+        f"{scale_note} Return only the required parts JSON. "
+        "Use only visible components and simple primitives. Add warnings for ambiguous or occluded geometry."
+    )
+    raw_output = call_ollama_vision(prompt, model, image_bytes, IMAGE_DRAFT_SYSTEM_PROMPT)
+    try:
+        payload = json.loads(raw_output)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Local vision model output was not valid JSON") from exc
+    if not isinstance(payload, dict) or set(payload) - {"parts", "warnings"}:
+        raise RuntimeError("Local vision model returned an unsupported mechanical draft schema")
+    parts = validate_parts(payload.get("parts"))
+    model_warnings = payload.get("warnings", [])
+    warnings = [str(item)[:200] for item in model_warnings[:5] if isinstance(item, str)] if isinstance(model_warnings, list) else []
+    warnings.extend([
+        "Image-derived concept geometry is approximate. Review every component and correct the model manually.",
+        "No hidden geometry, holes, threads, joints, tolerances, strength or manufacturing feasibility were inferred.",
+        "A supplied reference dimension calibrates only the model's estimated scale; it does not verify other dimensions."
+        if reference_dimension_mm is not None
+        else "Scale is uncalibrated because no known physical reference dimension was supplied."
+    ])
+    return {
+        "schemaVersion": 1,
+        "source": "ollama-local-vision",
+        "model": model,
+        "unitSystem": "mm" if reference_dimension_mm is not None else "unspecified",
+        "referenceDimensionMm": reference_dimension_mm,
+        "parts": parts,
+        "warnings": warnings,
+    }
 
 
 def draft(prompt, model=None, base_parts=None):
@@ -404,6 +485,21 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts"}:
                     raise ValueError("Expected JSON object with prompt, model and optional base_parts")
                 result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"))
+                return self.respond(200, result)
+            if self.path == "/image/draft":
+                if not 0 < size <= MAX_PROPERTY_REQUEST_BYTES:
+                    raise ValueError("Invalid design-image request size")
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict) or set(data) - {"image_base64", "image_type", "image_name", "model", "reference_dimension_mm"}:
+                    raise ValueError("Expected image_base64, image_type, optional image_name, model and reference_dimension_mm")
+                result = run_model_inference(
+                    draft_from_image,
+                    data.get("image_base64"),
+                    data.get("image_type"),
+                    data.get("image_name", "design-image"),
+                    data.get("model", "gemma3:4b"),
+                    data.get("reference_dimension_mm")
+                )
                 return self.respond(200, result)
             if self.path == "/property/draft":
                 if not 0 < size <= MAX_PROPERTY_REQUEST_BYTES:
