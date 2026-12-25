@@ -602,3 +602,15 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added selected-component inspector controls and browser E2E coverage for add → resolve → delete plus scene-export persistence. Execution/CI pending.
 
 - Added a dedicated inspection-report CSV export with component/hierarchy context and spreadsheet-safe text handling.
+
+
+## 25 December 2026 — Engineering and AI deployment-readiness sprint
+
+- Started from the latest integrated manufacturing branch stack, preserving the assembly hierarchy, BOM, imported mesh, measurements, section view and camera lifecycle work.
+- Added a configurable local API URL so the same browser build uses Vite's same-origin proxy in development and the local Ollama companion at 127.0.0.1:8000 when hosted.
+- Added a local vision endpoint for image-to-3D concept drafting. It accepts PNG/JPEG/WebP up to 6 MB, validates model output against the existing primitive schema and accepts an optional known reference dimension. It does not infer hidden internals or manufacturing features.
+- Added client-side review/accept/discard for image-derived geometry, alongside existing text drafting and conversational refinement.
+- Added bounded room-proposal parsing and set-level overlap rejection before floor-plan vision proposals are shown.
+- Hardened the local companion with exact CORS origin allowlisting, configurable HOLO_ALLOWED_ORIGINS, JSON-only browser requests, inference concurrency limits and private-network preflight support.
+- Added a Render Docker preview that serves only the static UI. The companion and Ollama remain on the user's machine.
+- Verification still required on the latest branch head: complete Node/Python tests, TypeScript/Vite production build, browser E2E, real local Gemma 3 inference and an actual Render deployment. No customer-data or production readiness claim is made.
