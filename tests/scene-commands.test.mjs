@@ -688,3 +688,28 @@ test('scene validation rejects invalid or misplaced quantity metadata', () => {
   invalidOther.entities.find(entity => entity.id === 'pen-body').kind = 'annotation';
   assert.throws(() => validateScene(invalidOther), /quantity is only valid on assemblies, parts and fasteners/);
 });
+
+
+test('inspection annotation edits preserve component target and creation timestamp', () => {
+  const created = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-edit-preserve',
+    targetEntityId: 'pen-body',
+    text: 'Initial clearance check',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const edited = applySceneCommand(created, {
+    type: 'annotation.update',
+    annotationId: 'annotation-edit-preserve',
+    text: 'Revised shaft clearance check',
+    severity: 'critical'
+  });
+  const note = edited.entities.find(entity => entity.id === 'annotation-edit-preserve');
+  assert.equal(note.attributes.text, 'Revised shaft clearance check');
+  assert.equal(note.attributes.severity, 'critical');
+  assert.equal(note.attributes.status, 'open');
+  assert.equal(note.attributes.createdAt, '2026-12-25T12:00:00.000Z');
+  assert.ok(edited.relationships.some(item => item.kind === 'references' && item.from === note.id && item.to === 'pen-body'));
+  assert.equal(created.entities.find(entity => entity.id === note.id).attributes.text, 'Initial clearance check');
+});
