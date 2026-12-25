@@ -70,4 +70,5 @@ test('filters inspection notes by severity and status without changing source or
   assert.deepEqual(annotations.map(entity => entity.id), originalIds);
   assert.throws(() => filterInspectionAnnotations(annotations, { severity: 'urgent' }), /Unsupported inspection severity filter/);
   assert.throws(() => filterInspectionAnnotations(annotations, { status: 'closed' }), /Unsupported inspection status filter/);
+  assert.throws(() => filterInspectionAnnotations(annotations, null), /filters must be an object/);
 });
