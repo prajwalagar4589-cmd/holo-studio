@@ -531,3 +531,30 @@ test('scene validation keeps inspection annotations outside physical containment
   });
   assert.throws(() => validateScene(contained), /cannot contain an inspection annotation/);
 });
+
+
+test('inspection annotation text and severity can be edited without changing its target', () => {
+  const created = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-editable',
+    targetEntityId: 'pen-body',
+    text: 'Initial clearance check',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const edited = applySceneCommand(created, {
+    type: 'annotation.update',
+    annotationId: 'annotation-editable',
+    text: 'Revised shaft clearance check',
+    severity: 'critical'
+  });
+  const note = edited.entities.find(item => item.id === 'annotation-editable');
+  assert.equal(note.attributes.text, 'Revised shaft clearance check');
+  assert.equal(note.attributes.severity, 'critical');
+  assert.equal(note.attributes.status, 'open');
+  assert.ok(edited.relationships.some(item => item.kind === 'references' && item.from === note.id && item.to === 'pen-body'));
+  assert.equal(created.entities.find(item => item.id === note.id).attributes.text, 'Initial clearance check');
+  assert.throws(() => applySceneCommand(edited, {
+    type: 'annotation.update', annotationId: note.id, text: '   '
+  }), /1 to 1000 characters/);
+});
