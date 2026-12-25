@@ -695,3 +695,10 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Notes are collaboration/inspection records only; they do not certify safety, fit or regulatory compliance.
 
 - Inspection notes can be exported as a separate CSV report containing component ID/name, hierarchy path, part number/material, severity, status, timestamp and note text. Spreadsheet formula-like values are neutralized; this report is distinct from the manufacturing BOM.
+
+
+## Hosted preview and local AI
+
+A Render-ready browser preview is configured in [docs/deployment.md](docs/deployment.md). Render hosts the browser UI; Ollama inference remains on the user's computer through the local companion at 127.0.0.1:8000. This avoids sending prompts, design images or generated geometry to a cloud AI provider.
+
+The workspace supports text-based parametric drafting and conversational revision, plus local vision-based image-to-3D concept drafting from PNG/JPEG/WebP sketches or technical drawings. Floor-plan room suggestions remain a separate workflow. All generated geometry is approximate, uses simple primitives, and requires review and independent measurement. The preview is not production CAD or manufacturing approval.
