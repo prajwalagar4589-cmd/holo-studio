@@ -34,7 +34,7 @@ export function buildSceneBom(scene) {
     const fastenerSpec = entity.kind === 'fastener' ? (entity.attributes.fastenerSpecification ?? {}) : {};
     const fastenerSpecKey = JSON.stringify(fastenerSpec);
     const groupingKey = partNumber
-      ? `part-number:${partNumber}|component:${component}|material:${material}|fastener-spec:${fastenerSpecKey}`
+      ? `part-number:${partNumber}|kind:${entity.kind}|component:${component}|material:${material}|fastener-spec:${fastenerSpecKey}`
       : `entity:${entity.id}`;
     let hierarchy = [];
     let current = entity;
