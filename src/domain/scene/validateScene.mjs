@@ -156,7 +156,11 @@ export function validateScene(scene) {
     if (!['geometry', 'texture', 'source_image', 'source_document', 'scan', 'video', 'other'].includes(asset.kind)) {
       fail(`${field}.kind is unsupported`);
     }
-    if (typeof asset.uri !== 'string' || !asset.uri.trim() || asset.uri.length > 2048) fail(`${field}.uri is invalid`);
+    if (typeof asset.uri !== 'string' || !asset.uri.trim()
+        || (asset.kind === 'source_document' ? asset.uri.length > 2800000 : asset.uri.length > 2048)) fail(`${field}.uri is invalid`);
+    if (asset.name !== undefined && (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200)) fail(`${field}.name is invalid`);
+    if (asset.size !== undefined && (!Number.isInteger(asset.size) || asset.size < 0 || asset.size > 2 * 1024 * 1024)) fail(`${field}.size is invalid`);
+    if (asset.kind === 'source_document' && asset.uri.startsWith('data:') && !/^data:(application\\/pdf|image\\/(png|jpeg)|text\\/(plain|csv));base64,[A-Za-z0-9+/]*={0,2}$/.test(asset.uri)) fail(`${field}.uri must be a supported embedded source document`);
     if (typeof asset.mediaType !== 'string' || !asset.mediaType.trim() || asset.mediaType.length > 128) {
       fail(`${field}.mediaType is invalid`);
     }
