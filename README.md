@@ -702,3 +702,6 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 A Render-ready browser preview is configured in [docs/deployment.md](docs/deployment.md). Render hosts the browser UI; Ollama inference remains on the user's computer through the local companion at 127.0.0.1:8000. This avoids sending prompts, design images or generated geometry to a cloud AI provider.
 
 The workspace supports text-based parametric drafting and conversational revision, plus local vision-based image-to-3D concept drafting from PNG/JPEG/WebP sketches or technical drawings. Floor-plan room suggestions remain a separate workflow. All generated geometry is approximate, uses simple primitives, and requires review and independent measurement. The preview is not production CAD or manufacturing approval.
+
+
+Conversational refinement retains up to six accepted user/assistant exchanges. Only accepted proposals enter the context; discarded proposals do not alter the scene or conversation history. A manual primitive editor supports box, cylinder, frustum and sphere creation with materials, color, millimetre dimensions, positioning, assembly parenting, deletion and undo.
