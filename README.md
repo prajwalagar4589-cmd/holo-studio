@@ -678,3 +678,8 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Fasteners are selectable in the assembly tree and use the same undoable part-number / physical-material metadata inspector as parts.
 - The renderer's legacy part list remains limited to geometric `part` entities; selecting a fastener does not incorrectly treat it as a legacy pen primitive.
 - Fastener metadata is included by the canonical manufacturing BOM workflow. Validate with a fastener-containing assembly before relying on production BOMs.
+
+### Embedded source documents for manufacturing metadata — 25 December 2026
+- The part/fastener inspector accepts PDF, PNG, JPEG, TXT and CSV source documents up to 2 MB. Files are embedded as data URIs in the canonical scene and can be linked to part-number and/or physical-material evidence when metadata is saved.
+- The UI only enables the `measured` evidence choice when a source document is linked. Holo Studio records the user's evidence association; it does not parse or independently verify the document's claims.
+- Browser E2E covers attaching a PDF to a fastener, marking part-number evidence as measured, and checking the BOM export. Run CI before treating this workflow as verified.
