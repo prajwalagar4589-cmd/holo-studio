@@ -367,8 +367,11 @@ try {
   const manualSpacerNode = page.getByRole('button', { name: /Manual spacer/ });
   await manualSpacerNode.waitFor();
   await page.getByText(/Created Manual spacer as an editable parametric component/).waitFor();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Delete selected component' }).click();
   await manualSpacerNode.waitFor({ state: 'detached' });
+  await page.getByText(/Deleted Manual spacer/).waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await manualSpacerNode.waitFor();
 
   // Fasteners must be selectable and editable in the same evidence-aware BOM inspector.
   const fastenerSceneDocument = structuredClone(sceneDocument);
