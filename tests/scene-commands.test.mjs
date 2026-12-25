@@ -531,3 +531,87 @@ test('scene validation keeps inspection annotations outside physical containment
   });
   assert.throws(() => validateScene(contained), /cannot contain an inspection annotation/);
 });
+
+
+function sceneWithFastener() {
+  const next = structuredClone(scene);
+  const fastener = structuredClone(next.entities.find(entity => entity.id === 'pen-body'));
+  fastener.id = 'retaining-bolt';
+  fastener.kind = 'fastener';
+  fastener.name = 'Retaining bolt';
+  fastener.attributes = { primitive: 'cylinder' };
+  delete fastener.attributeEvidence;
+  next.entities.push(fastener);
+  next.relationships.push({ id: 'rel-retaining-bolt', kind: 'contains', from: 'pen-assembly', to: fastener.id });
+  return next;
+}
+
+test('typed fastener specifications save with linked source provenance', () => {
+  const source = sceneWithFastener();
+  source.assets.push({
+    id: 'bolt-datasheet', kind: 'source_document', uri: 'local-source://bolt-datasheet',
+    mediaType: 'application/pdf', name: 'bolt-datasheet.pdf', sha256: 'a'.repeat(64)
+  });
+  const next = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification',
+    entityId: 'retaining-bolt',
+    specification: {
+      standard: 'ISO_4762',
+      threadDesignation: 'M6 × 1',
+      nominalDiameterMm: 6,
+      lengthMm: 25,
+      grade: '8.8',
+      finish: 'Zinc plated'
+    },
+    evidenceStatus: 'measured',
+    sourceRefs: ['bolt-datasheet']
+  });
+  const bolt = next.entities.find(entity => entity.id === 'retaining-bolt');
+  assert.deepEqual(bolt.attributes.fastenerSpecification, {
+    standard: 'ISO_4762',
+    threadDesignation: 'M6 × 1',
+    nominalDiameterMm: 6,
+    lengthMm: 25,
+    grade: '8.8',
+    finish: 'Zinc plated'
+  });
+  assert.equal(bolt.attributeEvidence.fastenerSpecification.status, 'measured');
+  assert.deepEqual(bolt.attributeEvidence.fastenerSpecification.sourceRefs, ['bolt-datasheet']);
+  assert.equal(validateScene(next), next);
+  assert.equal(source.entities.find(entity => entity.id === 'retaining-bolt').attributes.fastenerSpecification, undefined);
+});
+
+test('typed fastener specification rejects invalid targets, standards, dimensions and evidence', () => {
+  const source = sceneWithFastener();
+  const spec = { standard: 'ISO_4762', threadDesignation: 'M6 × 1', nominalDiameterMm: 6, lengthMm: 25 };
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'pen-body', specification: spec
+  }), /only be edited on fastener/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: { ...spec, standard: 'MADE_UP' }
+  }), /Unsupported fastener standard/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: { ...spec, nominalDiameterMm: 0 }
+  }), /positive finite number/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: spec, evidenceStatus: 'measured'
+  }), /requires at least one linked source document/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: spec, sourceRefs: ['missing-doc']
+  }), /unknown source document/);
+});
+
+test('clearing the typed fastener specification removes its evidence record', () => {
+  const source = sceneWithFastener();
+  const saved = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt',
+    specification: { threadDesignation: 'M6 × 1' }
+  });
+  const cleared = applySceneCommand(saved, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt',
+    specification: {}
+  });
+  const bolt = cleared.entities.find(entity => entity.id === 'retaining-bolt');
+  assert.equal(bolt.attributes.fastenerSpecification, undefined);
+  assert.equal(bolt.attributeEvidence?.fastenerSpecification, undefined);
+});
