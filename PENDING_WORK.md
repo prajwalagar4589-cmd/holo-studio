@@ -918,3 +918,7 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Confirm local AI works from the hosted HTTPS page only when the companion is running on the same computer.
 - Keep the hosted service public-demo-only until authentication, tenant isolation, private project storage, retention controls, monitoring and abuse protection are designed and tested.
 - Never weaken local companion CORS to wildcard or expose Ollama directly to the public internet.
+
+
+- Verify accepted conversation context across several real Ollama iterations, including accept, discard, clear-history and undo paths. Confirm model latency and context quality do not degrade with six exchanges.
+- Manually verify the new primitive editor's shape-specific dimensions and assembly parenting on a range of scenes. The initial primitive set is not a substitute for a full parametric CAD kernel.
