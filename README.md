@@ -572,3 +572,4 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - Verification (this machine): `npm run build` passes (large-chunk warning only); `npm test` 240/240 JS tests pass. Preview opened in the workspace browser from the main app (`http://127.0.0.1:5180/`).
 - Limits: Kestrel is shown in its rest pose inside the main app (joint sliders live in the standalone armor demo); visual model only, not manufacturing CAD.
 - Branch: `claude/kestrel-exosuit`. Next: Claude review; decide whether to wire Kestrel posing/explode controls into the inspector.
+- 2026-12-26 follow-up (founder request): Kestrel is now rendered as a wireframe only (edge lines in suit colours, no solid fill) and the wearer body inside the suit has been removed from the embedded view. Verified by headless Chrome screenshot of the main app viewport; `npm run build` passes.

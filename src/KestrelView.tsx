@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { parts, joints, wearer } from './armor.mjs';
+import { parts, joints } from './armor.mjs';
 import { geometry, bend as flexBend } from './armor-geometry.mjs';
 
 // Kestrel exosuit (Claude's armor demo) embedded in the main Holo Studio
@@ -24,33 +24,35 @@ const REST_JOINTS: Record<string, number[]> = {
 };
 const POSE: any = { j: REST_JOINTS, grip: 0.2, micro: 0 };
 
-function KestrelPart({ p, explode, edges, selected, pick }: any) {
+function KestrelPart({ p, explode, selected, pick }: any) {
   const angle = p.flex ? (p.flex === 'elbow' ? 1 : -1) * (POSE.j[p.joint]?.[0] ?? 0) : 0;
   const g = useMemo(() => (p.flex ? flexBend(geometry(p), p.half, angle) : geometry(p)), [p, angle]);
   const e = useMemo(() => new THREE.EdgesGeometry(g, 28), [g]);
   const [x, y, z] = p.position;
   const side = p.joint.endsWith('L') ? -1 : p.joint.endsWith('R') ? 1 : Math.sign(x);
   const lit = p.color === '#7dffd4';
+  // Wireframe only (founder request, 2026-12-26): no solid fill renders.
+  // An invisible hit-proxy keeps click-to-select working without painting.
+  const wireColor = selected ? '#ff9d2e' : lit ? p.color : p.color;
   return (
-    <mesh name={p.id} geometry={g} rotation={p.tilt ?? [0, 0, 0]}
+    <group rotation={p.tilt ?? [0, 0, 0]}
       position={/^(hand|finger|thumb)/.test(p.joint)
         ? [x, y, z + (p.id.startsWith('palm-back') ? 1 : p.id.startsWith('palm-front') ? -1 : 0) * explode * 0.2]
         : p.asm
           ? [x + side * explode * 0.45, y, z]
-          : [x + side * explode * 0.45, y + y * explode * 0.45, z + explode * (/back|rear|thruster/.test(p.id) ? -0.6 : z < 0 ? -0.5 : 0.5)]}
-      onClick={(ev: any) => { ev.stopPropagation(); pick(p.id); }}>
-      <meshPhysicalMaterial color={p.color} metalness={0.75} roughness={0.28} clearcoat={0.8} side={THREE.DoubleSide}
-        emissive={selected ? '#ff9d2e' : lit ? p.color : '#000000'} emissiveIntensity={selected ? 0.7 : lit ? 1.6 : 0} />
-      {edges && (
-        <lineSegments geometry={e}>
-          <lineBasicMaterial color="#05141c" transparent opacity={0.65} />
-        </lineSegments>
-      )}
-    </mesh>
+          : [x + side * explode * 0.45, y + y * explode * 0.45, z + explode * (/back|rear|thruster/.test(p.id) ? -0.6 : z < 0 ? -0.5 : 0.5)]}>
+      <mesh name={p.id} geometry={g}
+        onClick={(ev: any) => { ev.stopPropagation(); pick(p.id); }}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <lineSegments geometry={e}>
+        <lineBasicMaterial color={wireColor} transparent opacity={selected ? 1 : lit ? 0.95 : 0.8} />
+      </lineSegments>
+    </group>
   );
 }
 
-function KestrelJoint({ name, explode, edges, selected, pick }: any) {
+function KestrelJoint({ name, explode, selected, pick }: any) {
   const found = joints.find((j: any) => j[0] === name)!;
   const pos = found[2] as number[];
   const rest0 = found[3] as number[] | undefined;
@@ -75,16 +77,12 @@ function KestrelJoint({ name, explode, edges, selected, pick }: any) {
   return (
     <group position={pos.map((v, i) => v + off[i]) as any} rotation={q as any}>
       {parts.filter((p: any) => p.joint === name).map((p: any) => (
-        <KestrelPart key={p.id} p={p} explode={explode} edges={edges} selected={selected === p.id} pick={pick} />
+        <KestrelPart key={p.id} p={p} explode={explode} selected={selected === p.id} pick={pick} />
       ))}
-      {wearer.filter((w: any) => w[0] === name).map(([, r2, len, at, scale]: any, i: number) => (
-        <mesh key={'w' + i} position={at} scale={scale} raycast={() => null}>
-          <capsuleGeometry args={[r2, len, 8, 24]} />
-          <meshStandardMaterial color="#c68a6a" roughness={0.9} />
-        </mesh>
-      ))}
+      {/* Wearer body intentionally not rendered (founder request, 2026-12-26):
+          the suit is shown empty, as wireframe only. */}
       {joints.filter((j: any) => j[1] === name).map((j: any) => (
-        <KestrelJoint key={j[0]} name={j[0]} explode={explode} edges={edges} selected={selected} pick={pick} />
+        <KestrelJoint key={j[0]} name={j[0]} explode={explode} selected={selected} pick={pick} />
       ))}
     </group>
   );
@@ -107,7 +105,7 @@ export function KestrelView({ explode = 0, selected = '', onSelect }: {
   }, []);
   return (
     <group scale={SUIT_SCALE} position={[0, SUIT_LIFT, 0]}>
-      <KestrelJoint name="pelvis" explode={Math.max(0, Math.min(1, explode))} edges selected={selected} pick={onSelect ?? (() => {})} />
+      <KestrelJoint name="pelvis" explode={Math.max(0, Math.min(1, explode))} selected={selected} pick={onSelect ?? (() => {})} />
     </group>
   );
 }
