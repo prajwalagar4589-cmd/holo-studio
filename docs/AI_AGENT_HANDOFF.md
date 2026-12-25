@@ -882,3 +882,5 @@ Append a new entry using this template:
 - Added a pure allowlisted filter helper and selected-component severity/status controls with AND semantics and match counts. Filtering never mutates the scene or omits records from inspection-report export.
 - Added in-place note text/severity editing through the undoable `annotation.update` command. Cancel discards local edits; resolve/reopen remains separate. Selection changes reset filters and edit drafts.
 - Unit and browser E2E cover combined filters, resolve/reopen, edit/save and delete. CI pending.
+
+- Assembly-tree rows display non-default per-part/fastener and assembly quantities inline. Browser E2E asserts component and root assembly quantity indicators after save.
