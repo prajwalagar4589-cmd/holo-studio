@@ -218,3 +218,36 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .image-draft-controls .muted {
   line-height: 1.55;
 }
+
+
+.part-create-panel {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #29465a;
+  border-radius: 8px;
+  background: rgba(8, 20, 31, 0.82);
+}
+.part-create-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.part-create-grid label {
+  display: grid;
+  gap: 5px;
+  color: #a9bfce;
+  font-size: 11px;
+}
+.part-create-grid input,
+.part-create-grid select {
+  min-width: 0;
+  width: 100%;
+}
+.part-create-grid input[type="color"] {
+  min-height: 36px;
+  padding: 3px;
+}
+.part-create-grid button {
+  min-height: 36px;
+}
