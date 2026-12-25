@@ -550,3 +550,9 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - 2026-12-24 Freecode sprint cont: slot primitive, entity.remove/duplicate + keyboard shortcuts, parametric STL export. Tests: 217 JS, 19 Python. Build+preview OK.
 
 - 2026-12-24 Freecode: integrated upstream PRs #18-#22 tip (chest-camera 3ac3348) under the Freecode sprint; conflicts merged both-sides. 238 JS + 19 Python pass, build+preview OK.
+### 2026-12-25 — Freecode (Desktop) — cloud build reconciled and pushed
+- Goal: Integrate the added project files into this clone at repo root on a separate branch, without overwriting main or codex/* branches.
+- Changes: Copied the extracted cloud build into the root (skipped uploads/, the ZIP, the nested holo-studio/ clone and the stray 'update' copy). Preserved the pre-existing local createExplodeCommand in src/gestures.mjs alongside the fuller gesture logic.
+- Tests (actual, this machine): npm ci OK; npm test 238/238 pass; python -m unittest discover -s service 19/19 pass; npm run build passes (large-chunk warning only).
+- Branch: freecode/cloud-build-2026-12-23 (provisional — Claude to review; main and codex/* untouched).
+- Next: Claude review/reconcile against codex/* branches; browser E2E and live camera remain unverified here.
