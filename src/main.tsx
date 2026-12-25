@@ -1397,6 +1397,22 @@ function App() {
     }
   }
 
+
+  function deleteSelectedPart() {
+    if (!selectedPart) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.deletePart',
+        entityId: selectedPart.id
+      });
+      setHistory([...history, next]);
+      setSelected('');
+      setStatus(`Deleted ${selectedPart.name}. Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete the selected component.');
+    }
+  }
+
   function reparentSelected() {
     const selectedHierarchyEntity = selectedPart ?? selectedAssembly;
     if (!selectedHierarchyEntity) return;
@@ -1798,6 +1814,7 @@ function App() {
         {parts.map((part: any) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
       <button disabled={!selectedPart} onClick={moveSelected}>Move selected</button>
+      <button disabled={!selectedPart} onClick={deleteSelectedPart}>Delete selected component</button>
       <input aria-label="New subassembly name" placeholder="New subassembly name" value={newAssemblyName} onChange={(event) => setNewAssemblyName(event.target.value)} />
       <button disabled={!selectedPart || !newAssemblyName.trim()} onClick={createSubassembly}>Create subassembly</button>
       <select aria-label="Reparent selected item to assembly" value={reparentTargetId ?? selectedPart?.parentId ?? selectedAssembly?.parentId ?? ''} onChange={(event) => setReparentTargetId(event.target.value)}>
