@@ -355,7 +355,9 @@ try {
   assert.equal(sceneDocument.version, 1);
   const exportedInspectionNote = sceneDocument.scene.entities.find(entity => entity.kind === 'annotation' && entity.attributes.text === 'Record final fit review before pilot handoff');
   assert.ok(exportedInspectionNote, 'Inspection notes must survive scene export');
-  assert.ok(sceneDocument.scene.relationships.some(relationship => relationship.kind === 'references' && relationship.from === exportedInspectionNote.id && relationship.to === 'housing'));
+  const housingPart = sceneDocument.scene.entities.find(entity => entity.kind === 'part' && entity.name.toLowerCase().includes('housing'));
+  assert.ok(housingPart, 'The exported scene must retain the housing component');
+  assert.ok(sceneDocument.scene.relationships.some(relationship => relationship.kind === 'references' && relationship.from === exportedInspectionNote.id && relationship.to === housingPart.id), 'Inspection note must reference the actual canonical housing entity ID');
   assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
   await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
   await page.getByText(/Opened AI concept:/).waitFor();
