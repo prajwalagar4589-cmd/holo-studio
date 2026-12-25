@@ -857,3 +857,10 @@ Append a new entry using this template:
 - GitHub Actions run 51755655615 passed on commit 16a235d: npm tests, Vite build, Docker image build, schema validation, Python service/preview tests, smoke-script syntax check and browser E2E.
 - Browser E2E covers the image-to-3D and accepted-conversation workflows, plus manual primitive create/delete/undo and existing engineering/project flows.
 - Remaining gates require a real Ollama/Gemma 3 run on the target laptop and actual Render deployment; keep PR #58 in draft until both are verified.
+
+## 25 December 2026 — Typed fastener specification metadata
+- Added undoable `entity.updateFastenerSpecification` for fastener-only structured metadata: allowlisted standard, thread designation, nominal diameter (mm), nominal length (mm), grade/property class and finish/coating.
+- Specification provenance is stored independently at `attributeEvidence.fastenerSpecification`; measured status requires linked `source_document` assets. Validation rejects invalid standards, non-positive/out-of-range dimensions, unsupported fields, missing evidence provenance and measured records without source refs.
+- Fastener BOM grouping now includes kind and the complete typed specification so unlike thread/length/grade variants cannot collapse into one row. CSV includes spec fields and linked source document names.
+- Added command/schema/BOM unit tests and browser E2E for source linking, measured evidence, CSV columns and scene-export round trip. Tests/build still need CI execution.
+- Do not infer standards, thread form, grade, coating or dimensional values from mesh geometry. These fields are user-entered and source-linked, not engineering-certified.
