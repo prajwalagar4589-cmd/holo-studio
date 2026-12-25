@@ -57,3 +57,19 @@ export function serializeInspectionReportCsv(rows) {
   ]);
   return [header, ...records].map(record => record.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
+
+
+/** Filter inspection annotations without mutating the source scene entities. */
+export function filterInspectionAnnotations(annotations, filters = {}) {
+  if (!Array.isArray(annotations)) throw new TypeError('annotations must be an array');
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters)) throw new TypeError('filters must be an object');
+  const severity = filters.severity ?? 'all';
+  const status = filters.status ?? 'all';
+  if (!['all', 'info', 'warning', 'critical'].includes(severity)) throw new TypeError('Unsupported inspection severity filter');
+  if (!['all', 'open', 'resolved'].includes(status)) throw new TypeError('Unsupported inspection status filter');
+  return annotations.filter(annotation => {
+    const attributes = annotation?.attributes ?? {};
+    return (severity === 'all' || attributes.severity === severity)
+      && (status === 'all' || attributes.status === status);
+  });
+}

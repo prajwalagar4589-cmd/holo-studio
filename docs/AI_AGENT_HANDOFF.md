@@ -857,3 +857,30 @@ Append a new entry using this template:
 - GitHub Actions run 51755655615 passed on commit 16a235d: npm tests, Vite build, Docker image build, schema validation, Python service/preview tests, smoke-script syntax check and browser E2E.
 - Browser E2E covers the image-to-3D and accepted-conversation workflows, plus manual primitive create/delete/undo and existing engineering/project flows.
 - Remaining gates require a real Ollama/Gemma 3 run on the target laptop and actual Render deployment; keep PR #58 in draft until both are verified.
+
+## 25 December 2026 — Typed fastener specification metadata
+- Added undoable `entity.updateFastenerSpecification` for fastener-only structured metadata: allowlisted standard, thread designation, nominal diameter (mm), nominal length (mm), grade/property class and finish/coating.
+- Specification provenance is stored independently at `attributeEvidence.fastenerSpecification`; measured status requires linked `source_document` assets. Validation rejects invalid standards, non-positive/out-of-range dimensions, unsupported fields, missing evidence provenance and measured records without source refs.
+- Fastener BOM grouping now includes kind and the complete typed specification so unlike thread/length/grade variants cannot collapse into one row. CSV includes spec fields and linked source document names.
+- Added command/schema/BOM unit tests and browser E2E for source linking, measured evidence, CSV columns and scene-export round trip. Tests/build still need CI execution.
+- Do not infer standards, thread form, grade, coating or dimensional values from mesh geometry. These fields are user-entered and source-linked, not engineering-certified.
+- Editing any typed fastener specification field automatically downgrades its evidence state from measured to observed. Removing the final linked source also prevents the measured status from remaining selected; source linkage must be re-established before marking the updated values measured.
+
+## 25 December 2026 — Manufacturing BOM revision diff
+- Added `buildBomRevisionDiff` and CSV serialization for comparing adjacent scene snapshots. It uses stable component IDs, not grouped BOM row quantity, to avoid falsely flagging all members when one duplicate component is added.
+- Diff reports added/removed/modified components and before/after part number, physical material, assembly path, evidence states, linked source names and typed fastener specifications. Unchanged rows are omitted by default; tests can request them.
+- Inspector toolbar exports the diff between the latest and immediately previous undoable scene state. Disabled while an unaccepted AI/gesture preview is active. Browser E2E verifies metadata edits appear in the diff.
+- This is a review aid only; no approval, sign-off, release baseline or multi-revision browser has been implemented. Run CI before merge.
+
+## 25 December 2026 — Component and assembly BOM quantities
+- Added `entity.updatePartMetadata.quantity` and `entity.updateAssemblyQuantity`; both are undoable and accept whole numbers 1–1,000,000 (or null to clear the override). Scene validation rejects fractional, zero, negative, oversized or misplaced quantity metadata.
+- BOM computes effective quantity as per-part/fastener quantity multiplied by every ancestor assembly quantity. Grouped row sums and scene totals reject unsafe integer overflow.
+- BOM revision diff tracks effective quantity, so changing a nested assembly multiplier marks every affected descendant component.
+- Inspector now edits per-component quantity and selected assembly instance count. Browser E2E covers part quantity, root assembly multiplication, BOM CSV and revision diff. CI pending.
+
+## 25 December 2026 — Inspection note triage and editing
+- Added a pure allowlisted filter helper and selected-component severity/status controls with AND semantics and match counts. Filtering never mutates the scene or omits records from inspection-report export.
+- Added in-place note text/severity editing through the undoable `annotation.update` command. Cancel discards local edits; resolve/reopen remains separate. Selection changes reset filters and edit drafts.
+- Unit and browser E2E cover combined filters, resolve/reopen, edit/save and delete. CI pending.
+
+- Assembly-tree rows display non-default per-part/fastener and assembly quantities inline. Browser E2E asserts component and root assembly quantity indicators after save.

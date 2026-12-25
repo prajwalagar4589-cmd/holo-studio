@@ -274,3 +274,9 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
   font-size: 11px;
   line-height: 1.45;
 }
+
+.inspection-filter-row{display:grid;grid-template-columns:minmax(95px,auto) minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0}
+.inspection-filter-row select{min-width:0}
+
+.source-document-links{display:flex;flex-wrap:wrap;gap:8px 12px;grid-column:1/-1}
+.source-document-links label{display:flex;gap:5px;align-items:center;color:#a9bfce}

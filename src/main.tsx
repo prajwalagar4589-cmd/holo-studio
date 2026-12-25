@@ -16,7 +16,8 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
-import { buildInspectionReport, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
+import { buildBomRevisionDiff, serializeBomRevisionDiffCsv } from './domain/manufacturing/bomRevisionDiff.mjs';
+import { buildInspectionReport, filterInspectionAnnotations, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
@@ -153,14 +154,25 @@ function App() {
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [partNumberDraft, setPartNumberDraft] = useState('');
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
+  const [bomQuantityDraft, setBomQuantityDraft] = useState('1');
+  const [assemblyQuantityDraft, setAssemblyQuantityDraft] = useState('1');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [partNumberSourceRefs, setPartNumberSourceRefs] = useState<string[]>([]);
   const [materialSourceRefs, setMaterialSourceRefs] = useState<string[]>([]);
+  const [fastenerSpecDraft, setFastenerSpecDraft] = useState({ standard: '', threadDesignation: '', nominalDiameterMm: '', lengthMm: '', grade: '', finish: '' });
+  const [fastenerSpecEvidenceStatus, setFastenerSpecEvidenceStatus] = useState('observed');
+  const [fastenerSpecSourceRefs, setFastenerSpecSourceRefs] = useState<string[]>([]);
   const [annotationDraft, setAnnotationDraft] = useState('');
   const [annotationSeverity, setAnnotationSeverity] = useState('info');
+  const [annotationSeverityFilter, setAnnotationSeverityFilter] = useState('all');
+  const [annotationStatusFilter, setAnnotationStatusFilter] = useState('all');
+  const [annotationEditId, setAnnotationEditId] = useState<string | null>(null);
+  const [annotationEditDraft, setAnnotationEditDraft] = useState('');
+  const [annotationEditSeverity, setAnnotationEditSeverity] = useState('info');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
+  const [linkSourceToFastenerSpec, setLinkSourceToFastenerSpec] = useState(false);
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -837,6 +849,33 @@ function App() {
     }
   }
 
+  function exportBomRevisionDiff() {
+    if (history.length < 2 || aiPreview || gesturePreview) return;
+    try {
+      const previousScene = history[history.length - 2];
+      const changes = buildBomRevisionDiff(previousScene, scene);
+      if (changes.length === 0) {
+        setStatus('No part or fastener BOM changes between the previous and current scene revisions.');
+        return;
+      }
+      const csv = serializeBomRevisionDiffCsv(changes);
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${scene.name.replace(/[^a-z0-9._-]+/gi, '-')}-bom-revision-diff.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const added = changes.filter(change => change.changeType === 'added').length;
+      const removed = changes.filter(change => change.changeType === 'removed').length;
+      const modified = changes.filter(change => change.changeType === 'modified').length;
+      setStatus(`BOM revision diff exported: ${added} added, ${removed} removed, ${modified} modified component(s). Review the CSV before release.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not compare BOM revisions.');
+    }
+  }
+
   function exportInspectionReport() {
     try {
       const rows = buildInspectionReport(scene);
@@ -999,11 +1038,12 @@ function App() {
   const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities.filter((entity: any) => entity.kind !== 'annotation')), [scene.entities]);
   const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
     const entity = node.entity;
+    const quantityLabel = entity.attributes?.quantity && entity.attributes.quantity !== 1 ? ` ×${entity.attributes.quantity}` : '';
     return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
       {entity.kind === 'assembly'
-        ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
+        ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}{quantityLabel}</button>
         : entity.kind === 'part' || entity.kind === 'fastener'
-          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}</button>
+          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}{quantityLabel}</button>
           : <div className="tree-group">{entity.name} · {entity.kind}</div>}
       {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
     </div>;
@@ -1013,17 +1053,35 @@ function App() {
   const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
   const selectedSourceDocuments = scene.assets.filter((asset: any) => asset.kind === 'source_document');
   const selectedAnnotations = selectedPart ? scene.entities.filter((entity: any) => entity.kind === 'annotation' && scene.relationships.some((relationship: any) => relationship.kind === 'references' && relationship.from === entity.id && relationship.to === selectedPart.id)) : [];
+  const visibleSelectedAnnotations = filterInspectionAnnotations(selectedAnnotations, { severity: annotationSeverityFilter, status: annotationStatusFilter });
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
+    setBomQuantityDraft(String(selectedPart?.attributes?.quantity ?? 1));
     setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
     setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
     setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
+    const fastenerSpec = selectedPart?.attributes?.fastenerSpecification ?? {};
+    setFastenerSpecDraft({
+      standard: fastenerSpec.standard ?? '',
+      threadDesignation: fastenerSpec.threadDesignation ?? '',
+      nominalDiameterMm: fastenerSpec.nominalDiameterMm === undefined ? '' : String(fastenerSpec.nominalDiameterMm),
+      lengthMm: fastenerSpec.lengthMm === undefined ? '' : String(fastenerSpec.lengthMm),
+      grade: fastenerSpec.grade ?? '',
+      finish: fastenerSpec.finish ?? ''
+    });
+    setFastenerSpecEvidenceStatus(selectedPart?.attributeEvidence?.fastenerSpecification?.status ?? 'observed');
+    setFastenerSpecSourceRefs(selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs ?? []);
     setAnnotationDraft('');
     setAnnotationSeverity('info');
-  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
+    setAnnotationSeverityFilter('all');
+    setAnnotationStatusFilter('all');
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
+  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributes?.quantity, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|'), selectedPart?.attributes?.fastenerSpecification?.standard, selectedPart?.attributes?.fastenerSpecification?.threadDesignation, selectedPart?.attributes?.fastenerSpecification?.nominalDiameterMm, selectedPart?.attributes?.fastenerSpecification?.lengthMm, selectedPart?.attributes?.fastenerSpecification?.grade, selectedPart?.attributes?.fastenerSpecification?.finish, selectedPart?.attributeEvidence?.fastenerSpecification?.status, selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
+  useEffect(() => setAssemblyQuantityDraft(String(selectedAssembly?.attributes?.quantity ?? 1)), [selectedAssembly?.id, selectedAssembly?.attributes?.quantity]);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
     : false;
@@ -1292,12 +1350,57 @@ function App() {
         partNumberEvidenceStatus,
         materialEvidenceStatus,
         partNumberSourceRefs,
-        materialSourceRefs
+        materialSourceRefs,
+        quantity: bomQuantityDraft === '' ? null : Number(bomQuantityDraft)
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
+    }
+  }
+
+  function saveAssemblyQuantity() {
+    if (!selectedAssembly) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updateAssemblyQuantity',
+        entityId: selectedAssembly.id,
+        quantity: assemblyQuantityDraft === '' ? null : Number(assemblyQuantityDraft)
+      });
+      setHistory(current => [...current, next]);
+      setStatus(`Saved ${selectedAssembly.name} assembly quantity ${assemblyQuantityDraft || 1}. Descendant part and fastener quantities are multiplied, including nested assemblies.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save assembly quantity.');
+    }
+  }
+
+  function updateFastenerSpecDraft(field: keyof typeof fastenerSpecDraft, value: string) {
+    setFastenerSpecDraft(current => ({ ...current, [field]: value }));
+    if (fastenerSpecEvidenceStatus === 'measured') setFastenerSpecEvidenceStatus('observed');
+  }
+
+  function saveFastenerSpecification() {
+    if (!selectedPart || selectedPart.kind !== 'fastener') return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updateFastenerSpecification',
+        entityId: selectedPart.id,
+        specification: {
+          standard: fastenerSpecDraft.standard || null,
+          threadDesignation: fastenerSpecDraft.threadDesignation || null,
+          nominalDiameterMm: fastenerSpecDraft.nominalDiameterMm === '' ? null : Number(fastenerSpecDraft.nominalDiameterMm),
+          lengthMm: fastenerSpecDraft.lengthMm === '' ? null : Number(fastenerSpecDraft.lengthMm),
+          grade: fastenerSpecDraft.grade || null,
+          finish: fastenerSpecDraft.finish || null
+        },
+        evidenceStatus: fastenerSpecEvidenceStatus,
+        sourceRefs: fastenerSpecSourceRefs
+      });
+      setHistory(current => [...current, next]);
+      setStatus(`Saved typed fastener specification for ${selectedPart.name}. The values remain user-declared and are not engineering-certified.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save fastener specification.');
     }
   }
 
@@ -1321,6 +1424,7 @@ function App() {
       setHistory(current => [...current, next]);
       if (linkSourceToPartNumber) setPartNumberSourceRefs(current => [...new Set([...current, asset.id])]);
       if (linkSourceToMaterial) setMaterialSourceRefs(current => [...new Set([...current, asset.id])]);
+      if (linkSourceToFastenerSpec && selectedPart.kind === 'fastener') setFastenerSpecSourceRefs(current => [...new Set([...current, asset.id])]);
       setStatus(`Attached ${file.name} to the scene. Link it to the selected metadata fields, then save BOM metadata. The file is embedded in the scene; its contents are not independently verified.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not attach the source document.');
@@ -1370,6 +1474,37 @@ function App() {
       setStatus(`Added ${annotationSeverity} inspection note to ${selectedPart.name}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not add the inspection note.');
+    }
+  }
+
+  function beginEditingInspectionAnnotation(annotation: any) {
+    setAnnotationEditId(annotation.id);
+    setAnnotationEditDraft(annotation.attributes.text);
+    setAnnotationEditSeverity(annotation.attributes.severity);
+  }
+
+  function cancelEditingInspectionAnnotation() {
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
+  }
+
+  function saveEditedInspectionAnnotation(annotation: any) {
+    if (!annotationEditDraft.trim()) {
+      setStatus('Inspection note text cannot be empty.');
+      return;
+    }
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'annotation.update',
+        annotationId: annotation.id,
+        text: annotationEditDraft,
+        severity: annotationEditSeverity
+      });
+      setHistory(current => [...current, next]);
+      cancelEditingInspectionAnnotation();
+      setStatus('Updated inspection note. Undo is available.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update the inspection note.');
     }
   }
 
@@ -1739,18 +1874,24 @@ function App() {
               {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
+            <label className="field-label" htmlFor="bom-quantity">Quantity per modeled component</label>
+            <input id="bom-quantity" type="number" min="1" max="1000000" step="1" value={bomQuantityDraft} onChange={(event) => setBomQuantityDraft(event.target.value)} />
             <h5>Source documents</h5>
             <p className="muted">Attach a drawing, datasheet or supplier document (PDF, image, CSV, JSON, STEP or DXF). Files up to 2 MB each (4 MB total per scene) are embedded so they travel with the scene export.</p>
             <label className="field-label" htmlFor="bom-source-document">Attach source document</label>
             <input id="bom-source-document" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json,.step,.stp,.dxf,application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,model/step,application/step,application/dxf" onChange={attachPartSourceDocument} />
             <label className="check-row"><input type="checkbox" checked={linkSourceToPartNumber} onChange={(event) => setLinkSourceToPartNumber(event.target.checked)} /> Link new documents to part-number evidence</label>
             <label className="check-row"><input type="checkbox" checked={linkSourceToMaterial} onChange={(event) => setLinkSourceToMaterial(event.target.checked)} /> Link new documents to material evidence</label>
+            {selectedPart.kind === 'fastener' && <label className="check-row"><input type="checkbox" checked={linkSourceToFastenerSpec} onChange={(event) => setLinkSourceToFastenerSpec(event.target.checked)} /> Link new documents to fastener specification evidence</label>}
             {selectedSourceDocuments.length > 0 && <div className="source-document-list">
               {selectedSourceDocuments.map((asset: any) => <div className="source-document-row" key={asset.id}>
                 <span>{asset.name || asset.id} · {Math.round((asset.embeddedData?.data?.length ?? 0) * 0.75 / 1024)} KB</span>
                 <div className="source-document-actions"><button className="secondary small" type="button" onClick={() => downloadPartSourceDocument(asset)}>Open</button><button className="secondary small" type="button" onClick={() => removePartSourceDocument(asset)}>Remove</button></div>
-                <label><input type="checkbox" checked={partNumberSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setPartNumberSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && partNumberSourceRefs.length === 1 && partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed'); }} /> Part number</label>
-                <label><input type="checkbox" checked={materialSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setMaterialSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && materialSourceRefs.length === 1 && materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed'); }} /> Material</label>
+                <div className="source-document-links">
+                  <label><input type="checkbox" checked={partNumberSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setPartNumberSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && partNumberSourceRefs.length === 1 && partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed'); }} /> Part number</label>
+                  <label><input type="checkbox" checked={materialSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setMaterialSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && materialSourceRefs.length === 1 && materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed'); }} /> Material</label>
+                  {selectedPart.kind === 'fastener' && <label><input type="checkbox" checked={fastenerSpecSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setFastenerSpecSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && fastenerSpecSourceRefs.length === 1 && fastenerSpecEvidenceStatus === 'measured') setFastenerSpecEvidenceStatus('observed'); }} /> Fastener spec</label>}
+                </div>
               </div>)}
             </div>}
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
@@ -1772,6 +1913,41 @@ function App() {
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
+          {selectedPart.kind === 'fastener' && <section className="metadata-form" aria-label="Fastener specification">
+            <h4>Fastener specification</h4>
+            <p className="muted">Enter values from a drawing, datasheet or physical measurement. Holo Studio does not infer standards, threads or grades from mesh geometry.</p>
+            <label className="field-label" htmlFor="fastener-standard">Standard</label>
+            <select id="fastener-standard" value={fastenerSpecDraft.standard} onChange={(event) => updateFastenerSpecDraft('standard', event.target.value)}>
+              <option value="">Unspecified</option>
+              <option value="ISO_4014">ISO 4014 · Hexagon head bolts</option>
+              <option value="ISO_4762">ISO 4762 · Hexagon socket head cap screws</option>
+              <option value="ISO_4032">ISO 4032 · Hexagon nuts</option>
+              <option value="ISO_7380">ISO 7380 · Button head screws</option>
+              <option value="DIN_933">DIN 933 · Hexagon head screws</option>
+              <option value="DIN_912">DIN 912 · Socket head cap screws</option>
+              <option value="ASME_B18_2_1">ASME B18.2.1 · Inch bolts/screws</option>
+              <option value="ASME_B18_2_2">ASME B18.2.2 · Inch nuts</option>
+              <option value="OTHER">Other (specify in notes)</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+            <label className="field-label" htmlFor="fastener-thread">Thread designation</label>
+            <input id="fastener-thread" maxLength={64} value={fastenerSpecDraft.threadDesignation} onChange={(event) => updateFastenerSpecDraft('threadDesignation', event.target.value)} placeholder="e.g. M6 × 1 or 1/4-20 UNC" />
+            <label className="field-label" htmlFor="fastener-diameter">Nominal diameter (mm)</label>
+            <input id="fastener-diameter" type="number" min="0.001" max="1000" step="any" value={fastenerSpecDraft.nominalDiameterMm} onChange={(event) => updateFastenerSpecDraft('nominalDiameterMm', event.target.value)} placeholder="e.g. 6" />
+            <label className="field-label" htmlFor="fastener-length">Nominal length (mm)</label>
+            <input id="fastener-length" type="number" min="0.001" max="10000" step="any" value={fastenerSpecDraft.lengthMm} onChange={(event) => updateFastenerSpecDraft('lengthMm', event.target.value)} placeholder="e.g. 25" />
+            <label className="field-label" htmlFor="fastener-grade">Grade / property class</label>
+            <input id="fastener-grade" maxLength={64} value={fastenerSpecDraft.grade} onChange={(event) => updateFastenerSpecDraft('grade', event.target.value)} placeholder="e.g. 8.8, 10.9, A2-70" />
+            <label className="field-label" htmlFor="fastener-finish">Finish / coating</label>
+            <input id="fastener-finish" maxLength={64} value={fastenerSpecDraft.finish} onChange={(event) => updateFastenerSpecDraft('finish', event.target.value)} placeholder="e.g. zinc plated, black oxide" />
+            <label className="field-label" htmlFor="fastener-spec-evidence">Specification evidence</label>
+            <select id="fastener-spec-evidence" value={fastenerSpecEvidenceStatus} onChange={(event) => setFastenerSpecEvidenceStatus(event.target.value)}>
+              {fastenerSpecSourceRefs.length > 0 && <option value="measured">Measured · linked source</option>}
+              <option value="observed">User observed / entered</option><option value="inferred">Inferred</option><option value="ai_suggested">AI suggested</option><option value="unknown">Unknown</option>
+            </select>
+            <p className="muted">{fastenerSpecSourceRefs.length} linked source document(s) for this specification.</p>
+            <button className="secondary small" onClick={saveFastenerSpecification}>Save fastener specification</button>
+          </section>}
           <section className="metadata-form" aria-label="Inspection annotations">
             <h4>Inspection notes</h4>
             <label className="field-label" htmlFor="inspection-note">Add a finding or design question</label>
@@ -1783,15 +1959,42 @@ function App() {
               <option value="critical">Critical</option>
             </select>
             <button className="secondary small" onClick={addInspectionAnnotation} disabled={!annotationDraft.trim()}>Add inspection note</button>
-            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : selectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
-              <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
-              <p>{annotation.attributes.text}</p>
-              <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
-              <div className="button-row">
-                <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
-                <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : <>
+              <div className="inspection-filter-row">
+                <label className="field-label" htmlFor="inspection-filter-severity">Filter severity</label>
+                <select id="inspection-filter-severity" aria-label="Filter inspection notes by severity" value={annotationSeverityFilter} onChange={(event) => setAnnotationSeverityFilter(event.target.value)}>
+                  <option value="all">All severities</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Information</option>
+                </select>
+                <label className="field-label" htmlFor="inspection-filter-status">Filter status</label>
+                <select id="inspection-filter-status" aria-label="Filter inspection notes by status" value={annotationStatusFilter} onChange={(event) => setAnnotationStatusFilter(event.target.value)}>
+                  <option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option>
+                </select>
               </div>
-            </article>)}
+              <p className="muted">Showing {visibleSelectedAnnotations.length} of {selectedAnnotations.length} notes.</p>
+              {visibleSelectedAnnotations.length === 0 ? <p className="muted">No notes match these filters.</p> : visibleSelectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
+                {annotationEditId === annotation.id ? <>
+                  <label className="field-label" htmlFor={`inspection-edit-text-${annotation.id}`}>Edit note</label>
+                  <textarea id={`inspection-edit-text-${annotation.id}`} aria-label="Edit inspection note text" maxLength={1000} value={annotationEditDraft} onChange={(event) => setAnnotationEditDraft(event.target.value)} />
+                  <label className="field-label" htmlFor={`inspection-edit-severity-${annotation.id}`}>Edit severity</label>
+                  <select id={`inspection-edit-severity-${annotation.id}`} aria-label="Edit inspection note severity" value={annotationEditSeverity} onChange={(event) => setAnnotationEditSeverity(event.target.value)}>
+                    <option value="info">Information</option><option value="warning">Warning</option><option value="critical">Critical</option>
+                  </select>
+                  <div className="button-row">
+                    <button className="secondary small" onClick={() => saveEditedInspectionAnnotation(annotation)} disabled={!annotationEditDraft.trim()}>Save note changes</button>
+                    <button className="secondary small" onClick={cancelEditingInspectionAnnotation}>Cancel edit</button>
+                  </div>
+                </> : <>
+                  <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
+                  <p>{annotation.attributes.text}</p>
+                  <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
+                  <div className="button-row">
+                    <button className="secondary small" onClick={() => beginEditingInspectionAnnotation(annotation)}>Edit note</button>
+                    <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
+                    <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+                  </div>
+                </>}
+              </article>)}
+            </>}
             <p className="muted">Notes are attached to this component in the scene and remain separate from engineering certification or automated safety decisions.</p>
           </section>
           <dl>
@@ -1831,6 +2034,7 @@ function App() {
     <nav>
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
       <button onClick={exportSceneBom}>Export manufacturing BOM</button>
+      <button onClick={exportBomRevisionDiff} disabled={history.length < 2 || Boolean(aiPreview || gesturePreview)}>Export BOM revision diff</button>
       <button onClick={exportInspectionReport} disabled={!scene.entities.some((entity: any) => entity.kind === 'annotation')}>Export inspection report</button>
       <select aria-label="Select part" value={selectedPart?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
@@ -1852,6 +2056,13 @@ function App() {
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
       </button>
     </nav>
+    {selectedAssembly && <section className="assembly-quantity-editor">
+      <h3>Assembly BOM quantity</h3>
+      <label className="field-label" htmlFor="assembly-quantity">Instances of this assembly</label>
+      <input id="assembly-quantity" type="number" min="1" max="1000000" step="1" value={assemblyQuantityDraft} onChange={(event) => setAssemblyQuantityDraft(event.target.value)} />
+      <button onClick={saveAssemblyQuantity}>Save assembly quantity</button>
+      <p>Descendant part and fastener quantities are multiplied by this value, including nested assembly multipliers.</p>
+    </section>}
     <section className="part-create-panel" aria-label="Create primitive component">
       <div className="panel-heading"><div><h2>Build a component</h2><p>Create a new editable primitive directly in the current assembly. Dimensions and positions are entered in millimetres and stored in the scene's metre units.</p></div><span className="panel-kicker">MANUAL MODELLING</span></div>
       <div className="part-create-grid">

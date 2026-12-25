@@ -712,3 +712,25 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 - Added manual primitive creation/deletion, accepted conversational refinement history, mechanical image-to-3D, calibrated unit conversion, validated floor-plan room proposals, local companion security and Render static-preview hosting.
 - Automated verification on commit 16a235d passed: npm tests, TypeScript/Vite production build, Docker build, schema JSON validation, Python service/preview tests, smoke-script syntax check and browser end-to-end test.
 - Remaining external gates: run scripts/verify_local_ai.py against real Ollama models on the target laptop and create/verify the Render service. These require the user's machine and Render account.
+
+### Typed fastener specifications — 25 December 2026
+- Fastener entities have a dedicated inspector for standard (allowlisted ISO/DIN/ASME values), thread designation, nominal diameter and length in mm, grade/property class, and finish/coating.
+- Specification provenance is tracked separately from part-number/material evidence. A measured fastener specification requires at least one linked source document.
+- Manufacturing BOM CSV exports the typed fields and linked specification-source names. Fasteners with different specifications are never grouped into one BOM row, even when part number, component name and material match.
+- These are user-declared metadata fields, not CAD thread geometry or certification. Holo Studio does not infer standard, thread, grade or finish from a mesh.
+
+### Manufacturing BOM revision comparison — 25 December 2026
+- The workspace can export a CSV diff between the current scene and the immediately previous undoable scene revision.
+- Comparison is component-ID based, so adding a duplicate component does not falsely mark every existing grouped BOM member as modified. Added, removed and modified part/fastener records show before/after part number, material, hierarchy, evidence, linked sources and typed fastener specification.
+- The export is a review aid, not a formal engineering change order. It compares the two current snapshots and does not yet provide approval/sign-off workflow or multi-revision history browsing.
+
+### Component and nested assembly BOM quantities — 25 December 2026
+- Parts/fasteners can store a whole-number quantity per modeled component; assemblies can store a whole-number instance multiplier. Both are undoable and bounded to 1–1,000,000.
+- BOM quantity is calculated as component quantity × every ancestor assembly multiplier. Nested multipliers, grouped rows and total summaries are checked for safe-integer overflow.
+- The BOM revision diff reports effective quantity changes, including when an assembly multiplier changes for all descendants.
+
+### Inspection note triage — 25 December 2026
+- Component-linked inspection notes can be filtered by severity and open/resolved status. Combined filters are view-only and show the number of matching records.
+- Existing notes can be edited in place for text and severity, with save/cancel; status resolution remains a separate action. Edits are undoable scene revisions and preserve the component reference and original creation time.
+
+- The assembly tree also shows non-default per-component and assembly quantities inline (for example, `housing ×3` or `Drive assembly ×2`) so the visual hierarchy reflects BOM counts.

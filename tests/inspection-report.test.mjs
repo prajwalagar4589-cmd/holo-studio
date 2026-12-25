@@ -48,3 +48,25 @@ test('empty scenes produce an empty inspection report with a stable CSV header',
   assert.deepEqual(report, []);
   assert.match(serializeInspectionReportCsv(report), /^"Scene","Scene ID"/);
 });
+
+
+test('filters inspection notes by severity and status without mutating the source array', async () => {
+  const { filterInspectionAnnotations } = await import('../src/domain/manufacturing/inspectionReport.mjs');
+  let scene = withNote('Open warning', 'warning');
+  scene = applySceneCommand(scene, {
+    type: 'annotation.create', annotationId: 'annotation-resolved-critical',
+    targetEntityId: 'pen-refill', text: 'Resolved critical finding', severity: 'critical',
+    createdAt: '2026-12-25T13:00:00.000Z'
+  });
+  scene = applySceneCommand(scene, { type: 'annotation.update', annotationId: 'annotation-resolved-critical', status: 'resolved' });
+  const annotations = scene.entities.filter(entity => entity.kind === 'annotation');
+  const originalIds = annotations.map(entity => entity.id);
+  assert.deepEqual(filterInspectionAnnotations(annotations, { severity: 'warning' }).map(entity => entity.id), ['annotation-report']);
+  assert.deepEqual(filterInspectionAnnotations(annotations, { status: 'resolved' }).map(entity => entity.id), ['annotation-resolved-critical']);
+  assert.deepEqual(filterInspectionAnnotations(annotations, { severity: 'critical', status: 'resolved' }).map(entity => entity.id), ['annotation-resolved-critical']);
+  assert.deepEqual(filterInspectionAnnotations(annotations), annotations);
+  assert.deepEqual(annotations.map(entity => entity.id), originalIds);
+  assert.throws(() => filterInspectionAnnotations(annotations, { severity: 'urgent' }), /Unsupported inspection severity filter/);
+  assert.throws(() => filterInspectionAnnotations(annotations, { status: 'closed' }), /Unsupported inspection status filter/);
+  assert.throws(() => filterInspectionAnnotations(annotations, null), /filters must be an object/);
+});

@@ -531,3 +531,185 @@ test('scene validation keeps inspection annotations outside physical containment
   });
   assert.throws(() => validateScene(contained), /cannot contain an inspection annotation/);
 });
+
+
+function sceneWithFastener() {
+  const next = structuredClone(scene);
+  const fastener = structuredClone(next.entities.find(entity => entity.id === 'pen-body'));
+  fastener.id = 'retaining-bolt';
+  fastener.kind = 'fastener';
+  fastener.name = 'Retaining bolt';
+  fastener.attributes = { primitive: 'cylinder' };
+  delete fastener.attributeEvidence;
+  next.entities.push(fastener);
+  next.relationships.push({ id: 'rel-retaining-bolt', kind: 'contains', from: 'pen-assembly', to: fastener.id });
+  return next;
+}
+
+test('typed fastener specifications save with linked source provenance', () => {
+  const source = sceneWithFastener();
+  source.assets.push({
+    id: 'bolt-datasheet', kind: 'source_document', uri: 'local-source://bolt-datasheet',
+    mediaType: 'application/pdf', name: 'bolt-datasheet.pdf', sha256: 'a'.repeat(64)
+  });
+  const next = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification',
+    entityId: 'retaining-bolt',
+    specification: {
+      standard: 'ISO_4762',
+      threadDesignation: 'M6 × 1',
+      nominalDiameterMm: 6,
+      lengthMm: 25,
+      grade: '8.8',
+      finish: 'Zinc plated'
+    },
+    evidenceStatus: 'measured',
+    sourceRefs: ['bolt-datasheet']
+  });
+  const bolt = next.entities.find(entity => entity.id === 'retaining-bolt');
+  assert.deepEqual(bolt.attributes.fastenerSpecification, {
+    standard: 'ISO_4762',
+    threadDesignation: 'M6 × 1',
+    nominalDiameterMm: 6,
+    lengthMm: 25,
+    grade: '8.8',
+    finish: 'Zinc plated'
+  });
+  assert.equal(bolt.attributeEvidence.fastenerSpecification.status, 'measured');
+  assert.deepEqual(bolt.attributeEvidence.fastenerSpecification.sourceRefs, ['bolt-datasheet']);
+  assert.equal(validateScene(next), next);
+  assert.equal(source.entities.find(entity => entity.id === 'retaining-bolt').attributes.fastenerSpecification, undefined);
+});
+
+test('typed fastener specification rejects invalid targets, standards, dimensions and evidence', () => {
+  const source = sceneWithFastener();
+  const spec = { standard: 'ISO_4762', threadDesignation: 'M6 × 1', nominalDiameterMm: 6, lengthMm: 25 };
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'pen-body', specification: spec
+  }), /only be edited on fastener/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: { ...spec, standard: 'MADE_UP' }
+  }), /Unsupported fastener standard/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: { ...spec, nominalDiameterMm: 0 }
+  }), /positive finite number/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: spec, evidenceStatus: 'measured'
+  }), /requires at least one linked source document/);
+  assert.throws(() => applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt', specification: spec, sourceRefs: ['missing-doc']
+  }), /unknown source document/);
+});
+
+test('clearing the typed fastener specification removes its evidence record', () => {
+  const source = sceneWithFastener();
+  const saved = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt',
+    specification: { threadDesignation: 'M6 × 1' }
+  });
+  const cleared = applySceneCommand(saved, {
+    type: 'entity.updateFastenerSpecification', entityId: 'retaining-bolt',
+    specification: {}
+  });
+  const bolt = cleared.entities.find(entity => entity.id === 'retaining-bolt');
+  assert.equal(bolt.attributes.fastenerSpecification, undefined);
+  assert.equal(bolt.attributeEvidence?.fastenerSpecification, undefined);
+});
+
+
+test('scene validation rejects measured fastener specification evidence without a linked source', () => {
+  const source = sceneWithFastener();
+  const next = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification',
+    entityId: 'retaining-bolt',
+    specification: { threadDesignation: 'M6 × 1' },
+    evidenceStatus: 'observed'
+  });
+  const invalid = structuredClone(next);
+  invalid.entities.find(entity => entity.id === 'retaining-bolt').attributeEvidence.fastenerSpecification = { status: 'measured' };
+  assert.throws(() => validateScene(invalid), /measured evidence requires a linked source document/);
+});
+
+
+test('part quantity is an undoable validated metadata field and can be cleared', () => {
+  const updated = applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    material: null,
+    quantity: 12
+  });
+  assert.equal(updated.entities.find(entity => entity.id === 'pen-body').attributes.quantity, 12);
+  const cleared = applySceneCommand(updated, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    material: null,
+    quantity: null
+  });
+  assert.equal(cleared.entities.find(entity => entity.id === 'pen-body').attributes.quantity, undefined);
+  for (const quantity of [0, -1, 1.5, 1000001, Number.NaN]) {
+    assert.throws(() => applySceneCommand(scene, {
+      type: 'entity.updatePartMetadata', entityId: 'pen-body',
+      partNumber: null, material: null, quantity
+    }), /whole number between 1 and 1000000/);
+  }
+});
+
+test('assembly quantity is an undoable validated multiplier', () => {
+  const updated = applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 4
+  });
+  assert.equal(updated.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity, 4);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-body', quantity: 2
+  }), /only be edited on assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 1.2
+  }), /whole number between 1 and 1000000/);
+  const cleared = applySceneCommand(updated, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: null
+  });
+  assert.equal(cleared.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity, undefined);
+});
+
+test('scene validation rejects invalid or misplaced quantity metadata', () => {
+  const invalidPart = structuredClone(scene);
+  invalidPart.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 1.5;
+  assert.throws(() => validateScene(invalidPart), /quantity must be a whole number/);
+  const invalidAssembly = structuredClone(scene);
+  invalidAssembly.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = 0;
+  assert.throws(() => validateScene(invalidAssembly), /quantity must be a whole number/);
+  const invalidOther = structuredClone(scene);
+  invalidOther.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-refill').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 2;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').kind = 'annotation';
+  assert.throws(() => validateScene(invalidOther), /quantity is only valid on assemblies, parts and fasteners/);
+});
+
+
+test('inspection annotation edits preserve component target and creation timestamp', () => {
+  const created = applySceneCommand(scene, {
+    type: 'annotation.create',
+    annotationId: 'annotation-edit-preserve',
+    targetEntityId: 'pen-body',
+    text: 'Initial clearance check',
+    severity: 'info',
+    createdAt: '2026-12-25T12:00:00.000Z'
+  });
+  const edited = applySceneCommand(created, {
+    type: 'annotation.update',
+    annotationId: 'annotation-edit-preserve',
+    text: 'Revised shaft clearance check',
+    severity: 'critical'
+  });
+  const note = edited.entities.find(entity => entity.id === 'annotation-edit-preserve');
+  assert.equal(note.attributes.text, 'Revised shaft clearance check');
+  assert.equal(note.attributes.severity, 'critical');
+  assert.equal(note.attributes.status, 'open');
+  assert.equal(note.attributes.createdAt, '2026-12-25T12:00:00.000Z');
+  assert.ok(edited.relationships.some(item => item.kind === 'references' && item.from === note.id && item.to === 'pen-body'));
+  assert.equal(created.entities.find(entity => entity.id === note.id).attributes.text, 'Initial clearance check');
+});

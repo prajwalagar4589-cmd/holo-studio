@@ -626,3 +626,21 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - GitHub Actions run 51755655615 passed on commit 16a235d. The test job passed npm tests, TypeScript/Vite build, Docker build, scene schema JSON validation, all Python service/preview tests and Python syntax checks for the smoke script/server.
 - The browser end-to-end job also passed. It exercises source-evidence unlinking, BOM metadata, inspection annotations and scene export, image-to-3D review/discard, accepted conversational context, assembly editing, manual primitive creation/deletion/undo and project workflows.
 - Code-level preview deployment is prepared. Real Ollama inference/quality on the target laptop and an actual Render deployment remain unverified and require user-side execution.
+
+## 25 December 2026 — Typed fastener specifications
+- Added fastener-only structured metadata for standard, thread designation, nominal diameter/length, grade and finish, with independent source-document provenance.
+- BOM exports the specification and source names; incompatible fastener specs are kept in separate rows. Unit/browser tests added; CI pending.
+
+## 25 December 2026 — BOM revision comparison
+- Added component-ID-level before/after BOM diff and CSV export for the current versus previous undoable scene state. Reports additions, removals and metadata/spec/evidence changes without conflating grouped rows.
+- Unit and browser E2E coverage added; CI pending.
+
+## 25 December 2026 — BOM quantity semantics
+- Added per-part/fastener quantity and assembly instance multipliers, including nested assembly multiplication, bounded validation and overflow guards.
+- Manufacturing inspector and BOM revision diff expose these values; unit and browser E2E coverage added. CI pending.
+
+## 25 December 2026 — Inspection note triage
+- Added severity/status filtering and in-place note text/severity editing to the integrated manufacturing inspector. Filters are view-only; edits are undoable.
+- Unit and browser E2E coverage added; CI pending.
+
+- Assembly hierarchy now displays non-default component and assembly quantity indicators; browser E2E covers the labels.
