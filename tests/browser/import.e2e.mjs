@@ -109,6 +109,7 @@ try {
   const bomPath = join(temp, 'fixture-bom.csv');
   const metadataScenePath = join(temp, 'metadata-roundtrip.holo-scene.json');
   const fastenerScenePath = join(temp, 'fastener-metadata.holo-scene.json');
+  const fastenerExportPath = join(temp, 'fastener-export.holo-scene.json');
   const sourceDocumentPath = join(temp, 'supplier-datasheet.pdf');
   const floorPlanPath = join(temp, 'floor-plan.png');
   await writeFile(fixturePath, makeGlb());
@@ -429,6 +430,16 @@ try {
   assert.match(fastenerBomCsv, /Retaining clip/);
   assert.match(fastenerBomCsv, /inferred/);
   assert.match(fastenerBomCsv, /ISO_4762/);\n  assert.match(fastenerBomCsv, /M6 × 1/);\n  assert.match(fastenerBomCsv, /25/);\n  assert.match(fastenerBomCsv, /8\.8/);\n  assert.match(fastenerBomCsv, /Zinc plated/);\n  assert.match(fastenerBomCsv, /screw-datasheet\.pdf|supplier-datasheet\.pdf/);
+  const fastenerSceneDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export scene' }).click();
+  const fastenerSceneDownload = await fastenerSceneDownloadPromise;
+  await fastenerSceneDownload.saveAs(fastenerExportPath);
+  const fastenerSceneExport = JSON.parse(await readFile(fastenerExportPath, 'utf8'));
+  const savedFastener = fastenerSceneExport.scene.entities.find(entity => entity.id === 'retaining-clip');
+  assert.equal(savedFastener.attributes.fastenerSpecification.standard, 'ISO_4762');
+  assert.equal(savedFastener.attributes.fastenerSpecification.threadDesignation, 'M6 × 1');
+  assert.equal(savedFastener.attributeEvidence.fastenerSpecification.status, 'measured');
+  assert.equal(savedFastener.attributeEvidence.fastenerSpecification.sourceRefs.length, 1);
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
