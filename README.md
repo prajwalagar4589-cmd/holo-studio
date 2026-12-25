@@ -700,3 +700,7 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - The selected-component inspector can filter inspection notes by severity (critical/warning/information) and state (open/resolved), including combined filters and a visible result count.
 - Filtering does not mutate or delete notes; all annotations remain in the canonical scene and in the separate inspection report export.
 - Browser E2E covers severity/status filtering, resolve/reopen and delete flows. CI execution pending.
+
+### Inspection note editing — 25 December 2026
+- Existing component inspection notes can be edited in place for text and severity. Status changes remain a separate resolve/reopen action.
+- Edits are undoable scene revisions and preserve the note's original component reference and creation timestamp. Browser E2E covers edit/save and deletion of the edited note. CI pending.
