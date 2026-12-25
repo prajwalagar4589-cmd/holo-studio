@@ -16,6 +16,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
+import { buildBomRevisionDiff, serializeBomRevisionDiffCsv } from './domain/manufacturing/bomRevisionDiff.mjs';
 import { buildInspectionReport, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
@@ -838,6 +839,33 @@ function App() {
       setStatus(`Draft manufacturing BOM exported: ${summary.quantity} units across ${summary.lines} lines; ${summary.missingPartNumbers} missing part numbers and ${summary.missingMaterials} unspecified materials. No cost is inferred.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not export the manufacturing BOM.');
+    }
+  }
+
+  function exportBomRevisionDiff() {
+    if (history.length < 2 || aiPreview || gesturePreview) return;
+    try {
+      const previousScene = history[history.length - 2];
+      const changes = buildBomRevisionDiff(previousScene, scene);
+      if (changes.length === 0) {
+        setStatus('No part or fastener BOM changes between the previous and current scene revisions.');
+        return;
+      }
+      const csv = serializeBomRevisionDiffCsv(changes);
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${scene.name.replace(/[^a-z0-9._-]+/gi, '-')}-bom-revision-diff.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const added = changes.filter(change => change.changeType === 'added').length;
+      const removed = changes.filter(change => change.changeType === 'removed').length;
+      const modified = changes.filter(change => change.changeType === 'modified').length;
+      setStatus(`BOM revision diff exported: ${added} added, ${removed} removed, ${modified} modified component(s). Review the CSV before release.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not compare BOM revisions.');
     }
   }
 
@@ -1913,6 +1941,7 @@ function App() {
     <nav>
       <button onClick={() => setExploded(!exploded)}>{exploded ? 'Assemble' : 'Explode'}</button>
       <button onClick={exportSceneBom}>Export manufacturing BOM</button>
+      <button onClick={exportBomRevisionDiff} disabled={history.length < 2 || Boolean(aiPreview || gesturePreview)}>Export BOM revision diff</button>
       <button onClick={exportInspectionReport} disabled={!scene.entities.some((entity: any) => entity.kind === 'annotation')}>Export inspection report</button>
       <select aria-label="Select part" value={selectedPart?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select part</option>
