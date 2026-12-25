@@ -109,6 +109,12 @@ export function validateScene(scene) {
     }
     checkTransform(entity.transform, `${field}.transform`);
     if (!isObject(entity.attributes)) fail(`${field}.attributes must be an object`);
+    if (entity.attributes.quantity !== undefined) {
+      if (!['assembly', 'part', 'fastener'].includes(entity.kind)) fail(`${field}.quantity is only valid on assemblies, parts and fasteners`);
+      if (!Number.isSafeInteger(entity.attributes.quantity) || entity.attributes.quantity < 1 || entity.attributes.quantity > 1000000) {
+        fail(`${field}.quantity must be a whole number between 1 and 1000000`);
+      }
+    }
     if (entity.attributes.fastenerSpecification !== undefined) {
       if (entity.kind !== 'fastener') fail(`${field}.fastenerSpecification is only valid on fastener entities`);
       const spec = entity.attributes.fastenerSpecification;
