@@ -471,7 +471,7 @@ try {
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for Retaining clip/).waitFor();
   await sourceRow.locator('label').filter({ hasText: 'Fastener spec' }).click();
-  await page.getByLabel('Fastener standard').selectOption('ISO_4762');
+  await page.getByLabel('Standard', { exact: true }).selectOption('ISO_4762');
   await page.getByLabel('Thread designation').fill('M6 × 1');
   await page.getByLabel('Nominal diameter (mm)').fill('6');
   await page.getByLabel('Nominal length (mm)').fill('25');
