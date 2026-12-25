@@ -84,4 +84,4 @@ For the hosted browser preview, see [deployment instructions](docs/deployment.md
 - Safety: Preview uses a deterministic pen template only. No authentication, persistence or customer-data protections; do not upload customer plans or confidential files. Render deployment has not been created.
 - Next: Review/merge this branch, then Prajwal can connect the repository in Render and explicitly create the preview service. After deployment, test camera permissions and the prototype on target devices.
 - Branch: [codex/render-preview-readiness](https://github.com/prajwalagar4589-cmd/holo-studio/tree/codex/render-preview-readiness)
-- Latest branch commit: [251835e](https://github.com/prajwalagar4589-cmd/holo-studio/commit/251835ee91dda84deb16ee869f3409db44b73542)
+- Latest branch commit: [cd321be](https://github.com/prajwalagar4589-cmd/holo-studio/commit/cd321be13fa05c84dc681ec9135c0d1b90e5f75a)
