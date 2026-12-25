@@ -345,7 +345,7 @@ class InferenceConcurrencyTests(unittest.TestCase):
 
 
 class LocalImageTo3DDraftTests(unittest.TestCase):
-    PNG_BYTES = b"\\x89PNG\\r\\n\\x1a\\n" + b"mock-design-image"
+    PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"mock-design-image"
     VALID_PARTS = {
         "parts": [
             {"id": "housing", "shape": "box", "size": [40, 20, 12], "position": [0, 0, 0], "color": "#336699", "material": "ABS"},
