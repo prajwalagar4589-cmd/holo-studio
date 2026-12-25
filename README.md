@@ -47,7 +47,7 @@ Prajwal has authorized initial infrastructure now. The scaffold is a starting po
 
 ## Current implementation
 
-See [development](docs/development.md) for setup and current limitations. The browser workspace supports pen selection, exploded view, movement and undo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
+See [development](docs/development.md) for setup and current limitations. The browser workspace now opens the Tideframe exosuit concept viewer as its primary visual prototype. The former pen scene is no longer the default demo. The local Python service provides a deterministic draft template. Gesture mapping is unit tested independently. Live camera tracking, external AI, blueprint processing, export and production hosting remain to be integrated.
 
 The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
 
@@ -73,3 +73,14 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+
+### 2026-12-26 — Codex: Tideframe exosuit prototype
+
+- Replaced the default pen workspace screen with the uploaded Tideframe exosuit viewer.
+- Added `public/models/tideframe-exosuit.html`, a standalone interactive Three.js concept viewer with front, three-quarter, side, back and clay views, drag rotation and zoom.
+- Updated the visual palette to crimson, brushed gold, charcoal and cyan, and added a recessed cyan chest-core assembly.
+- The model is concept-scale at 185 cm. Its geometry still contains procedural primitive-based forms and has not been dimensionally validated or certified for manufacture.
+- The viewer loads Three.js from a CDN; offline packaging and dependency pinning remain follow-up work.
+- Verification: repository writes completed on this branch. Automated build/browser tests were not run in this environment.
+- Next: replace remaining primitive-derived surfaces with contoured parametric armour patches, define component metadata and assembly hierarchy, then restore selection, isolation, exploded view and export against the suit parts.
