@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.deletePart', 'entity.updateFastenerSpecification', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.deletePart', 'entity.updateAssemblyQuantity', 'entity.updateFastenerSpecification', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -382,6 +382,16 @@ export function applySceneCommand(scene, command) {
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
 
+  if (command.type === 'entity.updateAssemblyQuantity') {
+    if (entity.kind !== 'assembly') throw new Error('Assembly quantity can only be edited on assembly entities');
+    if (command.quantity !== null && (!Number.isSafeInteger(command.quantity) || command.quantity < 1 || command.quantity > 1000000)) {
+      throw new RangeError('Assembly quantity must be a whole number between 1 and 1000000, or null');
+    }
+    if (command.quantity === null) delete entity.attributes.quantity;
+    else entity.attributes.quantity = command.quantity;
+    return validateScene(next);
+  }
+
   if (command.type === 'entity.updateFastenerSpecification') {
     if (entity.kind !== 'fastener') throw new Error('Fastener specifications can only be edited on fastener entities');
     if (!command.specification || typeof command.specification !== 'object' || Array.isArray(command.specification)) {
@@ -452,6 +462,11 @@ export function applySceneCommand(scene, command) {
       throw new RangeError('material must be 128 characters or fewer');
     }
 
+    if (Object.hasOwn(command, 'quantity') && command.quantity !== null
+        && (!Number.isSafeInteger(command.quantity) || command.quantity < 1 || command.quantity > 1000000)) {
+      throw new RangeError('quantity must be a whole number between 1 and 1000000, or null');
+    }
+
     const knownAssetIds = new Set(next.assets.map(asset => asset.id));
     const buildFieldEvidence = (statusValue, refsValue, fieldLabel) => {
       const status = statusValue ?? command.evidenceStatus ?? 'observed';
@@ -481,6 +496,10 @@ export function applySceneCommand(scene, command) {
       };
     };
 
+    if (Object.hasOwn(command, 'quantity')) {
+      if (command.quantity === null) delete entity.attributes.quantity;
+      else entity.attributes.quantity = command.quantity;
+    }
     const partNumber = typeof command.partNumber === 'string' ? command.partNumber.trim() : '';
     const material = typeof command.material === 'string' ? command.material.trim() : '';
     if (partNumber) {
