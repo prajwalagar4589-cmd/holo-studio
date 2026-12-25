@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -167,6 +167,34 @@ export function applySceneCommand(scene, command) {
         to: command.entityId
       });
     }
+    return validateScene(next);
+  }
+
+  if (command.type === 'asset.attachSourceDocument') {
+    const asset = command.asset;
+    if (!asset || typeof asset !== 'object' || Array.isArray(asset)) throw new TypeError('asset must be a source document record');
+    if (asset.kind !== 'source_document') throw new TypeError('Only source_document assets can be attached here');
+    if (typeof asset.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(asset.id)) throw new TypeError('asset.id must be a valid ID');
+    if (next.assets.some((item) => item.id === asset.id) || next.entities.some((item) => item.id === asset.id)
+        || next.relationships.some((item) => item.id === asset.id) || next.materials.some((item) => item.id === asset.id)) {
+      throw new Error('Source document ID already exists');
+    }
+    if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200) throw new TypeError('Source document name is invalid');
+    if (typeof asset.uri !== 'string' || asset.uri.length > 2800000
+        || !/^data:(application\\/pdf|image\\/(png|jpeg)|text\\/(plain|csv));base64,[A-Za-z0-9+/]*={0,2}$/.test(asset.uri)) {
+      throw new TypeError('Source document must be an embedded PDF, PNG, JPEG, TXT or CSV file up to 2 MB');
+    }
+    const encoded = asset.uri.slice(asset.uri.indexOf(',') + 1);
+    if (encoded.length > 2796204 || encoded.length % 4 !== 0) throw new RangeError('Source document exceeds the 2 MB limit');
+    next.assets.push({
+      id: asset.id,
+      kind: 'source_document',
+      uri: asset.uri,
+      mediaType: asset.mediaType,
+      name: asset.name,
+      size: asset.size,
+      sha256: asset.sha256
+    });
     return validateScene(next);
   }
 
