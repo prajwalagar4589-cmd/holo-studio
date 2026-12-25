@@ -879,3 +879,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Verify fasteners can be selected and edited in the browser inspector, then saved through Undo/Redo and exported in a hierarchy-aware BOM.
 - Run the added browser E2E on CI using a scene fixture containing a fastener; confirm it appears as a selectable tree row and its metadata is present in the exported CSV.
 - Keep legacy renderer geometry limited to actual parts; do not turn fasteners into fabricated mesh primitives.
+
+### Manufacturing R&D — source-document evidence verification
+- Run unit, build, schema/Python and browser E2E for embedded source documents. Confirm size/type rejection, scene export/open round-trip, and source links remain attached after Undo/Redo.
+- Add explicit per-field source selection rather than automatically linking every newly attached document to both part-number and material fields.
+- Add a document preview/download affordance and safe filename/content-disposition handling; do not execute or render uploaded documents as active content.
+- Evaluate storage strategy for larger files before raising the 2 MB cap. Keep document parsing/OCR and claim verification separate from provenance tracking.
