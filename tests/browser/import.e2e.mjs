@@ -212,7 +212,7 @@ try {
   assert.deepEqual(await readFile(openedSourcePath), sourceDocumentBytes);
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByRole('textbox', { name: 'Part number' }).fill('HS-HOUSING-001');
-  await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
+  await page.locator('#bom-physical-material').selectOption('ABS');
   await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Physical material evidence').selectOption('observed');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
