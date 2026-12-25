@@ -151,14 +151,49 @@ function buildHead(): THREE.Group {
   g.add(shell);
   const face = mesh(ellipsoid(0.098, 0.140, 0.058), MID, 'head-faceplate', [0, 1.715, 0.108]);
   g.add(face);
+  // Tear-slot cheek rails: short, tucked into the faceplate sides low by the jaw
+  for (const s of [-1, 1]) {
+    const cheekRail = mesh(ellipsoid(0.011, 0.055, 0.018), MID, s < 0 ? 'head-cheek-rail-left' : 'head-cheek-rail-right', [s * 0.094, 1.675, 0.104]);
+    cheekRail.rotation.z = -s * 0.08;
+    cheekRail.rotation.y = s * 0.40;
+    g.add(cheekRail);
+  }
   // Forehead plate + brow bar + chin vent slits (blueprint face detailing)
   const forehead = mesh(ellipsoid(0.082, 0.045, 0.035), LIGHT, 'head-forehead', [0, 1.820, 0.105]);
   g.add(forehead);
   const brow = mesh(new THREE.BoxGeometry(0.16, 0.020, 0.035), JOINT_C, 'head-brow', [0, 1.775, 0.140]);
   brow.rotation.x = -0.18;
   g.add(brow);
+  // Angled brow ridges over each eye (stern face read) + mouthplate grille:
+  // dark inset plate with a trim frame and vertical slits below the chin vents.
+  for (const s of [-1, 1]) {
+    const ridge = mesh(ellipsoid(0.052, 0.016, 0.020), LIGHT, s < 0 ? 'head-brow-left' : 'head-brow-right', [s * 0.052, 1.768, 0.152]);
+    ridge.rotation.z = -s * 0.35;
+    ridge.rotation.x = -0.25;
+    g.add(ridge);
+  }
+  const mouthplate = mesh(ellipsoid(0.052, 0.036, 0.022), JOINT_C, 'head-mouthplate', [0, 1.650, 0.130]);
+  mouthplate.rotation.x = 0.20;
+  g.add(mouthplate);
+  for (let vi = -1; vi <= 1; vi++) {
+    const slit = mesh(new THREE.BoxGeometry(0.007, 0.024, 0.008), JOINT_C, `head-mouth-slit-${vi + 1}`, [vi * 0.020, 1.650, 0.146]);
+    slit.rotation.x = 0.20;
+    g.add(slit);
+  }
   const jaw = mesh(ellipsoid(0.088, 0.058, 0.078), LIGHT, 'head-jaw', [0, 1.602, 0.052]);
   g.add(jaw);
+  // Jaw hinge discs at the ears + chin bar under the mouthplate
+  for (const s of [-1, 1]) {
+    const hinge = mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 32), JOINT_C, s < 0 ? 'head-jaw-hinge-left' : 'head-jaw-hinge-right', [s * 0.122, 1.705, 0.010]);
+    hinge.rotation.z = Math.PI / 2;
+    g.add(hinge);
+    const hingeCap = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.010, 24), TRIM, s < 0 ? 'head-jaw-hinge-cap-left' : 'head-jaw-hinge-cap-right', [s * 0.133, 1.705, 0.010]);
+    hingeCap.rotation.z = Math.PI / 2;
+    g.add(hingeCap);
+  }
+  const chinBar = mesh(ellipsoid(0.070, 0.022, 0.030), MID, 'head-chin-bar', [0, 1.625, 0.118]);
+  chinBar.rotation.x = 0.25;
+  g.add(chinBar);
   for (let vi = -1; vi <= 1; vi++) {
     const vent = mesh(new THREE.BoxGeometry(0.012, 0.035, 0.012), JOINT_C, `head-chin-vent-${vi + 1}`, [vi * 0.032, 1.625, 0.148]);
     g.add(vent);
@@ -170,13 +205,28 @@ function buildHead(): THREE.Group {
     g.add(cheek);
     const ear = mesh(ellipsoid(0.028, 0.05, 0.055), MID, s < 0 ? 'head-ear-left' : 'head-ear-right', [s * 0.118, 1.73, 0]);
     g.add(ear);
-    const eye = mesh(ellipsoid(0.032, 0.011, 0.009), GLOW, s < 0 ? 'head-eye-left' : 'head-eye-right', [s * 0.052, 1.745, 0.163]);
+    // Angled eye lens set in a dark Tear-slot housing, inner corner low
+    const eyeHousing = mesh(ellipsoid(0.040, 0.020, 0.012), JOINT_C, s < 0 ? 'head-eye-housing-left' : 'head-eye-housing-right', [s * 0.052, 1.747, 0.158]);
+    eyeHousing.rotation.z = -s * 0.18;
+    eyeHousing.rotation.y = s * 0.25;
+    g.add(eyeHousing);
+    const eye = mesh(ellipsoid(0.034, 0.010, 0.009), GLOW, s < 0 ? 'head-eye-left' : 'head-eye-right', [s * 0.052, 1.745, 0.163]);
+    eye.rotation.z = -s * 0.18;
+    eye.rotation.y = s * 0.25;
     (eye.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#bfeaff');
     (eye.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.2;
     g.add(eye);
   }
-  const crest = mesh(ellipsoid(0.016, 0.045, 0.14), TRIM, 'head-crest', [0, 1.90, -0.02]);
+  const crest = mesh(ellipsoid(0.012, 0.028, 0.105), TRIM, 'head-crest', [0, 1.885, -0.035]);
+  crest.rotation.x = 0.18;
   g.add(crest);
+  // Swept side fins behind the ears (helmet silhouette depth)
+  for (const s of [-1, 1]) {
+    const fin = mesh(ellipsoid(0.014, 0.055, 0.085), MID, s < 0 ? 'head-side-fin-left' : 'head-side-fin-right', [s * 0.118, 1.760, -0.055]);
+    fin.rotation.x = -0.35;
+    fin.rotation.z = s * 0.15;
+    g.add(fin);
+  }
   const neck = mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.12, 32), JOINT_C, 'head-neck', [0, 1.52, 0]);
   g.add(neck);
   return g;
@@ -211,15 +261,42 @@ function buildTorso(): THREE.Group {
   const yoke = mesh(ellipsoid(0.24, 0.055, 0.115), SHELL, 'torso-yoke', [0, 1.625, -0.005]);
   g.add(yoke);
   for (const s of [-1, 1]) {
-    const pec = mesh(ellipsoid(0.115, 0.082, 0.045), LIGHT, s < 0 ? 'torso-pec-left' : 'torso-pec-right', [s * 0.135, 1.515, 0.135]);
+    // Sculpted pec: sunk into the chest loft, angled down-inward like plate
+    const pec = mesh(ellipsoid(0.118, 0.082, 0.030), MID, s < 0 ? 'torso-pec-left' : 'torso-pec-right', [s * 0.132, 1.518, 0.122]);
+    pec.rotation.z = -s * 0.22;
+    pec.rotation.y = s * 0.18;
     g.add(pec);
-    const abPlate = mesh(ellipsoid(0.085, 0.20, 0.03), LIGHT, s < 0 ? 'torso-ab-left' : 'torso-ab-right', [s * 0.068, 1.21, 0.115]);
-    g.add(abPlate);
+    // Segmented ab plates (3 stacked) instead of one slab — six-pack read
+    for (let ai = 0; ai < 3; ai++) {
+      const ay = 1.335 - ai * 0.105;
+      const abPlate = mesh(ellipsoid(0.064, 0.044, 0.016), MID, `torso-ab-${s < 0 ? 'left' : 'right'}-${ai + 1}`, [s * 0.066, ay, 0.094 - ai * 0.004]);
+      abPlate.rotation.x = -0.06;
+      g.add(abPlate);
+    }
+    // Oblique plate sweeping waist→hip
+    const oblique = mesh(ellipsoid(0.055, 0.110, 0.022), SHELL, s < 0 ? 'torso-oblique-left' : 'torso-oblique-right', [s * 0.140, 1.120, 0.075]);
+    oblique.rotation.z = s * 0.45;
+    oblique.rotation.y = s * 0.35;
+    g.add(oblique);
+    // Hip skirt / fauld: flared plate over the thigh joint
+    const fauld = mesh(ellipsoid(0.082, 0.072, 0.062), MID, s < 0 ? 'torso-fauld-left' : 'torso-fauld-right', [s * 0.146, 0.942, 0.010]);
+    fauld.rotation.z = s * 0.18;
+    g.add(fauld);
   }
-  const corePlate = mesh(ellipsoid(0.10, 0.115, 0.032), MID, 'torso-core-plate', [0, 1.395, 0.155]);
-  g.add(corePlate);
-  const cod = mesh(ellipsoid(0.072, 0.10, 0.045), LIGHT, 'torso-codpiece', [0, 0.925, 0.095]);
+  // Sternum ridge between the pecs + segmented core plate below the reactor
+  const sternum = mesh(ellipsoid(0.024, 0.095, 0.014), MID, 'torso-sternum', [0, 1.505, 0.150]);
+  g.add(sternum);
+  for (let ci = 0; ci < 2; ci++) {
+    const seg = mesh(ellipsoid(0.082, 0.042, 0.022), ci === 0 ? MID : SHELL, `torso-core-seg-${ci + 1}`, [0, 1.385 - ci * 0.095, 0.148 - ci * 0.006]);
+    g.add(seg);
+  }
+  const cod = mesh(ellipsoid(0.072, 0.100, 0.040), MID, 'torso-codpiece', [0, 0.925, 0.092]);
+  cod.rotation.x = 0.15;
   g.add(cod);
+  // Pelvic belt band
+  const belt = mesh(seamRing(0.190, 0.124, 0.985), MID, 'torso-belt');
+  belt.scale.set(1, 1.6, 1);
+  g.add(belt);
   return g;
 }
 
@@ -271,6 +348,19 @@ function buildArm(side: number, tag: 'left' | 'right'): THREE.Group {
   pauldronRim.rotation.x = Math.PI / 2;
   pauldronRim.scale.set(1, 1.06, 1);
   g.add(pauldronRim);
+  // Shoulder ball joint visible under the pauldron
+  const shoulderBall = mesh(ellipsoid(0.072, 0.072, 0.072), JOINT_C, `arm-${tag}-shoulder-ball`, [sx, 1.500, 0]);
+  g.add(shoulderBall);
+  const shoulderRing = mesh(new THREE.TorusGeometry(0.075, 0.009, 12, 40), TRIM, `arm-${tag}-shoulder-ring`, [sx, 1.500, 0]);
+  shoulderRing.rotation.x = Math.PI / 2;
+  g.add(shoulderRing);
+  // Accordion flex rings between pauldron and bicep
+  for (let ri = 0; ri < 3; ri++) {
+    const ry = 1.455 - ri * 0.028;
+    const flex = mesh(new THREE.TorusGeometry(0.080 - ri * 0.003, 0.007, 10, 36), JOINT_C, `arm-${tag}-shoulder-flex-${ri + 1}`, [armX(ry), ry, 0]);
+    flex.rotation.x = Math.PI / 2;
+    g.add(flex);
+  }
   const deltoidLight = mesh(ellipsoid(0.015, 0.015, 0.009), GLOW, `arm-${tag}-deltoid-light`, [sx + 0.105 * side, 1.568, 0.065]);
   (deltoidLight.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#9fdcff');
   (deltoidLight.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.5;
@@ -297,18 +387,67 @@ function buildArm(side: number, tag: 'left' | 'right'): THREE.Group {
   g.add(bicep);
   const tricep = mesh(ellipsoid(0.052, 0.115, 0.016), MID, `arm-${tag}-tricep`, [armX(1.310), 1.310, -0.042]);
   g.add(tricep);
-  const gauntlet = mesh(ellipsoid(0.058, 0.160, 0.030), MID, `arm-${tag}-gauntlet`, [armX(0.900) + 0.010 * side, 0.900, 0.022]);
+  // Elbow hinge: side discs + rear pin cap at the pinch station
+  const elbowY = 1.12;
+  const elbowX = armX(elbowY);
+  for (const sd of [-1, 1]) {
+    const disc = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.008, 28), SHELL, `arm-${tag}-elbow-disc-${sd < 0 ? 'in' : 'out'}`, [elbowX + sd * 0.034, elbowY, 0]);
+    disc.rotation.z = Math.PI / 2;
+    g.add(disc);
+    const cap = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.005, 20), TRIM, `arm-${tag}-elbow-cap-${sd < 0 ? 'in' : 'out'}`, [elbowX + sd * 0.040, elbowY, 0]);
+    cap.rotation.z = Math.PI / 2;
+    g.add(cap);
+  }
+  const elbowPin = mesh(ellipsoid(0.030, 0.026, 0.020), LIGHT, `arm-${tag}-elbow-pin`, [elbowX, elbowY, -0.045]);
+  g.add(elbowPin);
+  const gauntlet = mesh(ellipsoid(0.056, 0.155, 0.028), MID, `arm-${tag}-gauntlet`, [armX(0.900) + 0.010 * side, 0.900, 0.018]);
   g.add(gauntlet);
   const gauntletSeam = mesh(seamRing(0.072, 0.066, 0.815, armX(0.815)), SEAM, `arm-${tag}-gauntlet-seam`);
   g.add(gauntletSeam);
+  // Flared gauntlet cuff opening toward the wrist + outer forearm ridge
+  const cuff = mesh(new THREE.CylinderGeometry(0.064, 0.055, 0.050, 40), LIGHT, `arm-${tag}-cuff`, [armX(0.775), 0.775, 0.010]);
+  g.add(cuff);
+  const cuffRim = mesh(new THREE.TorusGeometry(0.065, 0.007, 10, 40), TRIM, `arm-${tag}-cuff-rim`, [armX(0.745), 0.745, 0.012]);
+  cuffRim.rotation.x = Math.PI / 2;
+  g.add(cuffRim);
+  const forearmRidge = mesh(ellipsoid(0.018, 0.125, 0.020), LIGHT, `arm-${tag}-forearm-ridge`, [armX(0.950) + 0.048 * side, 0.950, 0.026]);
+  forearmRidge.rotation.z = -0.06 * side;
+  g.add(forearmRidge);
+  // Natural forearm bend: below the elbow the limb line tips slightly
+  // forward/inward so the arm reads relaxed, not a straight tube.
+  const bendZ = (y: number) => Math.max(0, 1.12 - y) * 0.10;
   const wristX = armX(0.615);
+  const wristZ = 0.008 + bendZ(0.615);
+  // Wrist hinge: short pivot cylinder rotated to the bend axis + trim ring
+  const wristPivot = mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.070, 28), JOINT_C, `arm-${tag}-wrist-pivot`, [armX(0.695), 0.695, 0.008 + bendZ(0.695)]);
+  wristPivot.rotation.z = Math.PI / 2;
+  wristPivot.rotation.y = 0.12 * side;
+  g.add(wristPivot);
+  const wristCollar = mesh(new THREE.TorusGeometry(0.052, 0.008, 10, 36), MID, `arm-${tag}-wrist-collar`, [armX(0.675), 0.675, 0.008 + bendZ(0.675)]);
+  wristCollar.rotation.x = Math.PI / 2;
+  wristCollar.rotation.y = 0.10 * side;
+  g.add(wristCollar);
   // Tapered fist: narrower than the limb loft end, fingers block below
-  const hand = mesh(ellipsoid(0.047, 0.085, 0.055), MID, `arm-${tag}-hand`, [wristX, 0.615, 0.008]);
+  const hand = mesh(ellipsoid(0.047, 0.085, 0.055), MID, `arm-${tag}-hand`, [wristX, 0.615, wristZ]);
   hand.rotation.z = 0.08 * side;
   g.add(hand);
-  const knuckles = mesh(ellipsoid(0.042, 0.030, 0.030), LIGHT, `arm-${tag}-knuckles`, [wristX, 0.548, 0.030]);
+  const knuckles = mesh(ellipsoid(0.042, 0.028, 0.028), LIGHT, `arm-${tag}-knuckles`, [wristX, 0.552, wristZ + 0.022]);
   g.add(knuckles);
-  const repulsor = mesh(ellipsoid(0.030, 0.030, 0.014), GLOW, `arm-${tag}-repulsor`, [wristX, 0.592, 0.058]);
+  // Finger blocks: four short tapered segments curling below the knuckles
+  for (let fi = 0; fi < 4; fi++) {
+    const fx = wristX + (fi - 1.5) * 0.024 * (side === 0 ? 1 : 1);
+    const finger = mesh(ellipsoid(0.010, 0.016, 0.011), MID, `arm-${tag}-finger-${fi + 1}`, [fx, 0.532, wristZ + 0.028]);
+    finger.rotation.x = 0.35;
+    g.add(finger);
+    const knuckleSeg = mesh(ellipsoid(0.011, 0.012, 0.012), LIGHT, `arm-${tag}-knuckle-${fi + 1}`, [fx, 0.544, wristZ + 0.034]);
+    g.add(knuckleSeg);
+  }
+  // Thumb block on the inner side of the fist
+  const thumb = mesh(ellipsoid(0.015, 0.038, 0.016), MID, `arm-${tag}-thumb`, [wristX - 0.043 * side, 0.580, wristZ + 0.033]);
+  thumb.rotation.z = 0.5 * side;
+  thumb.rotation.x = 0.3;
+  g.add(thumb);
+  const repulsor = mesh(ellipsoid(0.030, 0.030, 0.014), GLOW, `arm-${tag}-repulsor`, [wristX, 0.592, wristZ + 0.050]);
   (repulsor.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#ffd9a0');
   (repulsor.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.6;
   g.add(repulsor);
@@ -342,8 +481,28 @@ function buildLeg(side: number, tag: 'left' | 'right'): THREE.Group {
   g.add(quad);
   const hamstring = mesh(ellipsoid(0.066, 0.145, 0.020), MID, `leg-${tag}-hamstring`, [legX(0.73), 0.73, -0.076]);
   g.add(hamstring);
-  const kneeGuard = mesh(ellipsoid(0.060, 0.085, 0.024), LIGHT, `leg-${tag}-knee-guard`, [legX(0.50), 0.50, 0.046]);
+  // Knee hinge: side discs + front pin at the pinch station
+  const kneeY = 0.515;
+  const kneeX = legX(kneeY);
+  const kneeGuard = mesh(ellipsoid(0.060, 0.085, 0.024), LIGHT, `leg-${tag}-knee-guard`, [kneeX, 0.50, 0.046]);
   g.add(kneeGuard);
+  for (const sd of [-1, 1]) {
+    const disc = mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 28), SHELL, `leg-${tag}-knee-disc-${sd < 0 ? 'in' : 'out'}`, [kneeX + sd * 0.041, kneeY, 0]);
+    disc.rotation.z = Math.PI / 2;
+    g.add(disc);
+    const cap = mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.005, 20), TRIM, `leg-${tag}-knee-cap-${sd < 0 ? 'in' : 'out'}`, [kneeX + sd * 0.048, kneeY, 0]);
+    cap.rotation.z = Math.PI / 2;
+    g.add(cap);
+  }
+  const kneePin = mesh(ellipsoid(0.034, 0.030, 0.024), MID, `leg-${tag}-knee-pin`, [kneeX, kneeY, -0.050]);
+  g.add(kneePin);
+  // Hip flex rings under the fauld at the thigh top
+  for (let ri = 0; ri < 2; ri++) {
+    const ry = 0.900 - ri * 0.030;
+    const flex = mesh(new THREE.TorusGeometry(0.096 - ri * 0.004, 0.007, 10, 36), JOINT_C, `leg-${tag}-hip-flex-${ri + 1}`, [legX(ry), ry, 0]);
+    flex.rotation.x = Math.PI / 2;
+    g.add(flex);
+  }
   const shinGuard = mesh(ellipsoid(0.058, 0.150, 0.022), MID, `leg-${tag}-shin-guard`, [legX(0.30), 0.30, 0.042]);
   g.add(shinGuard);
   const footX = legX(0.055);
@@ -352,6 +511,30 @@ function buildLeg(side: number, tag: 'left' | 'right'): THREE.Group {
   g.add(foot);
   const toe = mesh(ellipsoid(0.056, 0.032, 0.060), MID, `leg-${tag}-toe`, [footX, 0.050, 0.180]);
   g.add(toe);
+  // Boot cuff ring + heel plate + shin-to-boot transition wedge
+  const bootCuff = mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.040, 40), LIGHT, `leg-${tag}-boot-cuff`, [legX(0.130), 0.130, 0.010]);
+  g.add(bootCuff);
+  const heel = mesh(ellipsoid(0.055, 0.040, 0.045), SHELL, `leg-${tag}-heel`, [footX, 0.055, -0.070]);
+  g.add(heel);
+  const ankleWedge = mesh(ellipsoid(0.052, 0.075, 0.055), MID, `leg-${tag}-ankle-wedge`, [legX(0.135), 0.135, 0.035]);
+  g.add(ankleWedge);
+  // Ankle hinge: side discs at the boot pivot
+  const ankleY = 0.115;
+  const ankleX = legX(ankleY);
+  for (const sd of [-1, 1]) {
+    const disc = mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.012, 24), JOINT_C, `leg-${tag}-ankle-disc-${sd < 0 ? 'in' : 'out'}`, [ankleX + sd * 0.052, ankleY, 0.010]);
+    disc.rotation.z = Math.PI / 2;
+    g.add(disc);
+    const cap = mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.007, 18), TRIM, `leg-${tag}-ankle-cap-${sd < 0 ? 'in' : 'out'}`, [ankleX + sd * 0.060, ankleY, 0.010]);
+    cap.rotation.z = Math.PI / 2;
+    g.add(cap);
+  }
+  const achilles = mesh(ellipsoid(0.028, 0.070, 0.020), LIGHT, `leg-${tag}-achilles`, [ankleX, 0.145, -0.052]);
+  g.add(achilles);
+  // Outer thigh ridge running hip→knee
+  const thighRidge = mesh(ellipsoid(0.018, 0.170, 0.030), LIGHT, `leg-${tag}-thigh-ridge`, [legX(0.73) + 0.080 * side, 0.73, 0.010]);
+  thighRidge.rotation.z = -0.04 * side;
+  g.add(thighRidge);
   return g;
 }
 
