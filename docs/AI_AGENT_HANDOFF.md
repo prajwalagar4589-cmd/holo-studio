@@ -871,3 +871,9 @@ Append a new entry using this template:
 - Diff reports added/removed/modified components and before/after part number, physical material, assembly path, evidence states, linked source names and typed fastener specifications. Unchanged rows are omitted by default; tests can request them.
 - Inspector toolbar exports the diff between the latest and immediately previous undoable scene state. Disabled while an unaccepted AI/gesture preview is active. Browser E2E verifies metadata edits appear in the diff.
 - This is a review aid only; no approval, sign-off, release baseline or multi-revision browser has been implemented. Run CI before merge.
+
+## 25 December 2026 — Component and assembly BOM quantities
+- Added `entity.updatePartMetadata.quantity` and `entity.updateAssemblyQuantity`; both are undoable and accept whole numbers 1–1,000,000 (or null to clear the override). Scene validation rejects fractional, zero, negative, oversized or misplaced quantity metadata.
+- BOM computes effective quantity as per-part/fastener quantity multiplied by every ancestor assembly quantity. Grouped row sums and scene totals reject unsafe integer overflow.
+- BOM revision diff tracks effective quantity, so changing a nested assembly multiplier marks every affected descendant component.
+- Inspector now edits per-component quantity and selected assembly instance count. Browser E2E covers part quantity, root assembly multiplication, BOM CSV and revision diff. CI pending.
