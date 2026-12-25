@@ -328,6 +328,7 @@ try {
   assert.equal(lastImageDraftPayload.image_type, 'image/png');
   assert.equal(lastImageDraftPayload.model, 'gemma3:4b');
   assert.equal(lastImageDraftPayload.reference_dimension_mm, 120);
+  assert.equal(await page.locator('#ref-mm').inputValue(), '120', 'Known longest extent must update workspace calibration');
   assert.match(await page.locator('.ai-preview').innerText(), /2 parts/);
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await page.getByText(/AI concept discarded/).waitFor();
