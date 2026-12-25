@@ -712,3 +712,9 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 - Added manual primitive creation/deletion, accepted conversational refinement history, mechanical image-to-3D, calibrated unit conversion, validated floor-plan room proposals, local companion security and Render static-preview hosting.
 - Automated verification on commit 16a235d passed: npm tests, TypeScript/Vite production build, Docker build, schema JSON validation, Python service/preview tests, smoke-script syntax check and browser end-to-end test.
 - Remaining external gates: run scripts/verify_local_ai.py against real Ollama models on the target laptop and create/verify the Render service. These require the user's machine and Render account.
+
+### Typed fastener specifications — 25 December 2026
+- Fastener entities have a dedicated inspector for standard (allowlisted ISO/DIN/ASME values), thread designation, nominal diameter and length in mm, grade/property class, and finish/coating.
+- Specification provenance is tracked separately from part-number/material evidence. A measured fastener specification requires at least one linked source document.
+- Manufacturing BOM CSV exports the typed fields and linked specification-source names. Fasteners with different specifications are never grouped into one BOM row, even when part number, component name and material match.
+- These are user-declared metadata fields, not CAD thread geometry or certification. Holo Studio does not infer standard, thread, grade or finish from a mesh.
