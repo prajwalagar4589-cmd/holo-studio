@@ -614,3 +614,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Hardened the local companion with exact CORS origin allowlisting, configurable HOLO_ALLOWED_ORIGINS, JSON-only browser requests, inference concurrency limits and private-network preflight support.
 - Added a Render Docker preview that serves only the static UI. The companion and Ollama remain on the user's machine.
 - Verification still required on the latest branch head: complete Node/Python tests, TypeScript/Vite production build, browser E2E, real local Gemma 3 inference and an actual Render deployment. No customer-data or production readiness claim is made.
+
+
+- Added manual primitive creation/deletion as undoable canonical scene commands, including validation for dimensions, shape constraints, parent assemblies, material reuse and linked annotation protection.
+- Added accepted conversational context for local text refinement (bounded to 12 user/assistant messages). Only accepted proposals update context; discarded proposals do not.
+- Added browser E2E coverage for manual part create/delete/undo, image-to-3D review, and accepted conversational context.
