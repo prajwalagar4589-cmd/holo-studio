@@ -195,3 +195,6 @@ button.gesture-active{background:#7a2d1d;border-color:#c25a3a}
 .inspection-note p{margin:0;font-size:12px;line-height:1.45;color:#e0eaf0;overflow-wrap:anywhere}
 .inspection-note small{font-size:10px;color:#8099aa}
 .inspection-note .button-row{margin:0;gap:6px}
+
+.inspection-filter-row{display:grid;grid-template-columns:minmax(95px,auto) minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0}
+.inspection-filter-row select{min-width:0}
