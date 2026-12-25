@@ -3,6 +3,7 @@ import { buildSceneBom } from './sceneBom.mjs';
 const FASTENER_FIELDS = ['standard', 'threadDesignation', 'nominalDiameterMm', 'lengthMm', 'grade', 'finish'];
 const TRACKED_FIELDS = [
   ['kind', 'Component type'],
+  ['quantity', 'Effective quantity'],
   ['component', 'Component name'],
   ['partNumber', 'Part number'],
   ['material', 'Physical material'],
@@ -27,6 +28,20 @@ function hierarchyPath(entity, entityById) {
   return names.join(' / ');
 }
 
+function effectiveQuantity(entity, entityById) {
+  const quantity = entity.attributes.quantity ?? 1;
+  let multiplier = 1;
+  let ancestor = entity.parentId ? entityById.get(entity.parentId) : null;
+  while (ancestor) {
+    if (ancestor.kind === 'assembly') multiplier *= ancestor.attributes.quantity ?? 1;
+    if (!Number.isSafeInteger(multiplier)) throw new RangeError('Nested assembly quantities exceed the safe integer range');
+    ancestor = ancestor.parentId ? entityById.get(ancestor.parentId) : null;
+  }
+  const result = quantity * multiplier;
+  if (!Number.isSafeInteger(result)) throw new RangeError('Effective BOM quantity exceeds the safe integer range');
+  return result;
+}
+
 function sourceNames(refs, sourceNameById) {
   return [...new Set((refs ?? []).map(id => sourceNameById.get(id) ?? id))].sort();
 }
@@ -45,6 +60,7 @@ function recordsByEntity(scene) {
     const record = {
       entityId: entity.id,
       kind: entity.kind,
+      quantity: effectiveQuantity(entity, entityById),
       component: entity.name,
       partNumber: entity.attributes.partNumber ?? '',
       material: entity.attributes.material ?? '',
