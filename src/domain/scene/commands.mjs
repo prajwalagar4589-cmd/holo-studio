@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -232,6 +232,98 @@ export function applySceneCommand(scene, command) {
     if (!annotation) throw new Error('Unknown inspection annotation');
     next.entities = next.entities.filter(item => item.id !== annotation.id);
     next.relationships = next.relationships.filter(item => item.from !== annotation.id && item.to !== annotation.id);
+    return validateScene(next);
+  }
+
+
+  if (command.type === 'entity.createPart') {
+    if (typeof command.entityId !== 'string' || !command.entityId.trim()) throw new TypeError('entityId must be a non-empty part ID');
+    if (typeof command.name !== 'string' || !command.name.trim() || command.name.length > 200) throw new TypeError('Part name must contain 1 to 200 characters');
+    if (!['frustum', 'cylinder', 'box', 'sphere'].includes(command.shape)) throw new Error('Unsupported primitive shape');
+    if (!Array.isArray(command.size) || command.size.length !== 3
+        || !command.size.every(value => Number.isFinite(value) && value > 0 && value <= 1000)) {
+      throw new RangeError('Part size must contain three positive finite dimensions no greater than 1000 scene units');
+    }
+    if (command.shape === 'cylinder' && Math.abs(command.size[0] - command.size[2]) > 1e-9) {
+      throw new Error('Cylinder diameter must match on both ends');
+    }
+    if (command.shape === 'sphere' && (Math.abs(command.size[0] - command.size[1]) > 1e-9
+        || Math.abs(command.size[1] - command.size[2]) > 1e-9)) {
+      throw new Error('Sphere dimensions must use one diameter on all axes');
+    }
+    if (!Array.isArray(command.position) || command.position.length !== 3
+        || !command.position.every(value => Number.isFinite(value) && Math.abs(value) <= 1000)) {
+      throw new RangeError('Part position must contain three finite coordinates within 1000 scene units');
+    }
+    if (typeof command.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(command.color)) {
+      throw new TypeError('Part color must be a six-digit hex value');
+    }
+    const allowedMaterials = new Set(['ABS', 'Nylon', 'Polycarbonate', 'Aluminium', 'Stainless steel', 'Brass']);
+    if (!allowedMaterials.has(command.material)) throw new Error('Unsupported physical material');
+    const parentId = command.parentId ?? null;
+    const parent = parentId === null ? null : next.entities.find(item => item.id === parentId);
+    if (parentId !== null && !parent) throw new Error('Unknown parent assembly');
+    if (parent && parent.kind !== 'assembly') throw new Error('Parent must be an assembly');
+
+    const color = command.color.toLowerCase();
+    let material = next.materials.find(item => item.baseColor.toLowerCase() === color);
+    if (!material) {
+      const usedIds = new Set([
+        next.sceneId,
+        ...next.entities.map(item => item.id),
+        ...next.relationships.map(item => item.id),
+        ...next.assets.map(item => item.id),
+        ...next.materials.map(item => item.id),
+        ...(next.revisions ?? []).map(item => item.id)
+      ]);
+      const baseMaterialId = `user-material-${color.slice(1)}`;
+      let materialId = baseMaterialId;
+      let suffix = 1;
+      while (usedIds.has(materialId)) materialId = `${baseMaterialId}-${++suffix}`;
+      material = {
+        id: materialId,
+        name: `User-created finish ${color}`,
+        baseColor: color,
+        roughness: 0.55,
+        metalness: 0,
+        evidence: { status: 'observed', notes: 'Visual preview color only; not a verified physical finish.' }
+      };
+      next.materials.push(material);
+    }
+
+    next.entities.push({
+      id: command.entityId,
+      kind: 'part',
+      name: command.name.trim(),
+      ...(parentId === null ? {} : { parentId }),
+      transform: {
+        translation: [...command.position],
+        rotation: [0, 0, 0, 1],
+        scale: [1, 1, 1]
+      },
+      materialRefs: [material.id],
+      attributes: {
+        primitive: command.shape,
+        shape: command.shape,
+        legacySize: [...command.size],
+        sourcePartId: command.entityId,
+        material: command.material
+      },
+      attributeEvidence: {
+        legacySize: {
+          status: 'observed',
+          notes: 'User-entered dimensions; not independently measured or verified.'
+        }
+      }
+    });
+    if (parentId !== null) {
+      next.relationships.push({
+        id: nextRelationshipId(next),
+        kind: 'contains',
+        from: parentId,
+        to: command.entityId
+      });
+    }
     return validateScene(next);
   }
 
