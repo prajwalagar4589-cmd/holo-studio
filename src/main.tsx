@@ -1647,7 +1647,7 @@ function App() {
             </select>
             <button className="secondary small" onClick={addInspectionAnnotation} disabled={!annotationDraft.trim()}>Add inspection note</button>
             {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : <>
-              <div className="button-row">
+              <div className="inspection-filter-row">
                 <label className="field-label" htmlFor="inspection-filter-severity">Filter severity</label>
                 <select id="inspection-filter-severity" aria-label="Filter inspection notes by severity" value={annotationSeverityFilter} onChange={(event) => setAnnotationSeverityFilter(event.target.value)}>
                   <option value="all">All severities</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Information</option>
