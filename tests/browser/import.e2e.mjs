@@ -293,13 +293,13 @@ try {
   await page.getByRole('button', { name: 'Undo' }).click();
   await sourceRow.waitFor();
   await page.getByLabel('Add a finding or design question').fill('Check clearance around the shaft before release');
-  await page.getByLabel('Severity').selectOption('warning');
+  await page.getByLabel('Severity', { exact: true }).selectOption('warning');
   await page.getByRole('button', { name: 'Add inspection note' }).click();
   const warningNote = page.locator('.inspection-note').filter({ hasText: 'Check clearance around the shaft before release' });
   await warningNote.waitFor();
   assert.match(await warningNote.innerText(), /WARNING/);
   await page.getByLabel('Add a finding or design question').fill('Inspect fastener seating under load');
-  await page.getByLabel('Severity').selectOption('critical');
+  await page.getByLabel('Severity', { exact: true }).selectOption('critical');
   await page.getByRole('button', { name: 'Add inspection note' }).click();
   await page.locator('.inspection-note').filter({ hasText: 'Inspect fastener seating under load' }).waitFor();
   await page.getByLabel('Filter inspection notes by severity').selectOption('critical');
@@ -324,7 +324,7 @@ try {
   await editedWarningNote.getByRole('button', { name: 'Delete note' }).click();
   await page.getByLabel('Filter inspection notes by status').selectOption('all');
   await page.getByLabel('Add a finding or design question').fill('Record final fit review before pilot handoff');
-  await page.getByLabel('Severity').selectOption('info');
+  await page.getByLabel('Severity', { exact: true }).selectOption('info');
   await page.getByRole('button', { name: 'Add inspection note' }).click();
   await page.locator('.inspection-note').getByText('Record final fit review before pilot handoff').waitFor();
   const inspectionReportPromise = page.waitForEvent('download');
