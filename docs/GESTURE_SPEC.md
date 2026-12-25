@@ -110,3 +110,8 @@ Integration/manual tests:
 - Essential tasks remain possible without camera.
 - No gesture executes a destructive scene change without a reversible preview/undo path.
 - Measured false-positive/false-negative and latency results are documented before claiming gestures reliable.
+
+
+## 9. Existing pinch mapper hardening
+
+The current pinch mapper in [src/gestures.mjs](../src/gestures.mjs) now rejects non-finite thresholds and resets its internal pinch state on tracking loss or invalid landmark coordinates. Tests cover these cases in [tests/gestures.test.mjs](../tests/gestures.test.mjs). This remains a landmark-to-event mapper only; it does not acquire the camera or run MediaPipe inference, and it is not yet connected to the React workspace. CI for the latest gesture changes is pending.

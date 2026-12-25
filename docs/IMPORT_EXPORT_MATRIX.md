@@ -1,18 +1,18 @@
 # Import and Export Interoperability Matrix
 
 **Date:** 22 December 2026  
-**Status:** Planning matrix based on currently inspected source; formats must be tested before being called supported.
+**Status:** Updated 24 December 2026 from the integrated React application and automated tests; import support does not imply native-format export or CAD fidelity.
 
 ## 1. Current evidence
 
 | Format / path | Current status | Notes |
 |---|---|---|
-| Internal pen scene JSON | Prototype | Renderer-oriented array in `src/scene.mjs`; not yet the canonical project schema |
-| GLB / glTF | Planned / investigate | Suitable first asset interchange candidate; actual import/export not verified in inspected React path |
-| OBJ | Planned / investigate | Geometry-focused; material/scene hierarchy may be incomplete depending on source |
-| STL | Planned / investigate | Mesh geometry; no native assembly hierarchy or rich material semantics |
-| Floor-plan JSON | Partial in imported Claude path | Rectangular rooms and openings; schema differs from proposed semantic property scene |
-| PNG / JPEG floor-plan image | Partial in imported Claude path | One-image route; local path expects ResPlan-style colours or configured vision provider |
+| Canonical scene JSON | Implemented, version 1 | Validated scene document; scene-only JSON intentionally does not embed imported binary assets |
+| GLB / self-contained glTF | Import implemented | Local import, mesh hierarchy, inspection, source provenance; external-resource glTF dependencies are not supported. Portable `.holo.zip` preserves original bytes and SHA-256. No native GLB export yet |
+| OBJ | Import implemented | Local geometry import and hierarchy inspection; material fidelity is limited; no OBJ export |
+| STL | Import implemented | Local mesh import; source units require user calibration; no native assembly semantics or STL export |
+| Floor-plan semantic geometry | Implemented prototype | User-traced room polygons, measured scale and manual opening annotations generate a navigable single-floor draft |
+| PNG / JPEG floor-plan image | Partial, local workflow | Manual tracing/calibration and optional local Gemma room-outline suggestions; not automatic photo-to-3D reconstruction |
 | PDF floor plan | Not verified | Needs secure page extraction, OCR and scale handling |
 | Video | Not implemented in inspected paths | Needs frame sampling, timestamps and privacy controls |
 | Depth/LiDAR/point cloud scan | Not implemented in inspected paths | Need to choose a first supported device/file format and registration pipeline |
@@ -32,7 +32,11 @@ A format is not "supported" merely because a file picker accepts it. For each fo
 - export fidelity;
 - round-trip test fixtures.
 
-## 3. Recommended order
+## 3. Portable project package
+
+The `.holo.zip` package uses a versioned manifest and contains the canonical scene JSON plus an optional original imported GLB/glTF/OBJ/STL asset. The asset entry includes its filename, byte length and SHA-256 digest. Manifest version 2 also stores validated child-index-path visibility/transform overrides for imported assembly nodes; version 1 packages remain readable. The original source file is never rewritten. See [Portable Project Format](PORTABLE_PROJECT_FORMAT.md).
+
+## 4. Recommended order
 
 1. Versioned internal scene JSON.
 2. GLB/glTF import for the first representative manufacturing assets.
@@ -41,7 +45,7 @@ A format is not "supported" merely because a file picker accepts it. For each fo
 5. Floor-plan source import into the semantic property schema.
 6. PDF, photo/video and scan support after benchmark and capture contracts are defined.
 
-## 4. Round-trip tests
+## 5. Round-trip tests
 
 For every supported format:
 - import a licensed fixture;
@@ -53,6 +57,6 @@ For every supported format:
 - fuzz malformed files and oversized inputs;
 - verify no embedded script or executable content runs.
 
-## 5. Specialist-tool handoff
+## 6. Specialist-tool handoff
 
 Holo Studio's initial role is visualization and concept editing. Export can hand geometry to Blender, CAD or CAE tools for detailed modelling and simulation. Do not imply that exporting a mesh validates mechanical strength, tolerances, structural safety or manufacturing readiness.

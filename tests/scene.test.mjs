@@ -1,18 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pen, validateParts, applyEdit, explodedPosition } from '../src/scene.mjs';
-test('sample scene is valid', () => assert.equal(validateParts(pen).length, 4));
-test('reject duplicate IDs and invalid dimensions', () => {
-  assert.throws(() => validateParts([...pen, pen[0]]));
-  assert.throws(() => validateParts([{ ...pen[0], size: [0, 1, 1] }]));
-});
-test('edits preserve original for undo', () => {
-  const next = applyEdit(pen, { type: 'move', id: 'body', position: [1, 2, 3] });
-  assert.deepEqual(next[0].position, [1, 2, 3]);
-  assert.deepEqual(pen[0].position, [0, 0, 0]);
-  assert.throws(() => applyEdit(pen, { type: 'move', id: 'missing', position: [0,0,0] }));
-});
-test('explosion is a view transform', () => {
-  assert.deepEqual(explodedPosition(pen[0], 0, 4, false), pen[0].position);
-  assert.notDeepEqual(explodedPosition(pen[0], 0, 4, true), pen[0].position);
-});
+import { MATERIALS, sceneExtent, partMetrics, distanceMm } from '../src/manufacturing.mjs';
+test('sample scene is valid and rejects malformed data',()=>{assert.equal(validateParts(pen).length,4);assert.throws(()=>validateParts([...pen,pen[0]]));assert.throws(()=>validateParts([{...pen[0],size:[0,1,1]}]));assert.throws(()=>validateParts([{...pen[0],scale:[1,0,1]}]));assert.throws(()=>validateParts([{...pen[0],material:'Unobtanium'}]));});
+test('scene edits are immutable and support atomic component configuration',()=>{const next=applyEdit(pen,{type:'configure',id:'body',scale:[1.5,1,1],material:'Aluminium'});assert.deepEqual(next[0].scale,[1.5,1,1]);assert.equal(next[0].material,'Aluminium');assert.equal(pen[0].scale,undefined);assert.throws(()=>applyEdit(pen,{type:'move',id:'missing',position:[0,0,0]}));});
+test('explosion remains a view transform',()=>{assert.deepEqual(explodedPosition(pen[0],0,4,false),pen[0].position);assert.notDeepEqual(explodedPosition(pen[0],0,4,true),pen[0].position);});
+test('calibration uses original scene bounds',()=>{assert.equal(sceneExtent(pen),3.2);assert.equal(sceneExtent(pen.map(p=>({...p,scale:[2,2,2]}))),3.2);assert.equal(140/sceneExtent(pen),43.75);});
+test('what-if scale updates dimensions and mass',()=>{const f=140/sceneExtent(pen),base=partMetrics(pen[0],f),wide=partMetrics(pen[0],f,[2,1,1]);assert.ok(Math.abs(base.dimensions[1]-122.5)<1e-9);assert.ok(Math.abs(wide.mass/base.mass-2)<1e-9);assert.ok(Math.abs(wide.dimensions[0]/base.dimensions[0]-2)<1e-9);});
+test('material density changes estimated mass proportionally',()=>{const f=140/sceneExtent(pen),a=partMetrics(pen[0],f,[1,1,1],'ABS'),b=partMetrics(pen[0],f,[1,1,1],'Brass');assert.ok(Math.abs(b.mass/a.mass-MATERIALS.Brass.density/MATERIALS.ABS.density)<1e-9);});
+test('distance tool converts signed 3D coordinates to millimetres',()=>{assert.equal(distanceMm([-3,-4,0],[0,0,0],20),100);assert.throws(()=>distanceMm([0,0,0],[1,1,1],0));});

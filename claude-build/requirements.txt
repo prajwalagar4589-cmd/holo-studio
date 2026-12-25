@@ -1,0 +1,16 @@
+# Core CPU floor-plan reader dependencies
+numpy
+scipy
+scikit-learn
+shapely
+matplotlib
+Pillow
+joblib
+
+# Optional vision-model fine-tuning (GPU strongly recommended)
+# Install separately with a compatible PyTorch/CUDA build:
+# torch
+# transformers>=4.45
+# peft
+# bitsandbytes
+# accelerate
