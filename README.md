@@ -718,3 +718,8 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 - Specification provenance is tracked separately from part-number/material evidence. A measured fastener specification requires at least one linked source document.
 - Manufacturing BOM CSV exports the typed fields and linked specification-source names. Fasteners with different specifications are never grouped into one BOM row, even when part number, component name and material match.
 - These are user-declared metadata fields, not CAD thread geometry or certification. Holo Studio does not infer standard, thread, grade or finish from a mesh.
+
+### Manufacturing BOM revision comparison — 25 December 2026
+- The workspace can export a CSV diff between the current scene and the immediately previous undoable scene revision.
+- Comparison is component-ID based, so adding a duplicate component does not falsely mark every existing grouped BOM member as modified. Added, removed and modified part/fastener records show before/after part number, material, hierarchy, evidence, linked sources and typed fastener specification.
+- The export is a review aid, not a formal engineering change order. It compares the two current snapshots and does not yet provide approval/sign-off workflow or multi-revision history browsing.
