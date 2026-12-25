@@ -705,3 +705,10 @@ The workspace supports text-based parametric drafting and conversational revisio
 
 
 Conversational refinement retains up to six accepted user/assistant exchanges. Only accepted proposals enter the context; discarded proposals do not alter the scene or conversation history. A manual primitive editor supports box, cylinder, frustum and sphere creation with materials, color, millimetre dimensions, positioning, assembly parenting, deletion and undo.
+
+
+### 2026-12-25 — ChatGPT/Codex, automated release candidate
+
+- Added manual primitive creation/deletion, accepted conversational refinement history, mechanical image-to-3D, calibrated unit conversion, validated floor-plan room proposals, local companion security and Render static-preview hosting.
+- Automated verification on commit 16a235d passed: npm tests, TypeScript/Vite production build, Docker build, schema JSON validation, Python service/preview tests, smoke-script syntax check and browser end-to-end test.
+- Remaining external gates: run scripts/verify_local_ai.py against real Ollama models on the target laptop and create/verify the Render service. These require the user's machine and Render account.
