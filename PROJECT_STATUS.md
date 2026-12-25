@@ -619,3 +619,10 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added manual primitive creation/deletion as undoable canonical scene commands, including validation for dimensions, shape constraints, parent assemblies, material reuse and linked annotation protection.
 - Added accepted conversational context for local text refinement (bounded to 12 user/assistant messages). Only accepted proposals update context; discarded proposals do not.
 - Added browser E2E coverage for manual part create/delete/undo, image-to-3D review, and accepted conversational context.
+
+
+## Automated release candidate — 25 December 2026
+
+- GitHub Actions run 51755655615 passed on commit 16a235d. The test job passed npm tests, TypeScript/Vite build, Docker build, scene schema JSON validation, all Python service/preview tests and Python syntax checks for the smoke script/server.
+- The browser end-to-end job also passed. It exercises source-evidence unlinking, BOM metadata, inspection annotations and scene export, image-to-3D review/discard, accepted conversational context, assembly editing, manual primitive creation/deletion/undo and project workflows.
+- Code-level preview deployment is prepared. Real Ollama inference/quality on the target laptop and an actual Render deployment remain unverified and require user-side execution.
