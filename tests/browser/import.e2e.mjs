@@ -418,6 +418,10 @@ try {
   await page.getByLabel('Grade / property class').fill('8.8');
   await page.getByLabel('Finish / coating').fill('Zinc plated');
   await page.getByLabel('Specification evidence').selectOption('measured');
+  await page.getByLabel('Finish / coating').fill('Zinc plated · passivated');
+  assert.equal(await page.getByLabel('Specification evidence').inputValue(), 'observed', 'Editing a measured specification must downgrade its evidence status');
+  await page.getByLabel('Finish / coating').fill('Zinc plated');
+  await page.getByLabel('Specification evidence').selectOption('measured');
   await page.getByRole('button', { name: 'Save fastener specification' }).click();
   await page.getByText(/Saved typed fastener specification for Retaining clip/).waitFor();
   const fastenerBomDownloadPromise = page.waitForEvent('download');
