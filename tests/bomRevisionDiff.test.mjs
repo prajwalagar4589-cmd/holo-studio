@@ -95,6 +95,9 @@ test('BOM revision diff detects per-part and ancestor assembly multiplier change
   const partChange = buildBomRevisionDiff(fixture, updatedPart).find(item => item.entityId === 'pen-body');
   assert.equal(partChange.after.quantity, 3);
   assert.ok(partChange.changedFields.includes('Effective quantity'));
+  const partCsv = serializeBomRevisionDiffCsv([partChange]);
+  assert.match(partCsv, /Effective quantity before/);
+  assert.match(partCsv, /"1","3"/);
   const updatedAssembly = applySceneCommand(updatedPart, {
     type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 2
   });
