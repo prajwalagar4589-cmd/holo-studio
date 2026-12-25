@@ -395,8 +395,8 @@ export function applySceneCommand(scene, command) {
       throw new TypeError('Fastener specification sourceRefs must be an array of asset IDs');
     }
     const uniqueSourceRefs = [...new Set(sourceRefs)];
-    const knownAssetIds = new Set(next.assets.map(asset => asset.id));
-    if (uniqueSourceRefs.some(id => !knownAssetIds.has(id))) throw new Error('Fastener specification references an unknown source asset');
+    const knownSourceDocumentIds = new Set(next.assets.filter(asset => asset.kind === 'source_document').map(asset => asset.id));
+    if (uniqueSourceRefs.some(id => !knownSourceDocumentIds.has(id))) throw new Error('Fastener specification references an unknown source document');
     const evidenceStatus = command.evidenceStatus ?? 'observed';
     if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
       throw new Error('Unsupported fastener specification evidence status');
