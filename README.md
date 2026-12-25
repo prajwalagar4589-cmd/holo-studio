@@ -51,6 +51,8 @@ See [development](docs/development.md) for setup and current limitations. The br
 
 The proposed business advantage and pilot scorecard are in [business validation](docs/business.md). The advantage requires evidence from consenting customers. Claude should review pilot gates before investment.
 
+For the hosted browser preview, see [deployment instructions](docs/deployment.md). A Render Blueprint and Docker-based single-origin preview are prepared on the `codex/render-preview-readiness` branch; deployment still requires Prajwal to connect and confirm the Render service.
+
 ## Session log
 
 ### 2026-12-22 — Codex
@@ -73,3 +75,13 @@ The proposed business advantage and pilot scorecard are in [business validation]
 
 - Added editable rules and regulations, agent entry points and DeepSeek participation.
 - Claude should review the draft and propose the operating plan and acceptance criteria. Approval is pending.
+
+### 2026-12-25 — ChatGPT/Codex
+
+- Goal: Make the existing prototype deployable as a browser preview without changing the product's data/privacy boundary.
+- Completed on branch `codex/render-preview-readiness`: added a multi-stage Docker build (Node 20 frontend build + Python 3.12 runtime), Render Blueprint, deployment instructions, and updated the local Python service to serve the built frontend and API from one origin. Added a Render-compatible `PORT` binding, health endpoint, bounded request size, and basic browser security headers.
+- Verification: Python syntax check passed. HTTP smoke tests passed for health, static homepage, successful local pen draft and rejection of an unsupported prompt. Full npm build and JavaScript suite were not rerun in this environment.
+- Safety: Preview uses a deterministic pen template only. No authentication, persistence or customer-data protections; do not upload customer plans or confidential files. Render deployment has not been created.
+- Next: Review/merge this branch, then Prajwal can connect the repository in Render and explicitly create the preview service. After deployment, test camera permissions and the prototype on target devices.
+- Branch: [codex/render-preview-readiness](https://github.com/prajwalagar4589-cmd/holo-studio/tree/codex/render-preview-readiness)
+- Latest branch commit: [251835e](https://github.com/prajwalagar4589-cmd/holo-studio/commit/251835ee91dda84deb16ee869f3409db44b73542)
