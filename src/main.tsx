@@ -116,7 +116,11 @@ function FrameStats({ onSample }: { onSample: (value: FrameSnapshot) => void }) 
   const lastPublish = useRef(0);
   useFrame(({ clock }) => {
     const seconds = clock.elapsedTime;
-    const snapshot = meter.current.record(seconds * 1000);
+    // R3F may call useFrame callbacks twice per render in dev/virtual-time;
+    // the meter throws on non-increasing timestamps, so guard it here.
+    let snapshot;
+    try { snapshot = meter.current.record(seconds * 1000); }
+    catch { snapshot = meter.current.snapshot(); }
     if (seconds - lastPublish.current >= 0.5) {
       onSample(snapshot);
       lastPublish.current = seconds;
