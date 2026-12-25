@@ -20,7 +20,7 @@ import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNode
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
-import { buildSuit, SUIT_SECTIONS, sectionExplodeOffset, disposeSuit, type SuitSectionId } from './suitGeometry';
+import { buildSuit, SUIT_SECTIONS, SUIT_SYSTEMS, sectionExplodeOffset, disposeSuit, type SuitSectionId, type SuitSystemId } from './suitGeometry';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
@@ -61,8 +61,9 @@ function pickPartAt(ndc: [number, number], camera: THREE.Camera, scene: THREE.Sc
 // Sections are named groups: click solos a section, double-click explodes
 // just that section; whole-suit explode moves every section outward.
 // This replaces the primitive-part rendering entirely when the suit is on.
-function SuitView({ solo, explodedSection, wholeExplode, sequence, onSelect, onDouble }: {
+function SuitView({ solo, explodedSection, wholeExplode, sequence, systems, thrustOn, onSelect, onDouble }: {
   solo: string; explodedSection: string; wholeExplode: boolean; sequence: number;
+  systems: Record<SuitSystemId, boolean>; thrustOn: boolean;
   onSelect: (id: SuitSectionId, meshName: string) => void;
   onDouble: (id: SuitSectionId) => void;
 }) {
@@ -76,12 +77,16 @@ function SuitView({ solo, explodedSection, wholeExplode, sequence, onSelect, onD
       else if (explodedSection === id) offset = sectionExplodeOffset(id, Math.max(0, Math.min(1, sequence)));
       grp.position.set(...offset);
     });
+    suit.systems.forEach((groups, id) => {
+      groups.forEach((g) => { g.visible = systems[id]; });
+    });
+    suit.thrustMeshes.forEach((m) => { m.visible = thrustOn && systems.flight; });
     suit.meshes.forEach((m) => {
       const mat = m.material as THREE.MeshStandardMaterial;
       const isSoloMesh = !solo || (m.userData.section as string) === solo;
       mat.opacity = isSoloMesh ? 0.94 : 0.94;
     });
-  }, [solo, explodedSection, wholeExplode, sequence, suit]);
+  }, [solo, explodedSection, wholeExplode, sequence, systems, thrustOn, suit]);
   const handle = (event: any, dbl: boolean) => {
     let node: any = event.object;
     while (node && !node.userData?.section) node = node.parent;
@@ -342,6 +347,9 @@ function App() {
   // (helmet / reactor / torso / each limb) or explode just that section.
   const [isolatedSection, setIsolatedSection] = useState('');
   const [explodedSection, setExplodedSection] = useState('');
+  // Suit systems: exoskeleton hydraulics, flight surfaces/thrust, life support
+  const [suitSystems, setSuitSystems] = useState<Record<SuitSystemId, boolean>>({ exoskeleton: true, flight: true, lifesupport: true });
+  const [thrustOn, setThrustOn] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
   const [viewRequest, setViewRequest] = useState<any>(null);
   const [focusRequest, setFocusRequest] = useState<any>(null);
@@ -1259,6 +1267,20 @@ function App() {
             </div>;
           })}
           <label className="refine-toggle"><input type="checkbox" checked={showSuitMesh} onChange={(e) => setShowSuitMesh(e.target.checked)} /> Code-built suit mesh (off = pen scene)</label>
+          <p className="panel-kicker section-heading">Suit systems — tick to show · ✦ glow = thrust</p>
+          {SUIT_SYSTEMS.map((system) => (
+            <div key={system.id} className="tree-row section-row system-row">
+              <button className={(suitSystems[system.id] ? 'tree-item active' : 'tree-item') + ' section-chip'}
+                aria-pressed={suitSystems[system.id]}
+                title={system.blurb}
+                onClick={() => setSuitSystems((cur) => ({ ...cur, [system.id]: !cur[system.id] }))}>{system.icon} {system.label}</button>
+              <label className="refine-toggle system-check" title={system.blurb}>
+                <input type="checkbox" checked={suitSystems[system.id]} onChange={(e) => setSuitSystems((cur) => ({ ...cur, [system.id]: e.target.checked }))} aria-label={`Show ${system.label}`} />
+              </label>
+            </div>
+          ))}
+          <div className="system-blurb">{SUIT_SYSTEMS.filter((s) => suitSystems[s.id]).map((s) => s.blurb).join(' · ') || 'All suit systems hidden — armour shell only.'}</div>
+          <label className="refine-toggle"><input type="checkbox" checked={thrustOn} disabled={!suitSystems.flight} onChange={(e) => setThrustOn(e.target.checked)} /> Repulsor thrust glow (boot + palm)</label>
         </>}
         <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
         {parts.map((part: any) => (
@@ -1299,7 +1321,7 @@ function App() {
             </mesh>
           ))}
           {showSuitMesh
-            ? <SuitView solo={isolatedSection} explodedSection={explodedSection} wholeExplode={exploded} sequence={sequence}
+            ? <SuitView solo={isolatedSection} explodedSection={explodedSection} wholeExplode={exploded} sequence={sequence} systems={suitSystems} thrustOn={thrustOn}
                 onSelect={onSuitSelect} onDouble={(id) => toggleSectionExplode(id)} />
             : visibleParts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];

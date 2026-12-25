@@ -538,10 +538,306 @@ function buildLeg(side: number, tag: 'left' | 'right'): THREE.Group {
   return g;
 }
 
+// ---------- Systems: exoskeleton frame, flight control, life support ----------
+// Extra named subgroups attached to the section groups so the UI can
+// toggle them and so section explode/solo still carries them along.
+export type SuitSystemId = 'exoskeleton' | 'flight' | 'lifesupport';
+
+export const SUIT_SYSTEMS: { id: SuitSystemId; label: string; icon: string; blurb: string }[] = [
+  { id: 'exoskeleton', label: 'Exoskeleton & hydraulics', icon: '⚙', blurb: 'Steel load frame, microhydraulic pistons at every joint, ground-load spine/leg actuators, zero-lag pressure sensors' },
+  { id: 'flight', label: 'Flight & aerodynamics', icon: '➤', blurb: 'Boot repulsors (primary thrust), palm stabilizers, articulated back/calf/shoulder air flaps, gold-titanium anti-icing skin' },
+  { id: 'lifesupport', label: 'Life support & sealing', icon: '♥', blurb: 'Hermetic pressure seals, thermal/impact gel liner, auxiliary reserve cell keeping optics alive without the reactor' },
+];
+
+const STEEL = new THREE.Color('#8d9aa8');
+const STEEL_DARK = new THREE.Color('#3d4a57');
+const GOLD = new THREE.Color('#d8a93c');
+const SEAL = new THREE.Color('#ff8c42');
+
+/** Hydraulic piston: barrel + chrome rod + end clevis, built along +Y then
+ *  positioned/rotated by the caller via lookAt-style quaternion. */
+function piston(len: number, r: number, name: string): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+  const barrel = mesh(new THREE.CylinderGeometry(r, r * 1.08, len * 0.55, 20), STEEL_DARK, `${name}-barrel`, [0, -len * 0.22, 0]);
+  g.add(barrel);
+  const rod = mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, len * 0.55, 16), STEEL, `${name}-rod`, [0, len * 0.28, 0]);
+  g.add(rod);
+  const eyeTop = mesh(ellipsoid(r * 0.9, r * 0.7, r * 0.9), STEEL, `${name}-eye-top`, [0, len * 0.5, 0]);
+  g.add(eyeTop);
+  const eyeBot = mesh(ellipsoid(r * 0.9, r * 0.7, r * 0.9), STEEL, `${name}-eye-bot`, [0, -len * 0.5, 0]);
+  g.add(eyeBot);
+  return g;
+}
+
+function placePiston(g: THREE.Group, from: [number, number, number], to: [number, number, number]) {
+  const a = new THREE.Vector3(...from);
+  const b = new THREE.Vector3(...to);
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  g.position.copy(mid);
+  const dir = b.clone().sub(a).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+}
+
+/** Glowing actuator coil wrapped around a joint axis. */
+function actuatorCoil(r: number, name: string, pos: [number, number, number], axis: 'x' | 'y' = 'x'): THREE.Mesh {
+  const coil = mesh(new THREE.TorusGeometry(r, 0.008, 10, 36), GOLD, name, pos);
+  if (axis === 'x') coil.rotation.y = Math.PI / 2;
+  return coil;
+}
+
+/** Exoskeleton: load-bearing steel frame + hydraulic pistons + actuator
+ *  motors + sensor nodes. Attached per-section; toggled as one system. */
+function buildExoskeleton(): { perSection: Map<SuitSectionId, THREE.Group> } {
+  const perSection = new Map<SuitSectionId, THREE.Group>();
+  const mk = (id: SuitSectionId) => { const g = new THREE.Group(); g.name = `system-exoskeleton-${id}`; perSection.set(id, g); return g; };
+
+  // Torso: spine load column (seen through back), chest cross-brace,
+  // waist 360° hub ring, side lift actuators hip↔ribcage
+  const torso = mk('torso');
+  const spine = mesh(new THREE.CylinderGeometry(0.030, 0.034, 0.72, 20), STEEL_DARK, 'exo-spine-column', [0, 1.28, -0.150]);
+  torso.add(spine);
+  for (let i = 0; i < 5; i++) {
+    torso.add(mesh(new THREE.TorusGeometry(0.042, 0.010, 10, 28), STEEL, `exo-spine-ring-${i + 1}`, [0, 1.00 + i * 0.14, -0.150]));
+  }
+  torso.children.forEach((c) => { if (c instanceof THREE.Mesh && c.name.startsWith('exo-spine-ring')) c.rotation.x = Math.PI / 2; });
+  const brace = mesh(ellipsoid(0.200, 0.028, 0.045), STEEL_DARK, 'exo-chest-brace', [0, 1.470, -0.140]);
+  torso.add(brace);
+  const waistHub = mesh(new THREE.CylinderGeometry(0.150, 0.150, 0.045, 40), STEEL_DARK, 'exo-waist-hub', [0, 1.045, 0]);
+  torso.add(waistHub);
+  const waistRing = mesh(new THREE.TorusGeometry(0.150, 0.009, 10, 48), GOLD, 'exo-waist-ring', [0, 1.045, 0]);
+  waistRing.rotation.x = Math.PI / 2;
+  torso.add(waistRing);
+  for (const s of [-1, 1]) {
+    const lift = piston(0.30, 0.020, `exo-lift-piston-${s < 0 ? 'left' : 'right'}`);
+    placePiston(lift, [s * 0.150, 0.950, -0.060], [s * 0.190, 1.240, -0.090]);
+    torso.add(lift);
+    torso.add(actuatorCoil(0.045, `exo-hip-motor-${s < 0 ? 'left' : 'right'}`, [s * 0.165, 0.965, 0]));
+  }
+
+  // Arms: upper-arm hydraulic along bicep, elbow piston, forearm piston,
+  // 360° shoulder servo motor with gold coil, wrist motor, sensor nodes
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const arm = mk(`arm-${tag}` as SuitSectionId);
+    const ax = (y: number) => (0.375 + Math.max(0, 1.50 - y) * 0.045) * side;
+    const shoulderMotor = mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.040, 28), STEEL_DARK, `exo-shoulder-motor-${tag}`, [ax(1.50) + 0.075 * side, 1.500, 0]);
+    shoulderMotor.rotation.z = Math.PI / 2;
+    arm.add(shoulderMotor);
+    arm.add(actuatorCoil(0.044, `exo-shoulder-coil-${tag}`, [ax(1.50) + 0.082 * side, 1.500, 0]));
+    const bicepPiston = piston(0.26, 0.018, `exo-bicep-piston-${tag}`);
+    placePiston(bicepPiston, [ax(1.42) - 0.030 * side, 1.42, -0.070], [ax(1.18) - 0.028 * side, 1.18, -0.062]);
+    arm.add(bicepPiston);
+    const elbowMotor = mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.034, 24), STEEL_DARK, `exo-elbow-motor-${tag}`, [ax(1.12) + 0.055 * side, 1.120, 0]);
+    elbowMotor.rotation.z = Math.PI / 2;
+    arm.add(elbowMotor);
+    const forePiston = piston(0.28, 0.017, `exo-forearm-piston-${tag}`);
+    placePiston(forePiston, [ax(1.08) - 0.026 * side, 1.08, -0.058], [ax(0.82) - 0.024 * side, 0.82, -0.052]);
+    arm.add(forePiston);
+    const wristMotor = mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.028, 24), STEEL_DARK, `exo-wrist-motor-${tag}`, [ax(0.695) + 0.045 * side, 0.695, 0.008 + Math.max(0, 1.12 - 0.695) * 0.10]);
+    wristMotor.rotation.z = Math.PI / 2;
+    arm.add(wristMotor);
+    // Pressure/kinetic sensor nodes (gold dots) at muscle groups
+    for (const [sy, sz] of [[1.30, 0.075], [0.95, 0.060]] as const) {
+      const node = mesh(ellipsoid(0.012, 0.012, 0.008), GOLD, `exo-sensor-${tag}-${sy}`, [ax(sy), sy, sz]);
+      arm.add(node);
+    }
+  }
+
+  // Legs: thigh + shin hydraulics, knee motor, ground-load ankle actuator,
+  // heel-to-toe load strut (weight routed to the ground, not the pilot)
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const leg = mk(`leg-${tag}` as SuitSectionId);
+    const lx = (y: number) => (0.165 + Math.max(0, 0.93 - y) * 0.02) * side;
+    const thighPiston = piston(0.34, 0.021, `exo-thigh-piston-${tag}`);
+    placePiston(thighPiston, [lx(0.88) - 0.035 * side, 0.88, -0.085], [lx(0.56) - 0.028 * side, 0.56, -0.070]);
+    leg.add(thighPiston);
+    const kneeMotor = mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.036, 28), STEEL_DARK, `exo-knee-motor-${tag}`, [lx(0.515) + 0.062 * side, 0.515, 0]);
+    kneeMotor.rotation.z = Math.PI / 2;
+    leg.add(kneeMotor);
+    leg.add(actuatorCoil(0.040, `exo-knee-coil-${tag}`, [lx(0.515) + 0.064 * side, 0.515, 0]));
+    const shinPiston = piston(0.30, 0.018, `exo-shin-piston-${tag}`);
+    placePiston(shinPiston, [lx(0.48) - 0.030 * side, 0.48, -0.080], [lx(0.18) - 0.026 * side, 0.18, -0.060]);
+    leg.add(shinPiston);
+    const ankleStrut = piston(0.16, 0.015, `exo-ankle-load-strut-${tag}`);
+    placePiston(ankleStrut, [lx(0.20), 0.20, -0.045], [lx(0.055), 0.055, -0.070]);
+    leg.add(ankleStrut);
+    for (const [sy, sz] of [[0.75, 0.085], [0.35, 0.065]] as const) {
+      const node = mesh(ellipsoid(0.012, 0.012, 0.008), GOLD, `exo-sensor-${tag}-${sy}`, [lx(sy), sy, sz]);
+      leg.add(node);
+    }
+  }
+
+  // Head: articulated neck hub (multi-axis) + optic sensor nodes
+  const head = mk('head');
+  const neckHub = mesh(new THREE.CylinderGeometry(0.078, 0.082, 0.040, 32), STEEL_DARK, 'exo-neck-hub', [0, 1.548, 0]);
+  head.add(neckHub);
+  const neckRing = mesh(new THREE.TorusGeometry(0.080, 0.008, 10, 36), GOLD, 'exo-neck-ring', [0, 1.548, 0]);
+  neckRing.rotation.x = Math.PI / 2;
+  head.add(neckRing);
+  for (const s of [-1, 1]) {
+    const optic = mesh(ellipsoid(0.010, 0.010, 0.007), GOLD, s < 0 ? 'exo-optic-node-left' : 'exo-optic-node-right', [s * 0.105, 1.790, 0.095]);
+    head.add(optic);
+  }
+  return { perSection };
+}
+
+/** Flight: boot repulsor nozzles + thrust glow cones, palm stabilizer glow,
+ *  articulated air flaps (back, calves, shoulders), gold-titanium skin tint
+ *  patches on leading edges. */
+function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMeshes: THREE.Mesh[] } {
+  const perSection = new Map<SuitSectionId, THREE.Group>();
+  const thrustMeshes: THREE.Mesh[] = [];
+  const mk = (id: SuitSectionId) => { const g = new THREE.Group(); g.name = `system-flight-${id}`; perSection.set(id, g); return g; };
+
+  const torso = mk('torso');
+  // Back air flaps: two articulated panels off the shoulder blades + spine flap
+  for (const s of [-1, 1]) {
+    const flap = mesh(ellipsoid(0.085, 0.160, 0.012), MID, s < 0 ? 'flight-back-flap-left' : 'flight-back-flap-right', [s * 0.150, 1.480, -0.210]);
+    flap.rotation.x = -0.30;
+    flap.rotation.z = -s * 0.18;
+    torso.add(flap);
+    const hinge = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.150, 16), STEEL_DARK, s < 0 ? 'flight-back-flap-hinge-left' : 'flight-back-flap-hinge-right', [s * 0.150, 1.580, -0.185]);
+    hinge.rotation.z = Math.PI / 2;
+    torso.add(hinge);
+    const tip = mesh(ellipsoid(0.040, 0.030, 0.008), GOLD, s < 0 ? 'flight-back-flap-tip-left' : 'flight-back-flap-tip-right', [s * 0.185, 1.345, -0.245]);
+    tip.rotation.x = -0.30;
+    torso.add(tip);
+  }
+  const spineFlap = mesh(ellipsoid(0.035, 0.140, 0.010), MID, 'flight-spine-flap', [0, 1.320, -0.205]);
+  spineFlap.rotation.x = -0.35;
+  torso.add(spineFlap);
+
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const arm = mk(`arm-${tag}` as SuitSectionId);
+    const ax = (y: number) => (0.375 + Math.max(0, 1.50 - y) * 0.045) * side;
+    // Shoulder air brake flap behind the pauldron
+    const brake = mesh(ellipsoid(0.020, 0.090, 0.110), MID, `flight-shoulder-brake-${tag}`, [ax(1.50) + 0.040 * side, 1.540, -0.130]);
+    brake.rotation.x = -0.45;
+    arm.add(brake);
+    // Palm repulsor stabilizer glow (in the palm, secondary steering)
+    const wristZ = 0.008 + Math.max(0, 1.12 - 0.615) * 0.10;
+    const palmGlow = mesh(ellipsoid(0.026, 0.026, 0.010), GLOW, `flight-palm-stabilizer-${tag}`, [ax(0.615), 0.600, wristZ + 0.048]);
+    (palmGlow.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#9fdcff');
+    (palmGlow.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.8;
+    arm.add(palmGlow);
+    thrustMeshes.push(palmGlow);
+  }
+
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const leg = mk(`leg-${tag}` as SuitSectionId);
+    const lx = (y: number) => (0.165 + Math.max(0, 0.93 - y) * 0.02) * side;
+    // Boot repulsor: nozzle ring under the heel + glow disc + thrust cone
+    const nozzle = mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.035, 32), STEEL_DARK, `flight-boot-nozzle-${tag}`, [lx(0.055), 0.030, -0.020]);
+    leg.add(nozzle);
+    const glowDisc = mesh(ellipsoid(0.038, 0.010, 0.038), GLOW, `flight-boot-glow-${tag}`, [lx(0.055), 0.014, -0.020]);
+    (glowDisc.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#cfeeff');
+    (glowDisc.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.6;
+    leg.add(glowDisc);
+    thrustMeshes.push(glowDisc);
+    const cone = mesh(new THREE.ConeGeometry(0.032, 0.140, 24), new THREE.Color('#7fd4ff'), `flight-thrust-cone-${tag}`, [lx(0.055), -0.060, -0.020]);
+    cone.rotation.x = Math.PI;
+    (cone.material as THREE.MeshStandardMaterial).transparent = true;
+    (cone.material as THREE.MeshStandardMaterial).opacity = 0.35;
+    (cone.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#7fd4ff');
+    (cone.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.2;
+    leg.add(cone);
+    thrustMeshes.push(cone);
+    // Calf air flap behind the shin
+    const calfFlap = mesh(ellipsoid(0.055, 0.130, 0.010), MID, `flight-calf-flap-${tag}`, [lx(0.32), 0.320, -0.105]);
+    calfFlap.rotation.x = -0.25;
+    leg.add(calfFlap);
+    // Gold-titanium anti-icing leading-edge strip on the shin guard
+    const antiIce = mesh(ellipsoid(0.030, 0.130, 0.010), GOLD, `flight-anti-ice-${tag}`, [lx(0.30) + 0.035 * side, 0.300, 0.055]);
+    antiIce.rotation.z = -0.05 * side;
+    leg.add(antiIce);
+  }
+  return { perSection, thrustMeshes };
+}
+
+/** Life support: hermetic seal rings at neck/waist/shoulders/hips/wrists,
+ *  gel-liner collar padding, chest O2 scrubber unit, helmet reserve cell +
+ *  optic feed cable to the reactor (auxiliary emergency power). */
+function buildLifeSupport(): { perSection: Map<SuitSectionId, THREE.Group> } {
+  const perSection = new Map<SuitSectionId, THREE.Group>();
+  const mk = (id: SuitSectionId) => { const g = new THREE.Group(); g.name = `system-lifesupport-${id}`; perSection.set(id, g); return g; };
+
+  const torso = mk('torso');
+  // Hermetic waist seal + gel collar pads around the spine column
+  const waistSeal = mesh(new THREE.TorusGeometry(0.152, 0.009, 12, 48), SEAL, 'life-waist-seal', [0, 1.045, 0]);
+  waistSeal.rotation.x = Math.PI / 2;
+  torso.add(waistSeal);
+  for (let i = 0; i < 4; i++) {
+    const pad = mesh(ellipsoid(0.040, 0.055, 0.022), SEAL, `life-gel-pad-${i + 1}`, [(i - 1.5) * 0.075, 1.240, -0.155]);
+    pad.rotation.x = -0.15;
+    torso.add(pad);
+  }
+  // O2 scrubber / pressure unit on the lower back with status lights
+  const scrubber = mesh(ellipsoid(0.110, 0.085, 0.040), STEEL_DARK, 'life-o2-scrubber', [0, 1.120, -0.165]);
+  torso.add(scrubber);
+  for (let i = 0; i < 3; i++) {
+    const lamp = mesh(ellipsoid(0.010, 0.010, 0.006), GOLD, `life-scrubber-lamp-${i + 1}`, [(i - 1) * 0.045, 1.150, -0.202]);
+    (lamp.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#ffb84d');
+    (lamp.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.6;
+    torso.add(lamp);
+  }
+  // Auxiliary reserve cell low on the chest (under the reactor line)
+  const reserveCell = mesh(ellipsoid(0.055, 0.035, 0.022), GOLD, 'life-reserve-cell', [0, 1.335, 0.150]);
+  (reserveCell.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#ff9d2e');
+  (reserveCell.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.7;
+  (reserveCell.material as THREE.MeshStandardMaterial).metalness = 0.6;
+  torso.add(reserveCell);
+  const reserveLabel = mesh(ellipsoid(0.038, 0.012, 0.006), JOINT_C, 'life-reserve-label', [0, 1.335, 0.170]);
+  torso.add(reserveLabel);
+
+  const head = mk('head');
+  // Neck hermetic seal + gel collar + reserve optic feed cable loop
+  const neckSeal = mesh(new THREE.TorusGeometry(0.108, 0.013, 12, 40), SEAL, 'life-neck-seal', [0, 1.556, 0]);
+  neckSeal.rotation.x = Math.PI / 2;
+  head.add(neckSeal);
+  const collar = mesh(new THREE.CylinderGeometry(0.105, 0.120, 0.055, 40), SEAL, 'life-gel-collar', [0, 1.575, 0]);
+  head.add(collar);
+  const cablePts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    const a = Math.PI * (0.15 + t * 0.7);
+    cablePts.push(new THREE.Vector3(Math.cos(a) * 0.118, 1.620 - t * 0.055, Math.sin(a) * 0.118 - 0.010));
+  }
+  const cable = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 32, 0.007, 8), STEEL_DARK, 'life-optic-feed-cable');
+  head.add(cable);
+  const helmetCell = mesh(ellipsoid(0.018, 0.026, 0.012), GOLD, 'life-helmet-reserve-cell', [0.112, 1.640, 0.055]);
+  (helmetCell.material as THREE.MeshStandardMaterial).emissive = new THREE.Color('#ff9d2e');
+  (helmetCell.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.9;
+  head.add(helmetCell);
+
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const arm = mk(`arm-${tag}` as SuitSectionId);
+    const ax = (y: number) => (0.375 + Math.max(0, 1.50 - y) * 0.045) * side;
+    const shoulderSeal = mesh(new THREE.TorusGeometry(0.082, 0.011, 10, 36), SEAL, `life-shoulder-seal-${tag}`, [ax(1.462), 1.462, 0]);
+    shoulderSeal.rotation.x = Math.PI / 2;
+    arm.add(shoulderSeal);
+    const wristSeal = mesh(new THREE.TorusGeometry(0.052, 0.009, 10, 32), SEAL, `life-wrist-seal-${tag}`, [ax(0.700), 0.700, 0.008 + Math.max(0, 1.12 - 0.700) * 0.10]);
+    wristSeal.rotation.x = Math.PI / 2;
+    arm.add(wristSeal);
+  }
+  for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
+    const leg = mk(`leg-${tag}` as SuitSectionId);
+    const lx = (y: number) => (0.165 + Math.max(0, 0.93 - y) * 0.02) * side;
+    const hipSeal = mesh(new THREE.TorusGeometry(0.095, 0.008, 10, 36), SEAL, `life-hip-seal-${tag}`, [lx(0.905), 0.905, 0]);
+    hipSeal.rotation.x = Math.PI / 2;
+    leg.add(hipSeal);
+    const ankleSeal = mesh(new THREE.TorusGeometry(0.055, 0.009, 10, 32), SEAL, `life-ankle-seal-${tag}`, [lx(0.130), 0.130, 0.008]);
+    ankleSeal.rotation.x = Math.PI / 2;
+    leg.add(ankleSeal);
+  }
+  return { perSection };
+}
+
 export interface SuitBuild {
   group: THREE.Group;
   sections: Map<SuitSectionId, THREE.Group>;
   meshes: THREE.Mesh[];
+  systems: Map<SuitSystemId, THREE.Group[]>;
+  thrustMeshes: THREE.Mesh[];
 }
 
 /** Build the full suit. Section groups are direct children of the root
@@ -561,9 +857,23 @@ export function buildSuit(): SuitBuild {
   add(buildArm(1, 'right'), 'arm-right');
   add(buildLeg(-1, 'left'), 'leg-left');
   add(buildLeg(1, 'right'), 'leg-right');
+  // Attach the toggleable systems into their section groups
+  const systems = new Map<SuitSystemId, THREE.Group[]>();
+  const attach = (id: SuitSystemId, perSection: Map<SuitSectionId, THREE.Group>) => {
+    const groups: THREE.Group[] = [];
+    perSection.forEach((grp, sectionId) => {
+      const parent = sections.get(sectionId);
+      if (parent) { parent.add(grp); groups.push(grp); }
+    });
+    systems.set(id, groups);
+  };
+  attach('exoskeleton', buildExoskeleton().perSection);
+  const flight = buildFlight();
+  attach('flight', flight.perSection);
+  attach('lifesupport', buildLifeSupport().perSection);
   const meshes: THREE.Mesh[] = [];
   root.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o); });
-  return { group: root, sections, meshes };
+  return { group: root, sections, meshes, systems, thrustMeshes: flight.thrustMeshes };
 }
 
 /** Explode offsets per section: move each section group outward from the
