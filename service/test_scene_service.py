@@ -488,7 +488,7 @@ class ConversationHistoryTests(unittest.TestCase):
             {"role": "user", "content": "Design a two-part shaft coupling"},
             {"role": "assistant", "content": "Proposed housing and shaft."}
         ]
-        base_parts = TEST_PARTS[:2]
+        base_parts = scene_service.validate_parts(TEST_PARTS[:2])
         result = scene_service.draft("Add a spring", "llama3.1:latest", base_parts, history)
         self.assertEqual(result["source"], "ollama-local")
         call_ollama.assert_called_once_with("Add a spring", "llama3.1:latest", base_parts, history)
