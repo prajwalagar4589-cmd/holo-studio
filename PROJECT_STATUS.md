@@ -642,3 +642,5 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — Inspection note triage
 - Added severity/status filtering and in-place note text/severity editing to the integrated manufacturing inspector. Filters are view-only; edits are undoable.
 - Unit and browser E2E coverage added; CI pending.
+
+- Assembly hierarchy now displays non-default component and assembly quantity indicators; browser E2E covers the labels.
