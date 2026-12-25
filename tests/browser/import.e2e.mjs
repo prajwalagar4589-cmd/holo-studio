@@ -443,7 +443,12 @@ try {
   assert.match(fastenerBomCsv, /CLIP-001/);
   assert.match(fastenerBomCsv, /Retaining clip/);
   assert.match(fastenerBomCsv, /inferred/);
-  assert.match(fastenerBomCsv, /ISO_4762/);\n  assert.match(fastenerBomCsv, /M6 × 1/);\n  assert.match(fastenerBomCsv, /25/);\n  assert.match(fastenerBomCsv, /8\.8/);\n  assert.match(fastenerBomCsv, /Zinc plated/);\n  assert.match(fastenerBomCsv, /screw-datasheet\.pdf|supplier-datasheet\.pdf/);
+  assert.match(fastenerBomCsv, /ISO_4762/);
+  assert.match(fastenerBomCsv, /M6 × 1/);
+  assert.match(fastenerBomCsv, /25/);
+  assert.match(fastenerBomCsv, /8\.8/);
+  assert.match(fastenerBomCsv, /Zinc plated/);
+  assert.match(fastenerBomCsv, /screw-datasheet\.pdf|supplier-datasheet\.pdf/);
   const fastenerSceneDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export scene' }).click();
   const fastenerSceneDownload = await fastenerSceneDownloadPromise;
