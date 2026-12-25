@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { localApiUrl } from './localApi.mjs';
+import { bytesToBase64 } from './imageEncoding.mjs';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -168,6 +169,8 @@ function App() {
   const [micLevel, setMicLevel] = useState(0);
   const [micMonitoring, setMicMonitoring] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
+  const [aiImageFile, setAiImageFile] = useState<File | null>(null);
+  const [aiImageReferenceMm, setAiImageReferenceMm] = useState('');
   const [aiModel, setAiModel] = useState('llama3.1:latest');
   const [refineCurrent, setRefineCurrent] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
@@ -623,6 +626,60 @@ function App() {
       setStatus(`Local model ${data.model || aiModel} returned a reviewable ${refineCurrent ? 'revision' : 'draft'}. Accept or discard it before changing the saved scene.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Local AI draft failed. Start Ollama and the local scene service.');
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+
+  async function generateLocalImageDraft() {
+    if (!aiImageFile || aiBusy) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(aiImageFile.type)) {
+      setStatus('Choose a PNG, JPEG or WebP design image.');
+      return;
+    }
+    if (aiImageFile.size <= 0 || aiImageFile.size > 6 * 1024 * 1024) {
+      setStatus('Design images must be between 1 byte and 6 MB.');
+      return;
+    }
+    const referenceDimension = aiImageReferenceMm.trim() ? Number(aiImageReferenceMm) : null;
+    if (referenceDimension !== null && (!Number.isFinite(referenceDimension) || referenceDimension < 0.01 || referenceDimension > 100000)) {
+      setStatus('Reference dimension must be between 0.01 and 100000 mm.');
+      return;
+    }
+    setAiBusy(true);
+    setAiWarnings([]);
+    setStatus('Sending the selected image to local Gemma 3 for concept reconstruction…');
+    try {
+      const encoded = bytesToBase64(new Uint8Array(await aiImageFile.arrayBuffer()));
+      const response = await fetch(localApiUrl('/image/draft'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image_base64: encoded,
+          image_type: aiImageFile.type,
+          image_name: aiImageFile.name,
+          model: 'gemma3:4b',
+          reference_dimension_mm: referenceDimension
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Local image-to-3D service is unavailable.');
+      const nextScene = convertLegacyPartsToScene(data.parts, `ai-image-draft-${Date.now()}`);
+      nextScene.name = `Image concept: ${aiImageFile.name.slice(0, 48)}`;
+      setAiPreview(nextScene);
+      setAiWarnings([
+        ...(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []),
+        data.unitSystem === 'mm'
+          ? 'One user-supplied reference dimension anchors the scale; all other dimensions remain AI estimates.'
+          : 'No physical reference was supplied; the generated model has no verified real-world scale.',
+        'Only simple primitive geometry is generated. Review, edit and independently verify every component.'
+      ]);
+      setSelected('');
+      setExploded(true);
+      setStatus(`Local Gemma 3 returned a reviewable image-derived draft with ${data.parts.length} components. Accept or discard it before changing the saved scene.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Image-to-3D drafting failed. Check the local Ollama companion.');
     } finally {
       setAiBusy(false);
     }
@@ -1731,7 +1788,16 @@ function App() {
         <ul>{aiWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
         <div className="panel-actions"><button onClick={acceptAIDraft}>Accept draft</button><button className="secondary" onClick={rejectAIDraft}>Discard draft</button></div>
       </div>}
-      <p className="muted">The local service must be running at 127.0.0.1:8000 and Ollama at 127.0.0.1:11434. AI output is illustrative, schema-checked and never engineering-certified.</p>
+      <div className="image-draft-controls">
+        <div><strong>Image / blueprint to 3D concept</strong><p className="muted">Upload a mechanical sketch, product photo or technical drawing. Local Gemma 3 converts visible features into a simple, editable primitive assembly.</p></div>
+        <label className="file-picker">Choose design image<input aria-label="Design image" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={(event) => setAiImageFile(event.target.files?.[0] ?? null)} /></label>
+        {aiImageFile && <span className="muted">Selected: {aiImageFile.name} · {(aiImageFile.size / 1024).toFixed(0)} KB</span>}
+        <label className="field-label" htmlFor="ai-image-reference-mm">Known reference dimension (mm) · optional</label>
+        <input id="ai-image-reference-mm" type="number" min="0.01" max="100000" step="any" value={aiImageReferenceMm} onChange={(event) => setAiImageReferenceMm(event.target.value)} placeholder="e.g. overall length 120" />
+        <button onClick={generateLocalImageDraft} disabled={!aiImageFile || aiBusy || gestureStatus === 'active' || gestureStatus === 'starting'}>{aiBusy ? 'Generating locally…' : 'Generate 3D draft from image'}</button>
+        <p className="muted">Image bytes stay on this computer and are sent only to its local Ollama service. The optional reference anchors one dimension; other geometry remains estimated.</p>
+      </div>
+      <p className="muted">The local AI companion must be running at 127.0.0.1:8000 and Ollama at 127.0.0.1:11434. AI output is illustrative, schema-checked and never engineering-certified.</p>
     </section>
     <section className="asset-panel">
       <div className="panel-heading"><div><h2>Import an existing 3D asset</h2><p>Local-only import of self-contained GLB, glTF, OBJ or STL files.</p></div><span className="panel-kicker">R&D INSPECTION</span></div>
