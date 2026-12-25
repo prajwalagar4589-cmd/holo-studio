@@ -602,3 +602,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Added selected-component inspector controls and browser E2E coverage for add → resolve → delete plus scene-export persistence. Execution/CI pending.
 
 - Added a dedicated inspection-report CSV export with component/hierarchy context and spreadsheet-safe text handling.
+
+## 25 December 2026 — Inspection note filtering
+- Added combined severity/status filters to the selected-component inspection notes panel with visible match counts. Filters are presentation-only and preserve all scene records.
+- Unit and browser E2E coverage added; CI/build validation pending.
