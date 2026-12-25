@@ -629,3 +629,62 @@ test('scene validation rejects measured fastener specification evidence without 
   invalid.entities.find(entity => entity.id === 'retaining-bolt').attributeEvidence.fastenerSpecification = { status: 'measured' };
   assert.throws(() => validateScene(invalid), /measured evidence requires a linked source document/);
 });
+
+
+test('part quantity is an undoable validated metadata field and can be cleared', () => {
+  const updated = applySceneCommand(scene, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    material: null,
+    quantity: 12
+  });
+  assert.equal(updated.entities.find(entity => entity.id === 'pen-body').attributes.quantity, 12);
+  const cleared = applySceneCommand(updated, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: null,
+    material: null,
+    quantity: null
+  });
+  assert.equal(cleared.entities.find(entity => entity.id === 'pen-body').attributes.quantity, undefined);
+  for (const quantity of [0, -1, 1.5, 1000001, Number.NaN]) {
+    assert.throws(() => applySceneCommand(scene, {
+      type: 'entity.updatePartMetadata', entityId: 'pen-body',
+      partNumber: null, material: null, quantity
+    }), /whole number between 1 and 1000000/);
+  }
+});
+
+test('assembly quantity is an undoable validated multiplier', () => {
+  const updated = applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 4
+  });
+  assert.equal(updated.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity, 4);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-body', quantity: 2
+  }), /only be edited on assembly/);
+  assert.throws(() => applySceneCommand(scene, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: 1.2
+  }), /whole number between 1 and 1000000/);
+  const cleared = applySceneCommand(updated, {
+    type: 'entity.updateAssemblyQuantity', entityId: 'pen-assembly', quantity: null
+  });
+  assert.equal(cleared.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity, undefined);
+});
+
+test('scene validation rejects invalid or misplaced quantity metadata', () => {
+  const invalidPart = structuredClone(scene);
+  invalidPart.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 1.5;
+  assert.throws(() => validateScene(invalidPart), /quantity must be a whole number/);
+  const invalidAssembly = structuredClone(scene);
+  invalidAssembly.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = 0;
+  assert.throws(() => validateScene(invalidAssembly), /quantity must be a whole number/);
+  const invalidOther = structuredClone(scene);
+  invalidOther.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-refill').attributes.quantity = undefined;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 2;
+  invalidOther.entities.find(entity => entity.id === 'pen-body').kind = 'annotation';
+  assert.throws(() => validateScene(invalidOther), /quantity is only valid on assemblies, parts and fasteners/);
+});
