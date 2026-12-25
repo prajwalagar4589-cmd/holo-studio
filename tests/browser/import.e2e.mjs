@@ -254,7 +254,14 @@ try {
   await warningNote.getByRole('button', { name: 'Reopen note' }).click();
   await page.getByLabel('Filter inspection notes by status').selectOption('open');
   await page.getByLabel('Filter inspection notes by severity').selectOption('all');
-  await warningNote.getByRole('button', { name: 'Delete note' }).click();
+  await warningNote.getByRole('button', { name: 'Edit note' }).click();
+  await page.getByLabel('Edit inspection note text').fill('Revised shaft clearance check');
+  await page.getByLabel('Edit inspection note severity').selectOption('critical');
+  await page.getByRole('button', { name: 'Save note changes' }).click();
+  const editedWarningNote = page.locator('.inspection-note').filter({ hasText: 'Revised shaft clearance check' });
+  await editedWarningNote.waitFor();
+  assert.match(await editedWarningNote.innerText(), /CRITICAL/);
+  await editedWarningNote.getByRole('button', { name: 'Delete note' }).click();
   await page.getByLabel('Filter inspection notes by status').selectOption('all');
   await page.getByLabel('Add a finding or design question').fill('Record final fit review before pilot handoff');
   await page.getByLabel('Severity').selectOption('info');
