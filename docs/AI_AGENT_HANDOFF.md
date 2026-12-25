@@ -834,3 +834,15 @@ Append a new entry using this template:
 - Added command/schema unit tests and browser UI lifecycle coverage. CI/build/E2E execution remains pending.
 
 - Added a separate inspection-report CSV export. It includes component identity, hierarchy path, part number/material, severity, status, timestamp and note text; CSV formula injection is neutralized. Keep it separate from the BOM and do not present it as a compliance certificate.
+
+
+## 25 December 2026 — Engineering + AI deployment-ready build
+
+- Branch: codex/engineering-ai-deployment-ready (stacked on codex/manufacturing-inspection-annotations / PR #56).
+- Preserved the integrated engineering stack from PR #16 through imported assembly analysis, visibility, sectioning, scan/project workflows, hierarchy commands, evidence-aware BOM, nested quantities and inspection annotations.
+- Added a local API URL resolver: Vite proxy in development, loopback companion in production. Added image-to-3D upload UI and POST /image/draft using local Gemma 3, optional reference dimension and strict primitive validation.
+- Added client-side parser for untrusted floor-plan room proposals with polygon validation and set-level overlap/containment rejection.
+- Integrated the local API hardening from PR #18: exact origin allowlist, JSON-only browser requests, single-inference semaphore and camera lifecycle safeguards already present on the stacked branch. Added configurable HOLO_ALLOWED_ORIGINS and private-network preflight support for the hosted page.
+- Added Render Docker preview that serves the static UI only; local AI and Ollama remain on the user's machine.
+- Added focused unit and service tests, plus corrected two previously observed test failures: the hidden source-evidence checkbox interaction in browser E2E and the zero-area bow-tie fixture in AI room polygon validation.
+- Verification: full latest-head CI, Docker build, browser E2E, actual Ollama inference and Render deployment are pending. Do not mark these features release-ready until those gates pass.
