@@ -14,7 +14,7 @@ export function validateParts(parts) {
     for (const k of ['size', 'position']) if (!Array.isArray(p[k]) || p[k].length !== 3 || !p[k].every(Number.isFinite)) throw new Error('Invalid vector');
     if (p.size.some(n => n <= 0) || !/^#[0-9a-f]{6}$/i.test(p.color)) throw new Error('Invalid part geometry or color');
     const shape = p.shape ?? 'frustum';
-    if (!['frustum', 'cylinder', 'box', 'sphere', 'plate', 'shaft', 'hole', 'slot'].includes(shape)) throw new Error('Unknown primitive shape');
+    if (!['frustum', 'cylinder', 'box', 'sphere', 'plate', 'shaft', 'hole', 'slot', 'shell', 'ball', 'loft', 'fin', 'hinge', 'torus', 'gear'].includes(shape)) throw new Error('Unknown primitive shape');
     if ((shape === 'cylinder' || shape === 'shaft' || shape === 'hole') && Math.abs(p.size[0] - p.size[2]) > 1e-9) throw new Error('Cylinder/shaft/hole diameter must match on both ends');
     // plate is a thin box [width, thickness, depth]: the thin axis must actually
     // be thin relative to the face, otherwise callers should use a plain box.

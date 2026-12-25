@@ -550,6 +550,14 @@ The step-by-step guide for repository structure, GitHub upload/review, Windows s
 - 2026-12-24 Freecode sprint cont: slot primitive, entity.remove/duplicate + keyboard shortcuts, parametric STL export. Tests: 217 JS, 19 Python. Build+preview OK.
 
 - 2026-12-24 Freecode: integrated upstream PRs #18-#22 tip (chest-camera 3ac3348) under the Freecode sprint; conflicts merged both-sides. 238 JS + 19 Python pass, build+preview OK.
+
+### 2026-12-25 — Freecode (Desktop) — Kestrel exosuit applied and previewed
+
+- Goal: Apply Claude's `kestrel-final.patch` (original articulated exosuit demo as a second assembly) on a dedicated branch, verify it, preview it, and push to GitHub.
+- Changes: `armor.html`, `src/armor.mjs`, `src/armor-geometry.mjs`, `src/armor.tsx`, `scripts/export-glb.mjs`, `tests/armor.test.mjs` applied from the patch (README hunk did not match this branch's log tail, so this entry replaces it). Reconciled with this branch: `validateParts` in `src/scene.mjs` now accepts the armor shape vocabulary (`shell`, `ball`, `loft`, `fin`, `hinge`, `torus`, `gear`) alongside the existing strict primitive checks; added a probe test proving the new shapes pass and unknown shapes / non-positive sizes still fail.
+- Verification (this machine): `npm test` 240/240 JS tests pass (including the new armor tests); `npm run build` passes (large-chunk warning only); `tsc --noEmit` on `src/armor.tsx` clean; all 367 parts build geometry with 0 failures across all 8 shapes; knee flex-sleeve bend moves vertices as expected. GLB export script is included but was not run; visual appearance/frame rate on the target laptop remain unchecked.
+- Limits: visual model only, not manufacturing CAD; no gesture tracking for the suit; fitted dimensions are illustrative, not engineering-checked.
+- Next: Claude review of the branch; run `node scripts/export-glb.mjs` when GLB export is wanted; check frame rate/appearance on the target laptop.
 ### 2026-12-25 — Freecode (Desktop) — cloud build reconciled and pushed
 - Goal: Integrate the added project files into this clone at repo root on a separate branch, without overwriting main or codex/* branches.
 - Changes: Copied the extracted cloud build into the root (skipped uploads/, the ZIP, the nested holo-studio/ clone and the stray 'update' copy). Preserved the pre-existing local createExplodeCommand in src/gestures.mjs alongside the fuller gesture logic.
