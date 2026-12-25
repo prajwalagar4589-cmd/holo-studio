@@ -634,3 +634,7 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 ## 25 December 2026 — BOM revision comparison
 - Added component-ID-level before/after BOM diff and CSV export for the current versus previous undoable scene state. Reports additions, removals and metadata/spec/evidence changes without conflating grouped rows.
 - Unit and browser E2E coverage added; CI pending.
+
+## 25 December 2026 — BOM quantity semantics
+- Added per-part/fastener quantity and assembly instance multipliers, including nested assembly multiplication, bounded validation and overflow guards.
+- Manufacturing inspector and BOM revision diff expose these values; unit and browser E2E coverage added. CI pending.
