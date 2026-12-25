@@ -695,3 +695,8 @@ The property workspace supports local `.holo-property` Save/Open packages contai
 - Notes are collaboration/inspection records only; they do not certify safety, fit or regulatory compliance.
 
 - Inspection notes can be exported as a separate CSV report containing component ID/name, hierarchy path, part number/material, severity, status, timestamp and note text. Spreadsheet formula-like values are neutralized; this report is distinct from the manufacturing BOM.
+
+### Inspection note filtering — 25 December 2026
+- The selected-component inspector can filter inspection notes by severity (critical/warning/information) and state (open/resolved), including combined filters and a visible result count.
+- Filtering does not mutate or delete notes; all annotations remain in the canonical scene and in the separate inspection report export.
+- Browser E2E covers severity/status filtering, resolve/reopen and delete flows. CI execution pending.
