@@ -37,3 +37,21 @@ Holo Studio has an optional local-only text-to-parametric-part workflow. It uses
 
 - Python tests mock Ollama responses and validate schema, primitive, revision-context and error paths. Browser E2E mocks the local HTTP adapter to test prompt preview, refinement payload, accept/discard and scene integration.
 - **No real Ollama inference has been verified in CI or on the founder's laptop.** Model quality, response latency, GPU/CPU suitability and actual geometry accuracy remain to be tested locally.
+
+
+## Image / blueprint to 3D concept drafting
+
+The Manufacturing R&D AI panel also accepts a PNG, JPEG or WebP mechanical sketch, product image or technical drawing (maximum 6 MB). Select an optional known reference dimension in millimetres when one reliable dimension is visible, then choose Generate 3D draft from image.
+
+The browser sends the selected image only to the local companion endpoint POST /image/draft. The companion calls the local Gemma 3 vision model and validates the returned parts using the same strict primitive schema as text drafting. The output is limited to frustum, cylinder, box and sphere components. It is previewed in the workspace and must be explicitly accepted or discarded.
+
+A reference dimension anchors only one scale value; other dimensions remain estimates. Without a reference, the output is unscaled. The workflow does not infer hidden geometry, threads, holes, joints, tolerances or unseen components. It is not a CAD reconstruction or manufacturing approval.
+
+## Hosted browser preview with local AI
+
+The Render service hosts only the static browser UI. In a production Vite build, the API helper defaults to http://127.0.0.1:8000, so AI requests go from the browser to the local companion on the same computer. Start the companion on Windows with the exact Render origin allowlisted:
+
+    $env:HOLO_ALLOWED_ORIGINS="https://holo-studio-preview.onrender.com"
+    py -3 service/scene_service.py
+
+Replace the origin with the actual Render hostname or custom domain. Do not use wildcard origins. The browser may ask permission for the hosted site to access local-network services. AI works only when Ollama and the companion are running on the same computer as the browser.
