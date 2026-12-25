@@ -131,6 +131,9 @@ export function validateScene(scene) {
       if (Object.keys(spec).length === 0) fail(`${field}.fastenerSpecification cannot be empty`);
       const evidence = entity.attributeEvidence?.fastenerSpecification;
       if (!evidence) fail(`${field}.fastenerSpecification requires evidence provenance`);
+      if (evidence.status === 'measured' && (!Array.isArray(evidence.sourceRefs) || evidence.sourceRefs.length === 0)) {
+        fail(`${field}.fastenerSpecification measured evidence requires a linked source document`);
+      }
     }
     if (entity.kind === 'annotation') {
       if (entity.parentId !== undefined) fail(`${field}.annotation cannot be part of the physical assembly hierarchy`);
