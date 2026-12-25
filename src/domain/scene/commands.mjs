@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.deletePart', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.deletePart', 'entity.updateFastenerSpecification', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -381,6 +381,61 @@ export function applySceneCommand(scene, command) {
 
   const entity = next.entities.find((item) => item.id === command.entityId);
   if (!entity) throw new Error('Unknown entity');
+
+  if (command.type === 'entity.updateFastenerSpecification') {
+    if (entity.kind !== 'fastener') throw new Error('Fastener specifications can only be edited on fastener entities');
+    if (!command.specification || typeof command.specification !== 'object' || Array.isArray(command.specification)) {
+      throw new TypeError('specification must be an object');
+    }
+    const allowedFields = ['standard', 'threadDesignation', 'nominalDiameterMm', 'lengthMm', 'grade', 'finish'];
+    const unknownFields = Object.keys(command.specification).filter(key => !allowedFields.includes(key));
+    if (unknownFields.length) throw new Error(`Unsupported fastener specification field: ${unknownFields[0]}`);
+    const sourceRefs = command.sourceRefs ?? [];
+    if (!Array.isArray(sourceRefs) || sourceRefs.some(id => typeof id !== 'string')) {
+      throw new TypeError('Fastener specification sourceRefs must be an array of asset IDs');
+    }
+    const uniqueSourceRefs = [...new Set(sourceRefs)];
+    const knownAssetIds = new Set(next.assets.map(asset => asset.id));
+    if (uniqueSourceRefs.some(id => !knownAssetIds.has(id))) throw new Error('Fastener specification references an unknown source asset');
+    const evidenceStatus = command.evidenceStatus ?? 'observed';
+    if (!['measured', 'observed', 'inferred', 'ai_suggested', 'unknown'].includes(evidenceStatus)) {
+      throw new Error('Unsupported fastener specification evidence status');
+    }
+    const normalized = {};
+    for (const key of ['standard', 'threadDesignation', 'grade', 'finish']) {
+      const value = command.specification[key];
+      if (value !== undefined && value !== null && typeof value !== 'string') throw new TypeError(`Fastener ${key} must be a string or null`);
+      if (typeof value === 'string' && value.trim()) normalized[key] = value.trim();
+    }
+    for (const [key, max] of [['nominalDiameterMm', 1000], ['lengthMm', 10000]]) {
+      const value = command.specification[key];
+      if (value !== undefined && value !== null && (!Number.isFinite(value) || value <= 0 || value > max)) {
+        throw new RangeError(`Fastener ${key} must be a positive finite number no greater than ${max}`);
+      }
+      if (value !== undefined && value !== null) normalized[key] = value;
+    }
+    if (normalized.standard && !['ISO_4014', 'ISO_4762', 'ISO_4032', 'ISO_7380', 'DIN_933', 'DIN_912', 'ASME_B18_2_1', 'ASME_B18_2_2', 'OTHER', 'UNKNOWN'].includes(normalized.standard)) {
+      throw new Error('Unsupported fastener standard');
+    }
+    if (evidenceStatus === 'measured' && uniqueSourceRefs.length === 0) {
+      throw new Error('Measured fastener specification requires at least one linked source document');
+    }
+    if (Object.keys(normalized).length === 0) {
+      delete entity.attributes.fastenerSpecification;
+      if (entity.attributeEvidence) delete entity.attributeEvidence.fastenerSpecification;
+    } else {
+      entity.attributes.fastenerSpecification = normalized;
+      entity.attributeEvidence = entity.attributeEvidence ?? {};
+      entity.attributeEvidence.fastenerSpecification = {
+        status: evidenceStatus,
+        ...(uniqueSourceRefs.length ? { sourceRefs: uniqueSourceRefs } : {}),
+        method: evidenceStatus === 'measured' ? 'User marked as measured with linked source document' : 'User-entered in Holo Studio inspector',
+        notes: 'Specification is user-declared; Holo Studio does not independently verify standards, dimensions or grade.'
+      };
+    }
+    if (entity.attributeEvidence && Object.keys(entity.attributeEvidence).length === 0) delete entity.attributeEvidence;
+    return validateScene(next);
+  }
 
   if (command.type === 'entity.updatePartMetadata') {
     if (!['part', 'fastener'].includes(entity.kind)) throw new Error('Part metadata can only be edited on part or fastener entities');
