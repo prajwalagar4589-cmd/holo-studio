@@ -377,3 +377,64 @@ test('entity.updatePartMetadata supports fastener entities as first-class BOM co
   assert.equal(saved.attributeEvidence.material.status, 'inferred');
   assert.equal(validateScene(next), next);
 });
+
+
+test('source document attachment embeds a bounded supported file in the scene', () => {
+  const source = structuredClone(scene);
+  const documentAsset = {
+    id: 'source-datasheet-1',
+    kind: 'source_document',
+    name: 'datasheet.pdf',
+    uri: 'data:application/pdf;base64,JVBERi0xLjQK',
+    mediaType: 'application/pdf',
+    size: 9
+  };
+  const next = applySceneCommand(source, { type: 'asset.attachSourceDocument', asset: documentAsset });
+  assert.equal(next.assets.at(-1).id, 'source-datasheet-1');
+  assert.equal(next.assets.at(-1).uri, documentAsset.uri);
+  assert.equal(validateScene(next), next);
+  assert.equal(source.assets.some(asset => asset.id === documentAsset.id), false);
+});
+
+test('source document attachment rejects unsupported, oversized and duplicate assets', () => {
+  const base = {
+    id: 'source-datasheet-2',
+    kind: 'source_document',
+    name: 'datasheet.pdf',
+    uri: 'data:application/pdf;base64,JVBERi0xLjQK',
+    mediaType: 'application/pdf',
+    size: 9
+  };
+  assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, uri: 'file:///private/datasheet.pdf' } }), /embedded PDF/);
+  assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, uri: 'data:application/x-msdownload;base64,AAAA' } }), /embedded PDF/);
+  assert.throws(() => applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: { ...base, size: 2 * 1024 * 1024 + 1 } }), /size is invalid|2 MB/);
+  const once = applySceneCommand(scene, { type: 'asset.attachSourceDocument', asset: base });
+  assert.throws(() => applySceneCommand(once, { type: 'asset.attachSourceDocument', asset: base }), /already exists/);
+});
+
+test('attached source documents can be linked independently as part number and material evidence', () => {
+  const withAsset = applySceneCommand(scene, {
+    type: 'asset.attachSourceDocument',
+    asset: {
+      id: 'source-spec-1',
+      kind: 'source_document',
+      name: 'material-spec.txt',
+      uri: 'data:text/plain;base64,QUJTIHNwZWM=',
+      mediaType: 'text/plain',
+      size: 8
+    }
+  });
+  const next = applySceneCommand(withAsset, {
+    type: 'entity.updatePartMetadata',
+    entityId: 'pen-body',
+    partNumber: 'PN-1001',
+    material: 'ABS',
+    partNumberEvidenceStatus: 'measured',
+    materialEvidenceStatus: 'observed',
+    partNumberSourceRefs: ['source-spec-1']
+  });
+  const saved = next.entities.find(entity => entity.id === 'pen-body');
+  assert.deepEqual(saved.attributeEvidence.partNumber.sourceRefs, ['source-spec-1']);
+  assert.equal(saved.attributeEvidence.material.status, 'observed');
+  assert.equal(saved.attributeEvidence.material.sourceRefs, undefined);
+});
