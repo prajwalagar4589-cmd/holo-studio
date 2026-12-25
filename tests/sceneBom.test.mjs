@@ -157,8 +157,33 @@ test('fastener specifications remain visible in BOM and prevent incompatible thr
   assert.equal(rows[0].fastenerStandard, 'ISO_4014');
   assert.equal(rows[0].nominalDiameterMm, 6);
   assert.equal(rows[0].lengthMm, 25);
+  assert.deepEqual(rows[0].fastenerSpecSources, []);
   const csv = serializeSceneBomCsv(rows);
   assert.match(csv, /Thread designation/);
   assert.match(csv, /M6 × 1/);
   assert.match(csv, /M8 × 1\.25/);
+});
+
+
+test('exports linked fastener specification source names in the BOM', () => {
+  const next = structuredClone(fixture);
+  const fastener = structuredClone(next.entities.find(entity => entity.id === 'pen-body'));
+  fastener.id = 'source-linked-fastener';
+  fastener.kind = 'fastener';
+  fastener.name = 'Socket screw';
+  fastener.attributes = { partNumber: 'SCREW-001', material: 'Alloy steel', fastenerSpecification: {
+    standard: 'ISO_4762', threadDesignation: 'M6 × 1', nominalDiameterMm: 6, lengthMm: 20
+  }};
+  fastener.attributeEvidence = { fastenerSpecification: { status: 'measured', sourceRefs: ['screw-datasheet'] } };
+  next.entities.push(fastener);
+  next.relationships.push({ id: 'rel-source-linked-fastener', kind: 'contains', from: 'pen-assembly', to: fastener.id });
+  next.assets.push({
+    id: 'screw-datasheet', kind: 'source_document', uri: 'local-source://screw-datasheet',
+    mediaType: 'application/pdf', name: 'screw-datasheet.pdf', sha256: 'c'.repeat(64)
+  });
+  const row = buildSceneBom(next).find(item => item.partNumber === 'SCREW-001');
+  assert.deepEqual(row.fastenerSpecSources, ['screw-datasheet.pdf']);
+  const csv = serializeSceneBomCsv([row]);
+  assert.match(csv, /Fastener specification sources/);
+  assert.match(csv, /screw-datasheet\.pdf/);
 });
