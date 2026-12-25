@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { localApiUrl } from './localApi.mjs';
 import { bytesToBase64 } from './imageEncoding.mjs';
+import { imageDraftPartsToSceneUnits } from './imageDraftAdapter.mjs';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -683,7 +684,7 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Local image-to-3D service is unavailable.');
-      const nextScene = convertLegacyPartsToScene(data.parts, `ai-image-draft-${Date.now()}`);
+      const nextScene = convertLegacyPartsToScene(imageDraftPartsToSceneUnits(data), `ai-image-draft-${Date.now()}`);
       nextScene.name = `Image concept: ${aiImageFile.name.slice(0, 48)}`;
       setAiPreview(nextScene);
       setAiWarnings([
