@@ -615,3 +615,17 @@ test('clearing the typed fastener specification removes its evidence record', ()
   assert.equal(bolt.attributes.fastenerSpecification, undefined);
   assert.equal(bolt.attributeEvidence?.fastenerSpecification, undefined);
 });
+
+
+test('scene validation rejects measured fastener specification evidence without a linked source', () => {
+  const source = sceneWithFastener();
+  const next = applySceneCommand(source, {
+    type: 'entity.updateFastenerSpecification',
+    entityId: 'retaining-bolt',
+    specification: { threadDesignation: 'M6 × 1' },
+    evidenceStatus: 'observed'
+  });
+  const invalid = structuredClone(next);
+  invalid.entities.find(entity => entity.id === 'retaining-bolt').attributeEvidence.fastenerSpecification = { status: 'measured' };
+  assert.throws(() => validateScene(invalid), /measured evidence requires a linked source document/);
+});
