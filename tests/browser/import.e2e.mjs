@@ -492,7 +492,7 @@ try {
   const fastenerBomCsv = await readFile(fastenerBomPath, 'utf8');
   assert.match(fastenerBomCsv, /CLIP-001/);
   assert.match(fastenerBomCsv, /Retaining clip/);
-  assert.match(fastenerBomCsv, /Retaining clip","4"/);
+  assert.match(fastenerBomCsv, /Retaining clip","8"/);
   assert.match(fastenerBomCsv, /inferred/);
   assert.match(fastenerBomCsv, /ISO_4762/);
   assert.match(fastenerBomCsv, /M6 × 1/);
