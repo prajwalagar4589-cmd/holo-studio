@@ -516,7 +516,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Invalid request size")
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts", "conversation_history"}:
-                    raise ValueError("Expected JSON object with prompt, model and optional base_parts")
+                    raise ValueError("Expected JSON object with prompt, model and optional base_parts and conversation_history")
                 result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"), data.get("conversation_history"))
                 return self.respond(200, result)
             if self.path == "/image/draft":
