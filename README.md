@@ -723,3 +723,8 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 - The workspace can export a CSV diff between the current scene and the immediately previous undoable scene revision.
 - Comparison is component-ID based, so adding a duplicate component does not falsely mark every existing grouped BOM member as modified. Added, removed and modified part/fastener records show before/after part number, material, hierarchy, evidence, linked sources and typed fastener specification.
 - The export is a review aid, not a formal engineering change order. It compares the two current snapshots and does not yet provide approval/sign-off workflow or multi-revision history browsing.
+
+### Component and nested assembly BOM quantities — 25 December 2026
+- Parts/fasteners can store a whole-number quantity per modeled component; assemblies can store a whole-number instance multiplier. Both are undoable and bounded to 1–1,000,000.
+- BOM quantity is calculated as component quantity × every ancestor assembly multiplier. Nested multipliers, grouped rows and total summaries are checked for safe-integer overflow.
+- The BOM revision diff reports effective quantity changes, including when an assembly multiplier changes for all descendants.
