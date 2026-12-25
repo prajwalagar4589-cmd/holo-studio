@@ -13,7 +13,7 @@ import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { buildSceneBom, sceneBomSummary, serializeSceneBomCsv } from './domain/manufacturing/sceneBom.mjs';
-import { buildInspectionReport, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
+import { buildInspectionReport, filterInspectionAnnotations, serializeInspectionReportCsv } from './domain/manufacturing/inspectionReport.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { createSurfaceDistanceMeasurement } from './domain/measurement/surfaceDistance.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
@@ -149,6 +149,8 @@ function App() {
   const [materialSourceRefs, setMaterialSourceRefs] = useState<string[]>([]);
   const [annotationDraft, setAnnotationDraft] = useState('');
   const [annotationSeverity, setAnnotationSeverity] = useState('info');
+  const [annotationSeverityFilter, setAnnotationSeverityFilter] = useState('all');
+  const [annotationStatusFilter, setAnnotationStatusFilter] = useState('all');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
   const [variants, setVariants] = useState<any[]>([]);
@@ -925,6 +927,7 @@ function App() {
   const selectedPart = scene.entities.find((entity: any) => (entity.kind === 'part' || entity.kind === 'fastener') && entity.id === selected);
   const selectedSourceDocuments = scene.assets.filter((asset: any) => asset.kind === 'source_document');
   const selectedAnnotations = selectedPart ? scene.entities.filter((entity: any) => entity.kind === 'annotation' && scene.relationships.some((relationship: any) => relationship.kind === 'references' && relationship.from === entity.id && relationship.to === selectedPart.id)) : [];
+  const visibleSelectedAnnotations = filterInspectionAnnotations(selectedAnnotations, { severity: annotationSeverityFilter, status: annotationStatusFilter });
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
@@ -934,6 +937,8 @@ function App() {
     setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
     setAnnotationDraft('');
     setAnnotationSeverity('info');
+    setAnnotationSeverityFilter('all');
+    setAnnotationStatusFilter('all');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
@@ -1641,7 +1646,19 @@ function App() {
               <option value="critical">Critical</option>
             </select>
             <button className="secondary small" onClick={addInspectionAnnotation} disabled={!annotationDraft.trim()}>Add inspection note</button>
-            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : selectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
+            {selectedAnnotations.length === 0 ? <p className="muted">No inspection notes for this component yet.</p> : <>
+              <div className="button-row">
+                <label className="field-label" htmlFor="inspection-filter-severity">Filter severity</label>
+                <select id="inspection-filter-severity" aria-label="Filter inspection notes by severity" value={annotationSeverityFilter} onChange={(event) => setAnnotationSeverityFilter(event.target.value)}>
+                  <option value="all">All severities</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Information</option>
+                </select>
+                <label className="field-label" htmlFor="inspection-filter-status">Filter status</label>
+                <select id="inspection-filter-status" aria-label="Filter inspection notes by status" value={annotationStatusFilter} onChange={(event) => setAnnotationStatusFilter(event.target.value)}>
+                  <option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option>
+                </select>
+              </div>
+              <p className="muted">Showing {visibleSelectedAnnotations.length} of {selectedAnnotations.length} notes.</p>
+              {visibleSelectedAnnotations.length === 0 ? <p className="muted">No notes match these filters.</p> : visibleSelectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
               <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
               <p>{annotation.attributes.text}</p>
               <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
@@ -1650,6 +1667,7 @@ function App() {
                 <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
               </div>
             </article>)}
+            </>}
             <p className="muted">Notes are attached to this component in the scene and remain separate from engineering certification or automated safety decisions.</p>
           </section>
           <dl>
