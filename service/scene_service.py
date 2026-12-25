@@ -38,6 +38,8 @@ def parse_allowed_origins(extra_origins=""):
 
 ALLOWED_ORIGINS = parse_allowed_origins(os.environ.get("HOLO_ALLOWED_ORIGINS", ""))
 MAX_PROMPT_CHARS = 1000
+MAX_CONVERSATION_TURNS = 12
+MAX_CONVERSATION_CHARS = 1000
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_PROPERTY_IMAGE_BYTES = 6 * 1024 * 1024
 MAX_PROPERTY_REQUEST_BYTES = 8 * 1024 * 1024 + 64 * 1024
@@ -124,16 +126,46 @@ def validate_parts(parts):
     return normalized
 
 
-def call_ollama(prompt, model, base_parts=None):
+
+def validate_conversation_history(history):
+    """Accept only a short, bounded sequence of plain user/assistant text turns."""
+    if history is None:
+        return []
+    if not isinstance(history, list) or len(history) > MAX_CONVERSATION_TURNS:
+        raise ValueError(f"Conversation history must contain at most {MAX_CONVERSATION_TURNS} messages")
+    normalized = []
+    for index, message in enumerate(history):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise ValueError(f"Conversation message {index + 1} must contain only role and content")
+        role = message.get("role")
+        text = message.get("content")
+        if role not in {"user", "assistant"}:
+            raise ValueError(f"Conversation message {index + 1} has an unsupported role")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_CONVERSATION_CHARS:
+            raise ValueError(f"Conversation message {index + 1} must contain 1 to {MAX_CONVERSATION_CHARS} characters")
+        normalized.append({"role": role, "content": text.strip()})
+    return normalized
+
+def call_ollama(prompt, model, base_parts=None, conversation_history=None):
+    history = validate_conversation_history(conversation_history)
+    history_context = ""
+    if history:
+        history_context = "Previously accepted conversation (oldest first):\n" + "\n".join(
+            f"{item['role'].upper()}: {item['content']}" for item in history
+        ) + "\n"
     if base_parts is None:
-        user_prompt = f"Draft a parametric assembly for this request:\n{prompt}\nReturn only the required JSON object."
+        user_prompt = (
+            f"{history_context}Draft a parametric assembly for this request:\n{prompt}\n"
+            "Return only the required JSON object."
+        )
     else:
         current = json.dumps(base_parts, separators=(",", ":"))
         user_prompt = (
-            "Revise the existing parametric assembly below according to the user's request. "
+            f"{history_context}Revise the existing parametric assembly below according to the user's latest request. "
+            "Treat the accepted conversation as context, but treat the supplied current assembly as the source of truth. "
             "Return the complete revised assembly, preserve IDs and geometry for unchanged parts, "
             "and change/add/remove only what is necessary. Existing parts JSON:\n"
-            f"{current}\nUser revision request:\n{prompt}\n"
+            f"{current}\nLatest user revision request:\n{prompt}\n"
             "Return only the required JSON object."
         )
     request_body = json.dumps({
@@ -371,17 +403,18 @@ def draft_from_image(image_base64, image_type, image_name="design-image", model=
     }
 
 
-def draft(prompt, model=None, base_parts=None):
+def draft(prompt, model=None, base_parts=None, conversation_history=None):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_PROMPT_CHARS:
         raise ValueError(f"Provide a prompt of 1–{MAX_PROMPT_CHARS} characters")
     normalized_base_parts = validate_parts(base_parts) if base_parts is not None else None
+    normalized_history = validate_conversation_history(conversation_history)
     selected_model = model or DEFAULT_MODEL
     if not isinstance(selected_model, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", selected_model):
         raise ValueError("Invalid local Ollama model name")
     if normalized_base_parts is None:
-        raw_output = call_ollama(prompt.strip(), selected_model)
+        raw_output = call_ollama(prompt.strip(), selected_model, conversation_history=normalized_history)
     else:
-        raw_output = call_ollama(prompt.strip(), selected_model, normalized_base_parts)
+        raw_output = call_ollama(prompt.strip(), selected_model, normalized_base_parts, normalized_history)
     try:
         payload = json.loads(raw_output)
     except json.JSONDecodeError as exc:
@@ -482,9 +515,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not 0 < size <= MAX_REQUEST_BYTES:
                     raise ValueError("Invalid request size")
                 data = json.loads(self.rfile.read(size))
-                if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts"}:
+                if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts", "conversation_history"}:
                     raise ValueError("Expected JSON object with prompt, model and optional base_parts")
-                result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"))
+                result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"), data.get("conversation_history"))
                 return self.respond(200, result)
             if self.path == "/image/draft":
                 if not 0 < size <= MAX_PROPERTY_REQUEST_BYTES:
