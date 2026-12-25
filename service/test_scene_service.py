@@ -323,6 +323,27 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
         self.assertEqual(result, expected)
         vision.assert_called_once_with(payload["image_base64"], "image/png", "bracket.png", "gemma3:4b", 120)
 
+    def test_configured_hosted_origin_can_pass_private_network_preflight(self):
+        from http.client import HTTPConnection
+        origin = "https://holo-studio-preview.onrender.com"
+        configured = set(scene_service.ALLOWED_ORIGINS) | {origin}
+        with patch.object(scene_service, "ALLOWED_ORIGINS", configured):
+            connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+            try:
+                connection.request("OPTIONS", "/image/draft", headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "content-type",
+                    "Access-Control-Request-Private-Network": "true"
+                })
+                response = connection.getresponse()
+                response.read()
+                self.assertEqual(response.status, 204)
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), origin)
+                self.assertEqual(response.getheader("Access-Control-Allow-Private-Network"), "true")
+            finally:
+                connection.close()
+
     def test_private_network_preflight_is_allowed_only_for_trusted_origin(self):
         from http.client import HTTPConnection
         connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
@@ -419,6 +440,29 @@ class ConversationHistoryTests(unittest.TestCase):
         ]
         self.assertEqual(scene_service.validate_conversation_history(history), history)
 
+    @patch("scene_service.urlopen")
+    def test_local_model_prompt_includes_only_accepted_conversation_context(self, urlopen_mock):
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, _limit):
+                return json.dumps({"response": json.dumps({"parts": scene_service.PEN})}).encode("utf-8")
+
+        urlopen_mock.return_value = Response()
+        history = [
+            {"role": "user", "content": "Design a shaft coupling"},
+            {"role": "assistant", "content": "Proposed housing and shaft."}
+        ]
+        scene_service.call_ollama("Add a spring", "llama3.1:latest", scene_service.PEN[:2], history)
+        request = urlopen_mock.call_args.args[0]
+        prompt = json.loads(request.data)["prompt"]
+        self.assertIn("Previously accepted conversation", prompt)
+        self.assertIn("USER: Design a shaft coupling", prompt)
+        self.assertIn("ASSISTANT: Proposed housing and shaft.", prompt)
+        self.assertIn("Latest user revision request:", prompt)
+
     def test_rejects_untrusted_or_oversized_conversation_messages(self):
         invalid_histories = [
             "not-a-list",
@@ -467,7 +511,7 @@ class LocalImageTo3DDraftTests(unittest.TestCase):
         prompt, model, image, system_prompt = vision.call_args.args
         self.assertEqual(model, "gemma3:4b")
         self.assertEqual(image, self.PNG_BYTES)
-        self.assertIn("120 mm", prompt)
+        self.assertIn("longest overall bounding-box extent of 120 mm", prompt)
         self.assertIn("simple parametric components", system_prompt)
 
     @patch("scene_service.call_ollama_vision", return_value=json.dumps(VALID_PARTS))
