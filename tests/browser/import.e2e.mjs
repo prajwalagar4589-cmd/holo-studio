@@ -126,6 +126,7 @@ try {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   let lastDraftPayload = null;
+  let lastImageDraftPayload = null;
   await page.route('**/api/draft', async route => {
     lastDraftPayload = route.request().postDataJSON();
     await route.fulfill({
@@ -140,6 +141,26 @@ try {
           { id: 'shaft', size: [0.8, 10, 0.8], position: [0, -11, 0], color: '#b8c1c8', material: 'Stainless steel' }
         ],
         warnings: [lastDraftPayload?.base_parts ? 'Mocked local revision response.' : 'Mocked local adapter response for UI contract testing.']
+      })
+    });
+  });
+
+  await page.route('**/api/image/draft', async route => {
+    lastImageDraftPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schemaVersion: 1,
+        source: 'ollama-local-vision',
+        model: 'gemma3:4b',
+        unitSystem: 'mm',
+        referenceDimensionMm: 120,
+        parts: [
+          { id: 'image_housing', shape: 'box', size: [40, 20, 12], position: [0, 0, 0], color: '#336699', material: 'ABS' },
+          { id: 'image_shaft', shape: 'cylinder', size: [5, 30, 5], position: [0, -20, 0], color: '#b8c1c8', material: 'Stainless steel' }
+        ],
+        warnings: ['Mocked local image-to-3D result for UI contract testing.']
       })
     });
   });
@@ -298,6 +319,18 @@ try {
   await driveModuleNode.waitFor();
   await page.getByRole('button', { name: 'Undo' }).click();
   await driveModuleNode.waitFor({ state: 'detached' });
+
+  // Image-to-3D sends the selected bytes to the local vision adapter and remains reviewable.
+  await page.getByLabel('Design image').setInputFiles(floorPlanPath);
+  await page.locator('#ai-image-reference-mm').fill('120');
+  await page.getByRole('button', { name: 'Generate 3D draft from image' }).click();
+  await page.locator('.ai-preview').waitFor({ state: 'visible' });
+  assert.equal(lastImageDraftPayload.image_type, 'image/png');
+  assert.equal(lastImageDraftPayload.model, 'gemma3:4b');
+  assert.equal(lastImageDraftPayload.reference_dimension_mm, 120);
+  assert.match(await page.locator('.ai-preview').innerText(), /2 parts/);
+  await page.getByRole('button', { name: 'Discard draft' }).click();
+  await page.getByText(/AI concept discarded/).waitFor();
 
   // Refinement sends the current validated parts as context and remains discardable.
   await page.locator('input[aria-label="Refine current assembly"]').check();
