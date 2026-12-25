@@ -154,6 +154,8 @@ function App() {
   const [partMaterial, setPartMaterial] = useState('ABS');
   const [partNumberDraft, setPartNumberDraft] = useState('');
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
+  const [bomQuantityDraft, setBomQuantityDraft] = useState('1');
+  const [assemblyQuantityDraft, setAssemblyQuantityDraft] = useState('1');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [partNumberSourceRefs, setPartNumberSourceRefs] = useState<string[]>([]);
@@ -1048,6 +1050,7 @@ function App() {
   useEffect(() => {
     setPartNumberDraft(selectedPart?.attributes.partNumber ?? '');
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
+    setBomQuantityDraft(String(selectedPart?.attributes?.quantity ?? 1));
     setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
     setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
@@ -1067,6 +1070,7 @@ function App() {
     setAnnotationSeverity('info');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|'), selectedPart?.attributes?.fastenerSpecification?.standard, selectedPart?.attributes?.fastenerSpecification?.threadDesignation, selectedPart?.attributes?.fastenerSpecification?.nominalDiameterMm, selectedPart?.attributes?.fastenerSpecification?.lengthMm, selectedPart?.attributes?.fastenerSpecification?.grade, selectedPart?.attributes?.fastenerSpecification?.finish, selectedPart?.attributeEvidence?.fastenerSpecification?.status, selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
+  useEffect(() => setAssemblyQuantityDraft(String(selectedAssembly?.attributes?.quantity ?? 1)), [selectedAssembly?.id, selectedAssembly?.attributes?.quantity]);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
     : false;
@@ -1335,12 +1339,28 @@ function App() {
         partNumberEvidenceStatus,
         materialEvidenceStatus,
         partNumberSourceRefs,
-        materialSourceRefs
+        materialSourceRefs,
+        quantity: bomQuantityDraft === '' ? null : Number(bomQuantityDraft)
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save part metadata.');
+    }
+  }
+
+  function saveAssemblyQuantity() {
+    if (!selectedAssembly) return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updateAssemblyQuantity',
+        entityId: selectedAssembly.id,
+        quantity: assemblyQuantityDraft === '' ? null : Number(assemblyQuantityDraft)
+      });
+      setHistory(current => [...current, next]);
+      setStatus(`Saved ${selectedAssembly.name} assembly quantity ${assemblyQuantityDraft || 1}. Descendant part and fastener quantities are multiplied, including nested assemblies.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save assembly quantity.');
     }
   }
 
@@ -1812,6 +1832,8 @@ function App() {
               {bomMaterialDraft && !Object.prototype.hasOwnProperty.call(MATERIALS, bomMaterialDraft) && <option value={bomMaterialDraft}>{bomMaterialDraft} · existing</option>}
               {Object.keys(MATERIALS).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
+            <label className="field-label" htmlFor="bom-quantity">Quantity per modeled component</label>
+            <input id="bom-quantity" type="number" min="1" max="1000000" step="1" value={bomQuantityDraft} onChange={(event) => setBomQuantityDraft(event.target.value)} />
             <h5>Source documents</h5>
             <p className="muted">Attach a drawing, datasheet or supplier document (PDF, image, CSV, JSON, STEP or DXF). Files up to 2 MB each (4 MB total per scene) are embedded so they travel with the scene export.</p>
             <label className="field-label" htmlFor="bom-source-document">Attach source document</label>
@@ -1963,6 +1985,13 @@ function App() {
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
       </button>
     </nav>
+    {selectedAssembly && <section className="assembly-quantity-editor">
+      <h3>Assembly BOM quantity</h3>
+      <label className="field-label" htmlFor="assembly-quantity">Instances of this assembly</label>
+      <input id="assembly-quantity" type="number" min="1" max="1000000" step="1" value={assemblyQuantityDraft} onChange={(event) => setAssemblyQuantityDraft(event.target.value)} />
+      <button onClick={saveAssemblyQuantity}>Save assembly quantity</button>
+      <p>Descendant part and fastener quantities are multiplied by this value, including nested assembly multipliers.</p>
+    </section>}
     <section className="part-create-panel" aria-label="Create primitive component">
       <div className="panel-heading"><div><h2>Build a component</h2><p>Create a new editable primitive directly in the current assembly. Dimensions and positions are entered in millimetres and stored in the scene's metre units.</p></div><span className="panel-kicker">MANUAL MODELLING</span></div>
       <div className="part-create-grid">
