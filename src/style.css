@@ -1,1 +1,7 @@
 :root{font-family:system-ui,sans-serif;color:#e1eff8;background:#0b1521}body{margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{margin:0;color:#a6e5ff}p{color:#a9c3d5}.viewport{height:58vh;min-height:320px;background:#102535;border:1px solid #31546b;border-radius:12px;overflow:hidden}nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button,select{font:inherit;color:inherit;background:#19374b;border:1px solid #416780;border-radius:6px;padding:9px 14px}button:disabled{opacity:.45}
+
+
+/* Armour blockout overlays */
+.viewport{position:relative}
+.scene-note{position:absolute;left:12px;top:12px;padding:7px 10px;border:1px solid #9c633a;border-radius:6px;background:#151b24dd;color:#ffd28a;font-size:11px;letter-spacing:.08em;pointer-events:none}
+.inspection{padding:8px 12px;border:1px solid #31546b;border-radius:7px;background:#102535;font-variant-numeric:tabular-nums}
