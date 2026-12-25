@@ -47,7 +47,7 @@ function App() {
     if (!exploded) return p.position;
     if (!armourMode) return explodedPosition(p, i, parts.length, true);
     const [x, y, z] = p.position;
-    const dy = y - 0.72;
+    const dy = y - 0.92;
     const length = Math.hypot(x, dy, z) || 1;
     return [x + (x / length) * 0.14, y + (dy / length) * 0.18, z + (z / length) * 0.14];
   }
@@ -83,7 +83,7 @@ function App() {
         <ambientLight intensity={1.25}/>
         <directionalLight position={[4,5,5]} intensity={2.2}/>
         <directionalLight position={[-4,2,-3]} intensity={0.8} color="#8acfff"/>
-        <gridHelper args={[4, 20, '#234c66', '#183346']} position={[0,-0.38,0]}/>
+        <gridHelper args={[4, 20, '#234c66', '#183346']} position={[0,0,0]}/>
         {parts.map(renderPart)}
       </Canvas>
       {armourMode && <div className="scene-note">PROVISIONAL BLOCKOUT · 1,800 mm target height · ESTIMATED GEOMETRY</div>}
