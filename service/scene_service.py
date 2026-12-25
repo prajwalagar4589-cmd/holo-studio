@@ -365,8 +365,8 @@ def draft_from_image(image_base64, image_type, image_name="design-image", model=
     if not valid_signature:
         raise ValueError("Image bytes do not match the declared PNG/JPEG/WebP type")
     scale_note = (
-        f"The user supplied one known reference dimension of {reference_dimension_mm:g} mm. "
-        "Use that single reference to estimate scale, and clearly warn that other dimensions remain approximate."
+        f"The user supplied the longest overall bounding-box extent of {reference_dimension_mm:g} mm. "
+        "Use it to scale the complete model extent and clearly warn that all individual dimensions remain approximate."
         if reference_dimension_mm is not None
         else "No known physical dimension was supplied. Keep consistent relative units and mark the scale as uncalibrated."
     )
