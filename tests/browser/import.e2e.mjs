@@ -282,6 +282,7 @@ try {
   assert.match(assemblyDiffCsv, /Effective quantity/);
   assert.match(assemblyDiffCsv, /"6"/);
   assert.match(assemblyDiffCsv, /"2"/);
+  await assemblyPanel.getByRole('button', { name: /housing/ }).click();
   await sourceRow.getByRole('button', { name: 'Remove' }).click();
   await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
   await sourceRow.getByRole('checkbox').first().evaluate(input => input.closest('label')?.click());
