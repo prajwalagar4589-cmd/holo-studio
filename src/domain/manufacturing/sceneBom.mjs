@@ -31,8 +31,10 @@ export function buildSceneBom(scene) {
     }
     const material = typeof rawMaterial === 'string' ? rawMaterial.trim() : '';
     const component = entity.name;
+    const fastenerSpec = entity.kind === 'fastener' ? (entity.attributes.fastenerSpecification ?? {}) : {};
+    const fastenerSpecKey = JSON.stringify(fastenerSpec);
     const groupingKey = partNumber
-      ? `part-number:${partNumber}|component:${component}|material:${material}`
+      ? `part-number:${partNumber}|component:${component}|material:${material}|fastener-spec:${fastenerSpecKey}`
       : `entity:${entity.id}`;
     let hierarchy = [];
     let current = entity;
@@ -60,7 +62,8 @@ export function buildSceneBom(scene) {
         partNumberEvidence,
         materialEvidence,
         partNumberSources: [],
-        materialSources: []
+        materialSources: [],
+        fastenerSpec
       };
       rowsByKey.set(groupingKey, row);
     }
@@ -91,7 +94,7 @@ export function sceneBomSummary(rows) {
 }
 
 export function serializeSceneBomCsv(rows) {
-  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Part number sources', 'Material sources', 'Entity IDs'];
+  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Fastener standard', 'Thread designation', 'Nominal diameter (mm)', 'Length (mm)', 'Fastener grade', 'Fastener finish', 'Part number sources', 'Material sources', 'Entity IDs'];
   const records = rows.map((row) => [
     row.partNumber,
     row.component,
@@ -100,6 +103,12 @@ export function serializeSceneBomCsv(rows) {
     row.hierarchyPath,
     row.partNumberEvidence,
     row.materialEvidence,
+    row.fastenerStandard ?? '',
+    row.threadDesignation ?? '',
+    row.nominalDiameterMm ?? '',
+    row.lengthMm ?? '',
+    row.fastenerGrade ?? '',
+    row.fastenerFinish ?? '',
     (row.partNumberSources ?? []).join('; '),
     (row.materialSources ?? []).join('; '),
     row.entityIds.join('; ')
