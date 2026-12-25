@@ -945,3 +945,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Run CI for per-component and nested assembly quantity editing, BOM multiplication, grouped rows, overflow handling and revision diff.
 - Define whether purchased kits, bulk consumables, optional components and alternate configurations need distinct quantity semantics; do not silently treat suppressed/optional parts as required quantity.
 - Add quantity-aware variant/configuration handling only after assembly configuration semantics are defined.
+
+- Run CI for inspection note severity/status filters and edit/save/cancel behavior on the integrated engineering branch. Confirm filters do not change inspection report contents and Undo restores note edits.
