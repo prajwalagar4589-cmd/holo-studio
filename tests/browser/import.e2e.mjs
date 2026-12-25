@@ -403,7 +403,7 @@ try {
   const fastenerNode = page.getByRole('button', { name: /Retaining clip/ });
   await fastenerNode.waitFor();
   await fastenerNode.click();
-  await page.getByLabel('Part number', { exact: true }).fill('CLIP-001');
+  await page.getByRole('textbox', { name: 'Part number' }).fill('CLIP-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
   await page.getByLabel('Part number evidence').selectOption('observed');
   await page.getByLabel('Physical material evidence').selectOption('inferred');
