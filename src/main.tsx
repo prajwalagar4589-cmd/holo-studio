@@ -137,6 +137,13 @@ function App() {
   const [selected, setSelected] = useState('');
   const [reparentTargetId, setReparentTargetId] = useState<string | null>(null);
   const [newAssemblyName, setNewAssemblyName] = useState('');
+  const [newPartName, setNewPartName] = useState('New component');
+  const [newPartShape, setNewPartShape] = useState('box');
+  const [newPartSizeMm, setNewPartSizeMm] = useState(['40', '20', '12']);
+  const [newPartPositionMm, setNewPartPositionMm] = useState(['0', '0', '0']);
+  const [newPartColor, setNewPartColor] = useState('#57c7e8');
+  const [newPartMaterial, setNewPartMaterial] = useState('ABS');
+  const [newPartParent, setNewPartParent] = useState('');
   useEffect(() => setReparentTargetId(null), [selected]);
   const [status, setStatus] = useState('');
   const [frameStats, setFrameStats] = useState<FrameSnapshot | null>(null);
@@ -1415,6 +1422,44 @@ function App() {
     }
   }
 
+
+  function createPrimitivePart() {
+    const name = newPartName.trim();
+    const sizeMm = newPartSizeMm.map(Number);
+    const positionMm = newPartPositionMm.map(Number);
+    if (!name) {
+      setStatus('Enter a component name before creating it.');
+      return;
+    }
+    if (sizeMm.some(value => !Number.isFinite(value) || value <= 0 || value > 1000000)) {
+      setStatus('Enter three positive component dimensions in millimetres (maximum 1,000,000 mm each).');
+      return;
+    }
+    if (positionMm.some(value => !Number.isFinite(value) || Math.abs(value) > 1000000)) {
+      setStatus('Enter finite component position coordinates within ±1,000,000 mm.');
+      return;
+    }
+    const entityId = `part-${crypto.randomUUID()}`;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.createPart',
+        entityId,
+        name,
+        shape: newPartShape,
+        size: sizeMm.map(value => value / 1000),
+        position: positionMm.map(value => value / 1000),
+        color: newPartColor,
+        material: newPartMaterial,
+        parentId: newPartParent || null
+      });
+      setHistory([...history, next]);
+      setSelected(entityId);
+      setStatus(`Created ${name} as an editable parametric component. Dimensions are user-entered and not independently measured; Undo is available.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not create the component.');
+    }
+  }
+
   function createSubassembly() {
     if (!selectedPart) return;
     const name = newAssemblyName.trim();
@@ -1767,6 +1812,20 @@ function App() {
         {gestureStatus === 'active' ? '● Camera ON — stop gestures' : gestureStatus === 'starting' ? 'Starting camera…' : gestureStatus === 'error' ? 'Retry camera gestures' : 'Enable camera gestures'}
       </button>
     </nav>
+    <section className="part-create-panel" aria-label="Create primitive component">
+      <div className="panel-heading"><div><h2>Build a component</h2><p>Create a new editable primitive directly in the current assembly. Dimensions and positions are entered in millimetres and stored in the scene's metre units.</p></div><span className="panel-kicker">MANUAL MODELLING</span></div>
+      <div className="part-create-grid">
+        <label>Component name<input aria-label="New component name" maxLength={200} value={newPartName} onChange={(event) => setNewPartName(event.target.value)} /></label>
+        <label>Primitive shape<select aria-label="New component shape" value={newPartShape} onChange={(event) => setNewPartShape(event.target.value)}><option value="box">Box</option><option value="cylinder">Cylinder</option><option value="frustum">Frustum</option><option value="sphere">Sphere</option></select></label>
+        {newPartSizeMm.map((value, index) => <label key={index}>Size {['A', 'B', 'C'][index]} (mm)<input aria-label={`New component size ${['A', 'B', 'C'][index]} mm`} type="number" min="0.01" max="1000000" step="any" value={value} onChange={(event) => setNewPartSizeMm(current => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} /></label>)}
+        {newPartPositionMm.map((value, index) => <label key={index}>Position {['X', 'Y', 'Z'][index]} (mm)<input aria-label={`New component position ${['X', 'Y', 'Z'][index]} mm`} type="number" min="-1000000" max="1000000" step="any" value={value} onChange={(event) => setNewPartPositionMm(current => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} /></label>)}
+        <label>Physical material<select aria-label="New component material" value={newPartMaterial} onChange={(event) => setNewPartMaterial(event.target.value)}>{Object.keys(MATERIALS).map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+        <label>Preview color<input aria-label="New component color" type="color" value={newPartColor} onChange={(event) => setNewPartColor(event.target.value)} /></label>
+        <label>Parent assembly<select aria-label="New component parent assembly" value={newPartParent} onChange={(event) => setNewPartParent(event.target.value)}><option value="">Top level</option>{assemblies.map((assembly: any) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}</select></label>
+        <button onClick={createPrimitivePart} disabled={!newPartName.trim()}>Add component to workspace</button>
+      </div>
+      <p className="muted">Cylinder requires Size A = Size C. Sphere requires all three sizes to match. Frustum uses A as top diameter, B as height and C as bottom diameter. User-entered values are not measurements.</p>
+    </section>
     <section className="ai-draft-panel">
       <div className="panel-heading">
         <div><h2>Local AI concept drafting</h2><p>Generate a preliminary parametric assembly using Ollama on this computer. No prompt is sent to a cloud model.</p></div>
