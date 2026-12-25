@@ -187,3 +187,50 @@ test('exports linked fastener specification source names in the BOM', () => {
   assert.match(csv, /Fastener specification sources/);
   assert.match(csv, /screw-datasheet\.pdf/);
 });
+
+
+test('multiplies per-component and nested assembly quantities in the BOM', () => {
+  const next = structuredClone(fixture);
+  const root = next.entities.find(entity => entity.id === 'pen-assembly');
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  root.attributes.quantity = 2;
+  body.attributes.quantity = 4;
+  const subassembly = {
+    id: 'drive-subassembly', kind: 'assembly', name: 'Drive subassembly',
+    parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: { quantity: 3 }
+  };
+  next.entities.push(subassembly);
+  next.relationships = next.relationships.filter(item => !(item.kind === 'contains' && item.from === 'pen-assembly' && item.to === 'pen-body'));
+  body.parentId = 'drive-subassembly';
+  next.relationships.push(
+    { id: 'rel-root-subassembly', kind: 'contains', from: 'pen-assembly', to: 'drive-subassembly' },
+    { id: 'rel-subassembly-body', kind: 'contains', from: 'drive-subassembly', to: 'pen-body' }
+  );
+  const rows = buildSceneBom(next);
+  const bodyRow = rows.find(row => row.component === 'Barrel');
+  const refillRow = rows.find(row => row.component === 'Refill');
+  assert.equal(bodyRow.quantity, 24, '4 component instances × 3 subassemblies × 2 top-level assemblies');
+  assert.equal(refillRow.quantity, 2, '1 refill × 2 top-level assemblies');
+  assert.equal(sceneBomSummary(rows).quantity, 26);
+});
+
+test('rejects BOM quantity multiplication and totals outside the safe integer range', () => {
+  const next = structuredClone(fixture);
+  next.entities.find(entity => entity.id === 'pen-assembly').attributes.quantity = 1000000;
+  next.entities.find(entity => entity.id === 'pen-body').attributes.quantity = 1000000;
+  const subassembly = {
+    id: 'deep-assembly', kind: 'assembly', name: 'Deep assembly', parentId: 'pen-assembly',
+    transform: { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    attributes: { quantity: 1000000 }
+  };
+  next.entities.push(subassembly);
+  next.entities.find(entity => entity.id === 'pen-body').parentId = 'deep-assembly';
+  next.relationships = next.relationships.filter(item => !(item.kind === 'contains' && item.from === 'pen-assembly' && item.to === 'pen-body'));
+  next.relationships.push(
+    { id: 'rel-deep-assembly', kind: 'contains', from: 'pen-assembly', to: 'deep-assembly' },
+    { id: 'rel-deep-body', kind: 'contains', from: 'deep-assembly', to: 'pen-body' }
+  );
+  assert.throws(() => buildSceneBom(next), /safe integer range/);
+});
