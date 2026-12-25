@@ -33,6 +33,7 @@ export function buildSceneBom(scene) {
     const component = entity.name;
     const fastenerSpec = entity.kind === 'fastener' ? (entity.attributes.fastenerSpecification ?? {}) : {};
     const fastenerSpecKey = JSON.stringify(fastenerSpec);
+    const fastenerSpecSources = (entity.attributeEvidence?.fastenerSpecification?.sourceRefs ?? []).map(id => sourceNameById.get(id) ?? id);
     const groupingKey = partNumber
       ? `part-number:${partNumber}|kind:${entity.kind}|component:${component}|material:${material}|fastener-spec:${fastenerSpecKey}`
       : `entity:${entity.id}`;
@@ -63,7 +64,8 @@ export function buildSceneBom(scene) {
         materialEvidence,
         partNumberSources: [],
         materialSources: [],
-        fastenerSpec
+        fastenerSpec,
+        fastenerSpecSources: []
       };
       rowsByKey.set(groupingKey, row);
     }
@@ -74,6 +76,7 @@ export function buildSceneBom(scene) {
     if (row.materialEvidence !== materialEvidence) row.materialEvidence = 'mixed';
     for (const source of partNumberSources) if (!row.partNumberSources.includes(source)) row.partNumberSources.push(source);
     for (const source of materialSources) if (!row.materialSources.includes(source)) row.materialSources.push(source);
+    for (const source of fastenerSpecSources) if (!row.fastenerSpecSources.includes(source)) row.fastenerSpecSources.push(source);
   }
 
   return [...rowsByKey.values()].map((row) => ({
@@ -85,6 +88,7 @@ export function buildSceneBom(scene) {
     lengthMm: row.fastenerSpec.lengthMm ?? '',
     fastenerGrade: row.fastenerSpec.grade ?? '',
     fastenerFinish: row.fastenerSpec.finish ?? '',
+    fastenerSpecSources: row.fastenerSpecSources,
     missingPartNumber: !row.partNumber,
     missingMaterial: !row.material
   }));
@@ -100,7 +104,7 @@ export function sceneBomSummary(rows) {
 }
 
 export function serializeSceneBomCsv(rows) {
-  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Fastener standard', 'Thread designation', 'Nominal diameter (mm)', 'Length (mm)', 'Fastener grade', 'Fastener finish', 'Part number sources', 'Material sources', 'Entity IDs'];
+  const header = ['Part number', 'Component', 'Quantity', 'Material', 'Hierarchy path', 'Part number evidence', 'Material evidence', 'Fastener standard', 'Thread designation', 'Nominal diameter (mm)', 'Length (mm)', 'Fastener grade', 'Fastener finish', 'Fastener specification sources', 'Part number sources', 'Material sources', 'Entity IDs'];
   const records = rows.map((row) => [
     row.partNumber,
     row.component,
@@ -115,6 +119,7 @@ export function serializeSceneBomCsv(rows) {
     row.lengthMm ?? '',
     row.fastenerGrade ?? '',
     row.fastenerFinish ?? '',
+    (row.fastenerSpecSources ?? []).join('; '),
     (row.partNumberSources ?? []).join('; '),
     (row.materialSources ?? []).join('; '),
     row.entityIds.join('; ')
