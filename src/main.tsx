@@ -143,6 +143,7 @@ function App() {
   const [bomMaterialDraft, setBomMaterialDraft] = useState('');
   const [partNumberEvidenceStatus, setPartNumberEvidenceStatus] = useState('observed');
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
+  const [pendingSourceRefs, setPendingSourceRefs] = useState<string[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -898,6 +899,7 @@ function App() {
     setBomMaterialDraft(selectedPart?.attributes.material ?? '');
     setPartNumberEvidenceStatus(selectedPart?.attributeEvidence?.partNumber?.status ?? 'observed');
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
+    setPendingSourceRefs([]);
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
@@ -1157,6 +1159,37 @@ function App() {
     }
   }
 
+  async function attachSourceDocument(file: File) {
+    if (!selectedPart) return;
+    const allowed = new Set(['application/pdf', 'image/png', 'image/jpeg', 'text/plain', 'text/csv']);
+    if (!allowed.has(file.type)) {
+      setStatus('Unsupported source file. Attach a PDF, PNG, JPEG, TXT or CSV document.');
+      return;
+    }
+    if (file.size <= 0 || file.size > 2 * 1024 * 1024) {
+      setStatus('Source documents must be between 1 byte and 2 MB.');
+      return;
+    }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const assetId = `source-${crypto.randomUUID()}`;
+      const dataUri = `data:${file.type};base64,${btoa(binary)}`;
+      const next = applySceneCommand(scene, {
+        type: 'asset.attachSourceDocument',
+        asset: { id: assetId, kind: 'source_document', name: file.name, uri: dataUri, mediaType: file.type, size: file.size }
+      });
+      setHistory([...history, next]);
+      setPendingSourceRefs(current => [...new Set([...current, assetId])]);
+      setStatus(`Attached ${file.name} to ${selectedPart.name}. Save BOM metadata to link it to the current part-number and material evidence fields. The document is embedded in the scene file.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not attach source document.');
+    }
+  }
+
   function savePartMetadata() {
     if (!selectedPart) return;
     try {
@@ -1168,7 +1201,8 @@ function App() {
         partNumberEvidenceStatus,
         materialEvidenceStatus,
         partNumberSourceRefs: selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? [],
-        materialSourceRefs: selectedPart.attributeEvidence?.material?.sourceRefs ?? []
+        materialSourceRefs: [...new Set([...(selectedPart.attributeEvidence?.material?.sourceRefs ?? []), ...pendingSourceRefs])],
+        partNumberSourceRefs: [...new Set([...(selectedPart.attributeEvidence?.partNumber?.sourceRefs ?? []), ...pendingSourceRefs])]
       });
       setHistory([...history, next]);
       setStatus(`Saved BOM metadata for ${selectedPart.name}. Part number evidence: ${partNumberEvidenceStatus}; material evidence: ${materialEvidenceStatus}. Undo is available.`);
@@ -1481,6 +1515,9 @@ function App() {
               <option value="ai_suggested">AI suggested</option>
               <option value="unknown">Unknown</option>
             </select>
+            <label className="field-label" htmlFor="bom-source-document">Attach source drawing / datasheet (PDF, PNG, JPEG, TXT, CSV · max 2 MB)</label>
+            <input id="bom-source-document" type="file" accept="application/pdf,image/png,image/jpeg,text/plain,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void attachSourceDocument(file); event.currentTarget.value = ''; }} />
+            {pendingSourceRefs.length > 0 && <p className="muted">{pendingSourceRefs.length} new source document(s) attached; save metadata to link them to both evidence fields.</p>}
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
