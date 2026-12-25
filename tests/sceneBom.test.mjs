@@ -234,3 +234,21 @@ test('rejects BOM quantity multiplication and totals outside the safe integer ra
   );
   assert.throws(() => buildSceneBom(next), /safe integer range/);
 });
+
+
+test('groups repeated BOM components using weighted per-part quantities and assembly multipliers', () => {
+  const next = withPartNumbers();
+  const root = next.entities.find(entity => entity.id === 'pen-assembly');
+  root.attributes.quantity = 4;
+  const body = next.entities.find(entity => entity.id === 'pen-body');
+  body.attributes.quantity = 3;
+  const copy = structuredClone(body);
+  copy.id = 'pen-body-copy';
+  copy.name = 'Barrel';
+  copy.attributes.quantity = 2;
+  next.entities.push(copy);
+  next.relationships.push({ id: 'rel-assembly-body-copy', kind: 'contains', from: 'pen-assembly', to: copy.id });
+  const row = buildSceneBom(next).find(item => item.partNumber === 'PEN-BODY-001');
+  assert.equal(row.quantity, 20, '(3 + 2) modeled units × 4 assembly instances');
+  assert.deepEqual(row.entityIds, ['pen-body', 'pen-body-copy']);
+});
