@@ -351,6 +351,24 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_accepts_bounded_conversation_history_from_browser(self):
+        history = [{"role": "user", "content": "Design a shaft coupling"}]
+        payload = {
+            "prompt": "Add a spring",
+            "model": "llama3.1:latest",
+            "base_parts": scene_service.PEN[:2],
+            "conversation_history": history
+        }
+        expected = {"schemaVersion": 1, "parts": scene_service.PEN, "warnings": []}
+        with patch("scene_service.draft", return_value=expected) as draft:
+            status, result = self.post(
+                json.dumps(payload),
+                {"Content-Type": "application/json", "Origin": "http://127.0.0.1:5173"}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(result, expected)
+        draft.assert_called_once_with(payload["prompt"], payload["model"], payload["base_parts"], history)
+
     def test_returns_429_when_local_inference_is_busy(self):
         from threading import BoundedSemaphore
         busy_slot = BoundedSemaphore(1)
