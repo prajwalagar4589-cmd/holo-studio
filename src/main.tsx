@@ -176,6 +176,8 @@ function App() {
   const [micLevel, setMicLevel] = useState(0);
   const [micMonitoring, setMicMonitoring] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
+  const [aiConversation, setAiConversation] = useState<any[]>([]);
+  const [aiConversationPending, setAiConversationPending] = useState<any[] | null>(null);
   const [aiImageFile, setAiImageFile] = useState<File | null>(null);
   const [aiImageReferenceMm, setAiImageReferenceMm] = useState('');
   const [aiModel, setAiModel] = useState('llama3.1:latest');
@@ -601,7 +603,9 @@ function App() {
     if (!aiPrompt.trim() || aiBusy) return;
     setAiBusy(true);
     setAiWarnings([]);
-    setStatus('Sending the design brief to local Ollama…');
+    setAiConversationPending(null);
+    const acceptedConversation = refineCurrent ? aiConversation : [];
+    setStatus('Sending the design brief and accepted refinement context to local Ollama…');
     try {
       const baseParts = refineCurrent
         ? scene.entities.filter((entity: any) => entity.kind === 'part' && Array.isArray(entity.attributes?.legacySize)).map((entity: any, index: number) => ({
@@ -617,13 +621,19 @@ function App() {
       const response = await fetch(localApiUrl('/draft'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel, base_parts: baseParts })
+        body: JSON.stringify({ prompt: aiPrompt.trim(), model: aiModel, base_parts: baseParts, conversation_history: acceptedConversation })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Local AI draft service is unavailable');
       const nextScene = convertLegacyPartsToScene(data.parts, `ai-draft-${Date.now()}`);
       nextScene.name = `AI concept: ${aiPrompt.trim().slice(0, 64)}`;
       setAiPreview(nextScene);
+      const assistantSummary = `Proposed ${data.parts.length} component(s): ${data.parts.map((part: any) => part.id).slice(0, 12).join(', ')}.`;
+      setAiConversationPending([
+        ...acceptedConversation,
+        { role: 'user', content: aiPrompt.trim() },
+        { role: 'assistant', content: assistantSummary }
+      ].slice(-12));
       setAiWarnings([
         ...(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []),
         'Concept geometry only. Source units are unspecified; dimensions, fit, strength and manufacturability are not verified.'
@@ -656,6 +666,7 @@ function App() {
     }
     setAiBusy(true);
     setAiWarnings([]);
+    setAiConversationPending(null);
     setStatus('Sending the selected image to local Gemma 3 for concept reconstruction…');
     try {
       const encoded = bytesToBase64(new Uint8Array(await aiImageFile.arrayBuffer()));
@@ -695,6 +706,8 @@ function App() {
   function acceptAIDraft() {
     if (!aiPreview) return;
     setHistory(current => [...current, aiPreview]);
+    if (aiConversationPending) setAiConversation(aiConversationPending);
+    setAiConversationPending(null);
     setAiPreview(null);
     setExploded(false);
     setSelected('');
@@ -702,9 +715,17 @@ function App() {
   }
 
   function rejectAIDraft() {
+    setAiConversationPending(null);
     setAiPreview(null);
     setAiWarnings([]);
     setStatus('AI concept discarded. The committed scene was not changed.');
+  }
+
+
+  function clearAIConversation() {
+    setAiConversation([]);
+    setAiConversationPending(null);
+    setStatus('Accepted AI refinement context cleared. The current scene is unchanged.');
   }
 
   function clearSurfaceMeasurement() {
@@ -1855,6 +1876,10 @@ function App() {
           <option value="gemma3:4b">gemma3:4b</option>
         </select>
         <label className="refine-toggle"><input aria-label="Refine current assembly" type="checkbox" checked={refineCurrent} onChange={(event) => setRefineCurrent(event.target.checked)} /> Refine current assembly</label>
+        {aiConversation.length > 0 && <div className="ai-conversation-context" aria-label="Accepted AI conversation history">
+          <div><strong>Accepted refinement context · {aiConversation.filter((message: any) => message.role === 'user').length} user turn(s)</strong><button className="secondary small" onClick={clearAIConversation}>Clear context</button></div>
+          {aiConversation.map((message: any, index: number) => <p key={index}><b>{message.role === 'user' ? 'You' : 'Draft'}</b> · {message.content}</p>)}
+        </div>}
         <button onClick={generateLocalAIDraft} disabled={!aiPrompt.trim() || aiBusy || gestureStatus === 'active' || gestureStatus === 'starting'}>{aiBusy ? 'Generating locally…' : refineCurrent ? 'Generate revision' : 'Generate concept'}</button>
         <span className="muted">Type your design brief. Local speech-to-text is a later integration; no browser cloud transcription is used.</span>
       </div>
