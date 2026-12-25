@@ -150,6 +150,9 @@ function App() {
   const [annotationDraft, setAnnotationDraft] = useState('');
   const [annotationSeverity, setAnnotationSeverity] = useState('info');
   const [annotationSeverityFilter, setAnnotationSeverityFilter] = useState('all');
+  const [annotationEditId, setAnnotationEditId] = useState<string | null>(null);
+  const [annotationEditDraft, setAnnotationEditDraft] = useState('');
+  const [annotationEditSeverity, setAnnotationEditSeverity] = useState('info');
   const [annotationStatusFilter, setAnnotationStatusFilter] = useState('all');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
@@ -939,6 +942,8 @@ function App() {
     setAnnotationSeverity('info');
     setAnnotationSeverityFilter('all');
     setAnnotationStatusFilter('all');
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
   }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
@@ -1287,6 +1292,37 @@ function App() {
       setStatus(`Added ${annotationSeverity} inspection note to ${selectedPart.name}. Undo is available.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not add the inspection note.');
+    }
+  }
+
+  function beginEditingInspectionAnnotation(annotation: any) {
+    setAnnotationEditId(annotation.id);
+    setAnnotationEditDraft(annotation.attributes.text);
+    setAnnotationEditSeverity(annotation.attributes.severity);
+  }
+
+  function cancelEditingInspectionAnnotation() {
+    setAnnotationEditId(null);
+    setAnnotationEditDraft('');
+  }
+
+  function saveEditedInspectionAnnotation(annotation: any) {
+    if (!annotationEditDraft.trim()) {
+      setStatus('Inspection note text cannot be empty.');
+      return;
+    }
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'annotation.update',
+        annotationId: annotation.id,
+        text: annotationEditDraft,
+        severity: annotationEditSeverity
+      });
+      setHistory(current => [...current, next]);
+      cancelEditingInspectionAnnotation();
+      setStatus('Updated inspection note. Undo is available.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update the inspection note.');
     }
   }
 
@@ -1659,13 +1695,27 @@ function App() {
               </div>
               <p className="muted">Showing {visibleSelectedAnnotations.length} of {selectedAnnotations.length} notes.</p>
               {visibleSelectedAnnotations.length === 0 ? <p className="muted">No notes match these filters.</p> : visibleSelectedAnnotations.map((annotation: any) => <article className="inspection-note" key={annotation.id}>
-              <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
-              <p>{annotation.attributes.text}</p>
-              <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
-              <div className="button-row">
-                <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
-                <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
-              </div>
+              {annotationEditId === annotation.id ? <>
+                <label className="field-label" htmlFor={`inspection-edit-text-${annotation.id}`}>Edit note</label>
+                <textarea id={`inspection-edit-text-${annotation.id}`} aria-label="Edit inspection note text" maxLength={1000} value={annotationEditDraft} onChange={(event) => setAnnotationEditDraft(event.target.value)} />
+                <label className="field-label" htmlFor={`inspection-edit-severity-${annotation.id}`}>Edit severity</label>
+                <select id={`inspection-edit-severity-${annotation.id}`} aria-label="Edit inspection note severity" value={annotationEditSeverity} onChange={(event) => setAnnotationEditSeverity(event.target.value)}>
+                  <option value="info">Information</option><option value="warning">Warning</option><option value="critical">Critical</option>
+                </select>
+                <div className="button-row">
+                  <button className="secondary small" onClick={() => saveEditedInspectionAnnotation(annotation)} disabled={!annotationEditDraft.trim()}>Save note changes</button>
+                  <button className="secondary small" onClick={cancelEditingInspectionAnnotation}>Cancel edit</button>
+                </div>
+              </> : <>
+                <div className="inspection-note-heading"><b>{annotation.attributes.severity.toUpperCase()}</b><span>{annotation.attributes.status}</span></div>
+                <p>{annotation.attributes.text}</p>
+                <small>{new Date(annotation.attributes.createdAt).toLocaleString()}</small>
+                <div className="button-row">
+                  <button className="secondary small" onClick={() => beginEditingInspectionAnnotation(annotation)}>Edit note</button>
+                  <button className="secondary small" onClick={() => updateInspectionAnnotation(annotation, { status: annotation.attributes.status === 'open' ? 'resolved' : 'open' })}>{annotation.attributes.status === 'open' ? 'Resolve note' : 'Reopen note'}</button>
+                  <button className="secondary small" onClick={() => deleteInspectionAnnotation(annotation)}>Delete note</button>
+                </div>
+              </>}
             </article>)}
             </>}
             <p className="muted">Notes are attached to this component in the scene and remain separate from engineering certification or automated safety decisions.</p>
