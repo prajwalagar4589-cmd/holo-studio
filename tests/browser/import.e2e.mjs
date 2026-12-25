@@ -264,7 +264,7 @@ try {
   await assemblyNode.click();
   await page.getByLabel('Instances of this assembly').fill('2');
   await page.getByRole('button', { name: 'Save assembly quantity' }).click();
-  await page.getByText(/Descendant part and fastener quantities are multiplied/).waitFor();
+  await page.getByText(/Saved Imported legacy assembly assembly quantity 2/).waitFor();
   const multipliedBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const multipliedBomDownload = await multipliedBomDownloadPromise;
