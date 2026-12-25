@@ -297,7 +297,13 @@ try {
   await fastenerNode.click();
   await page.getByLabel('Part number', { exact: true }).fill('CLIP-001');
   await page.getByLabel('Physical material', { exact: true }).selectOption('ABS');
-  await page.getByLabel('Part number evidence').selectOption('observed');
+  await page.locator('#bom-source-document').setInputFiles({
+    name: 'retaining-clip-datasheet.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\\n% Holo Studio E2E source document\\n')
+  });
+  await page.getByText(/Attached retaining-clip-datasheet.pdf to Retaining clip/).waitFor();
+  await page.getByLabel('Part number evidence').selectOption('measured');
   await page.getByLabel('Physical material evidence').selectOption('inferred');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for Retaining clip/).waitFor();
@@ -309,7 +315,7 @@ try {
   const fastenerBomCsv = await readFile(fastenerBomPath, 'utf8');
   assert.match(fastenerBomCsv, /CLIP-001/);
   assert.match(fastenerBomCsv, /Retaining clip/);
-  assert.match(fastenerBomCsv, /inferred/);
+  assert.match(fastenerBomCsv, /inferred/);\n  assert.match(fastenerBomCsv, /measured/);
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
