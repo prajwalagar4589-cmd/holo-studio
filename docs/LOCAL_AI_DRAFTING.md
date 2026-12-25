@@ -55,3 +55,10 @@ The Render service hosts only the static browser UI. In a production Vite build,
     py -3 service/scene_service.py
 
 Replace the origin with the actual Render hostname or custom domain. Do not use wildcard origins. The browser may ask permission for the hosted site to access local-network services. AI works only when Ollama and the companion are running on the same computer as the browser.
+
+
+## Accepted conversational refinement
+
+Text drafting keeps a bounded history of accepted user/assistant turns (up to 12 messages) and sends that context with the current supported assembly when Refine current assembly is enabled. A proposed revision is not added to the accepted history until the user accepts it; discarding a proposal leaves both the committed scene and accepted conversation unchanged. The user can clear the context independently of the scene.
+
+Only plain user/assistant text is accepted by the local service. System-role messages, extra fields, empty messages and oversized histories are rejected. The current validated assembly remains the source of truth for geometry.
