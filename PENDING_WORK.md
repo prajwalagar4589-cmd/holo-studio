@@ -929,3 +929,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Connect Render to branch codex/engineering-ai-deployment-ready, create the Blueprint service, verify /health and test the hosted UI over HTTPS.
 - Start the local companion with HOLO_ALLOWED_ORIGINS set to the exact Render origin. Verify browser local-network permission, text/image/property AI calls and camera access from the same computer.
 - Keep the PR in draft until those manual gates are recorded. Do not claim production/customer readiness.
+
+### Manufacturing R&D — typed fastener specification validation
+- Run CI for fastener standard/thread/dimension/grade/finish editing, source evidence, BOM export and scene round-trip.
+- Review standard applicability by fastener family (bolt, screw, nut, washer) before expanding the allowlist; do not let a standard be selected for an incompatible component type.
+- Add validated unit-aware diameter/length entry and display in the scene's declared units; current fields are explicitly millimetres.
+- Keep actual helical thread geometry, tolerance classes, torque/preload, material certificates and compliance assessment separate from these metadata fields.
