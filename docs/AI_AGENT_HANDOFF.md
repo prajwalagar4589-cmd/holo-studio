@@ -877,3 +877,8 @@ Append a new entry using this template:
 - BOM computes effective quantity as per-part/fastener quantity multiplied by every ancestor assembly quantity. Grouped row sums and scene totals reject unsafe integer overflow.
 - BOM revision diff tracks effective quantity, so changing a nested assembly multiplier marks every affected descendant component.
 - Inspector now edits per-component quantity and selected assembly instance count. Browser E2E covers part quantity, root assembly multiplication, BOM CSV and revision diff. CI pending.
+
+## 25 December 2026 — Inspection note triage and editing
+- Added a pure allowlisted filter helper and selected-component severity/status controls with AND semantics and match counts. Filtering never mutates the scene or omits records from inspection-report export.
+- Added in-place note text/severity editing through the undoable `annotation.update` command. Cancel discards local edits; resolve/reopen remains separate. Selection changes reset filters and edit drafts.
+- Unit and browser E2E cover combined filters, resolve/reopen, edit/save and delete. CI pending.
