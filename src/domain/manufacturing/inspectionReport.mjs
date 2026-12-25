@@ -62,6 +62,7 @@ export function serializeInspectionReportCsv(rows) {
 /** Filter inspection annotations without mutating the source scene entities. */
 export function filterInspectionAnnotations(annotations, filters = {}) {
   if (!Array.isArray(annotations)) throw new TypeError('annotations must be an array');
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters)) throw new TypeError('filters must be an object');
   const severity = filters.severity ?? 'all';
   const status = filters.status ?? 'all';
   if (!['all', 'info', 'warning', 'critical'].includes(severity)) {
