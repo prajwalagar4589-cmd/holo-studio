@@ -412,9 +412,15 @@ def draft(prompt, model=None, base_parts=None, conversation_history=None):
     if not isinstance(selected_model, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", selected_model):
         raise ValueError("Invalid local Ollama model name")
     if normalized_base_parts is None:
-        raw_output = call_ollama(prompt.strip(), selected_model, conversation_history=normalized_history)
+        raw_output = (
+            call_ollama(prompt.strip(), selected_model, conversation_history=normalized_history)
+            if normalized_history else call_ollama(prompt.strip(), selected_model)
+        )
     else:
-        raw_output = call_ollama(prompt.strip(), selected_model, normalized_base_parts, normalized_history)
+        raw_output = (
+            call_ollama(prompt.strip(), selected_model, normalized_base_parts, normalized_history)
+            if normalized_history else call_ollama(prompt.strip(), selected_model, normalized_base_parts)
+        )
     try:
         payload = json.loads(raw_output)
     except json.JSONDecodeError as exc:
@@ -517,7 +523,10 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts", "conversation_history"}:
                     raise ValueError("Expected JSON object with prompt, model and optional base_parts and conversation_history")
-                result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"), data.get("conversation_history"))
+                if "conversation_history" in data:
+                    result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"), data.get("conversation_history"))
+                else:
+                    result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"))
                 return self.respond(200, result)
             if self.path == "/image/draft":
                 if not 0 < size <= MAX_PROPERTY_REQUEST_BYTES:
