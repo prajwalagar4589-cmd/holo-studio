@@ -67,6 +67,20 @@ function SceneRig({ gestureRef }: { gestureRef: React.MutableRefObject<{ camera:
 
 extend({ OrbitControls: OrbitControlsImpl });
 
+// Three r170 OrbitControls is an ES class; R3F extend would call it as a plain
+// function ("Class constructor ... cannot be invoked without 'new'"), blanking
+// the whole app. Wire it imperatively instead, mirroring PropertyViewport.
+function OrbitControlsView() {
+  const { camera, gl, set } = useThree() as any;
+  const controls = useMemo(() => new OrbitControlsImpl(camera as any, gl.domElement), [camera, gl]);
+  useEffect(() => {
+    set({ controls });
+    return () => { controls.dispose(); set({ controls: null }); };
+  }, [controls, set]);
+  useFrame(() => controls.update());
+  return null;
+}
+
 function CameraRig({ autoRotate, viewRequest, focusRequest }: {
   autoRotate: boolean;
   viewRequest: { view: string; centre: [number, number, number]; dist: number; nonce: number } | null;
@@ -1163,7 +1177,7 @@ function App() {
           <SceneRig gestureRef={gestureSceneRef} />
           <FrameStats onSample={setFrameStats} />
           <CameraRig autoRotate={autoRotate} viewRequest={viewRequest} focusRequest={focusRequest} />
-          <OrbitControls makeDefault />
+          <OrbitControlsView />
           <ambientLight intensity={1.5} />
           <directionalLight position={[4, 5, 5]} intensity={2} />
           <gridHelper args={[12, 12, '#234c66', '#183346']} position={[0, -3, 0]} />
