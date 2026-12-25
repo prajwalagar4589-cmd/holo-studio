@@ -4,25 +4,46 @@ import json
 import math
 import os
 import re
+from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 OLLAMA_GENERATE_URL = "http://127.0.0.1:11434/api/generate"
 DEFAULT_MODEL = os.environ.get("HOLO_OLLAMA_MODEL", "llama3.1:latest")
 ALLOWED_MATERIALS = {"ABS", "Nylon", "Polycarbonate", "Aluminium", "Stainless steel", "Brass"}
-ALLOWED_ORIGINS = {
+LOCAL_ALLOWED_ORIGINS = {
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",
     "http://127.0.0.1:4173",
 }
+
+
+def parse_allowed_origins(extra_origins=""):
+    """Add explicitly configured HTTPS origins without permitting wildcards or paths."""
+    allowed = set(LOCAL_ALLOWED_ORIGINS)
+    for candidate in extra_origins.split(","):
+        origin = candidate.strip()
+        if not origin:
+            continue
+        parsed = urlsplit(origin)
+        if (parsed.scheme in {"http", "https"} and parsed.netloc
+                and parsed.path == "" and not parsed.query and not parsed.fragment
+                and parsed.username is None and parsed.password is None):
+            allowed.add(origin)
+    return allowed
+
+
+ALLOWED_ORIGINS = parse_allowed_origins(os.environ.get("HOLO_ALLOWED_ORIGINS", ""))
 MAX_PROMPT_CHARS = 1000
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_PROPERTY_IMAGE_BYTES = 6 * 1024 * 1024
 MAX_PROPERTY_REQUEST_BYTES = 8 * 1024 * 1024 + 64 * 1024
 MAX_PARTS = 30
 MAX_OLLAMA_RESPONSE_BYTES = 2 * 1024 * 1024
+MODEL_INFERENCE_SEMAPHORE = BoundedSemaphore(1)
 
 SYSTEM_PROMPT = """You are a mechanical concept-design assistant for Holo Studio.
 Create a preliminary parametric assembly using only simple frustum, cylinder, box and sphere parts.
@@ -308,6 +329,30 @@ def draft(prompt, model=None, base_parts=None):
     }
 
 
+def is_allowed_request_origin(origin):
+    """Allow non-browser local clients, but reject every untrusted browser origin."""
+    return origin is None or origin in ALLOWED_ORIGINS
+
+
+def is_json_content_type(content_type):
+    """Accept JSON with optional parameters; reject form and text submissions."""
+    return isinstance(content_type, str) and content_type.split(";", 1)[0].strip().lower() == "application/json"
+
+
+class ModelBusyError(Exception):
+    """Raised when another local inference is already consuming the model."""
+
+
+def run_model_inference(operation, *args, **kwargs):
+    """Permit one expensive local inference at a time; fail fast under contention."""
+    if not MODEL_INFERENCE_SEMAPHORE.acquire(blocking=False):
+        raise ModelBusyError("A local AI request is already running. Wait for it to finish and try again.")
+    try:
+        return operation(*args, **kwargs)
+    finally:
+        MODEL_INFERENCE_SEMAPHORE.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     def _cors(self):
         origin = self.headers.get("Origin")
@@ -316,17 +361,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Max-Age", "600")
+            if self.headers.get("Access-Control-Request-Private-Network", "").lower() == "true":
+                self.send_header("Access-Control-Allow-Private-Network", "true")
 
     def respond(self, status, data):
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
         self._cors()
         self.send_header("Content-Type", "application/json")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        origin = self.headers.get("Origin")
+        if not is_allowed_request_origin(origin):
+            return self.respond(403, {"error": "Untrusted request origin"})
         self.send_response(204)
         self._cors()
         self.end_headers()
@@ -337,6 +390,11 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(404, {"error": "Not found"})
 
     def do_POST(self):
+        origin = self.headers.get("Origin")
+        if not is_allowed_request_origin(origin):
+            return self.respond(403, {"error": "Untrusted request origin"})
+        if not is_json_content_type(self.headers.get("Content-Type", "")):
+            return self.respond(415, {"error": "Content-Type must be application/json"})
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if self.path == "/draft":
@@ -345,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict) or set(data) - {"prompt", "model", "base_parts"}:
                     raise ValueError("Expected JSON object with prompt, model and optional base_parts")
-                result = draft(data.get("prompt"), data.get("model"), data.get("base_parts"))
+                result = run_model_inference(draft, data.get("prompt"), data.get("model"), data.get("base_parts"))
                 return self.respond(200, result)
             if self.path == "/property/draft":
                 if not 0 < size <= MAX_PROPERTY_REQUEST_BYTES:
@@ -353,9 +411,11 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict) or set(data) - {"image_base64", "image_type", "image_name", "model"}:
                     raise ValueError("Expected image_base64, image_type, optional image_name and model")
-                result = draft_property(data.get("image_base64"), data.get("image_type"), data.get("image_name", "floor-plan"), data.get("model", "gemma3:4b"))
+                result = run_model_inference(draft_property, data.get("image_base64"), data.get("image_type"), data.get("image_name", "floor-plan"), data.get("model", "gemma3:4b"))
                 return self.respond(200, result)
             return self.respond(404, {"error": "Not found"})
+        except ModelBusyError as exc:
+            self.respond(429, {"error": str(exc)})
         except (ValueError, UnicodeError) as exc:
             self.respond(400, {"error": str(exc)})
         except RuntimeError as exc:
