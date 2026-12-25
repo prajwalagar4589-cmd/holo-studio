@@ -305,3 +305,15 @@ The current Vite proxy and Python service are development tools, not production 
 - [Property reconstruction pipeline](PROPERTY_RECONSTRUCTION_PIPELINE.md)
 
 Update this guide whenever commands, service wiring, branch strategy or release architecture changes. Do not leave obsolete run instructions in the root README.
+
+
+## Hosted preview without downloading the application
+
+The Render deployment is a static browser preview. Connect the repository in Render using the Blueprint in render.yaml; detailed steps are in deployment.md. Once deployed, open the HTTPS URL from a browser. The hosted UI does not include a cloud AI backend.
+
+For local AI from the hosted page, start Ollama and the local companion on the same computer as the browser:
+
+    $env:HOLO_ALLOWED_ORIGINS="https://holo-studio-preview.onrender.com"
+    py -3 service/scene_service.py
+
+Use the exact deployed origin. The local service remains bound to 127.0.0.1 and rejects browser origins that are not explicitly allowlisted. Do not expose port 8000 to the internet or change CORS to wildcard. Camera gestures also require the browser and camera to be on the same computer.
