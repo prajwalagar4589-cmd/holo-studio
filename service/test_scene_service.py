@@ -4,6 +4,11 @@ import unittest
 from unittest.mock import patch
 
 import scene_service
+
+TEST_PARTS = [
+    {"id": "housing", "size": [1.0, 1.0, 1.0], "position": [0.0, 0.0, 0.0], "color": "#246b9c", "material": "ABS"},
+    {"id": "shaft", "size": [0.5, 2.0, 0.5], "position": [0.0, -1.0, 0.0], "color": "#dce8ee", "material": "Stainless steel"}
+]
 from scene_service import OLLAMA_GENERATE_URL, call_ollama, draft, validate_parts
 
 
@@ -377,10 +382,10 @@ class LocalApiHttpBoundaryTests(unittest.TestCase):
         payload = {
             "prompt": "Add a spring",
             "model": "llama3.1:latest",
-            "base_parts": scene_service.PEN[:2],
+            "base_parts": TEST_PARTS[:2],
             "conversation_history": history
         }
-        expected = {"schemaVersion": 1, "parts": scene_service.PEN, "warnings": []}
+        expected = {"schemaVersion": 1, "parts": TEST_PARTS, "warnings": []}
         with patch("scene_service.draft", return_value=expected) as draft:
             status, result = self.post(
                 json.dumps(payload),
@@ -448,14 +453,14 @@ class ConversationHistoryTests(unittest.TestCase):
             def __exit__(self, *_args):
                 return False
             def read(self, _limit):
-                return json.dumps({"response": json.dumps({"parts": scene_service.PEN})}).encode("utf-8")
+                return json.dumps({"response": json.dumps({"parts": TEST_PARTS})}).encode("utf-8")
 
         urlopen_mock.return_value = Response()
         history = [
             {"role": "user", "content": "Design a shaft coupling"},
             {"role": "assistant", "content": "Proposed housing and shaft."}
         ]
-        scene_service.call_ollama("Add a spring", "llama3.1:latest", scene_service.PEN[:2], history)
+        scene_service.call_ollama("Add a spring", "llama3.1:latest", TEST_PARTS[:2], history)
         request = urlopen_mock.call_args.args[0]
         prompt = json.loads(request.data)["prompt"]
         self.assertIn("Previously accepted conversation", prompt)
@@ -477,13 +482,13 @@ class ConversationHistoryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     scene_service.validate_conversation_history(history)
 
-    @patch("scene_service.call_ollama", return_value=json.dumps({"parts": scene_service.PEN, "warnings": []}))
+    @patch("scene_service.call_ollama", return_value=json.dumps({"parts": TEST_PARTS, "warnings": []}))
     def test_draft_passes_accepted_history_to_local_model(self, call_ollama):
         history = [
             {"role": "user", "content": "Design a two-part shaft coupling"},
             {"role": "assistant", "content": "Proposed housing and shaft."}
         ]
-        base_parts = scene_service.PEN[:2]
+        base_parts = TEST_PARTS[:2]
         result = scene_service.draft("Add a spring", "llama3.1:latest", base_parts, history)
         self.assertEqual(result["source"], "ollama-local")
         call_ollama.assert_called_once_with("Add a spring", "llama3.1:latest", base_parts, history)
