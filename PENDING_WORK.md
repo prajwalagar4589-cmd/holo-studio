@@ -896,3 +896,25 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Keep notes distinct from verified engineering approvals, compliance checks or automatic safety judgments.
 
 - Run the new inspection-report CSV E2E and add export/open persistence coverage for inspection annotations. Keep the inspection report separate from the manufacturing BOM and any formal quality certificate.
+
+
+## Engineering and AI release gates — 25 December 2026
+
+### Engineering 3D workspace
+- Run the complete current branch test/build/browser E2E pipeline and resolve every failure.
+- Manually test imported GLB/GLTF/OBJ/STL assemblies, hierarchy edits, transform overrides, hide/isolate, section cuts, measurements, calibrated GLB export, BOM quantities, source evidence and inspection notes with representative models.
+- Test the workspace on the target Windows laptop and at least one lower-performance device; record frame rate, import time and memory use.
+- STEP/native CAD, parametric feature history, constraints/mates, solid-kernel operations, tolerance analysis and validated simulation remain separate future work.
+
+### AI design generation
+- Run real Ollama text drafting and multi-turn refinement on the founder's laptop using llama3.1 and gemma3. Record model version, latency, prompt, accepted edits and failure cases without storing private designs in public logs.
+- Run real Gemma 3 image-to-3D tests on representative mechanical sketches and technical drawings. Measure component count, scale error against known dimensions, primitive fit and human correction time.
+- Run real Gemma 3 floor-plan suggestions on a representative plan set. Measure room detection precision/recall, boundary error and overlap rate against manually annotated references.
+- Add more expressive geometry only after the primitive draft is stable; do not silently approximate holes, threads, joints or hidden parts.
+- Add cancellation/progress feedback for long-running inference and clear recovery from a disconnected companion or unavailable model.
+
+### Hosted preview
+- Verify the Docker build, Render health endpoint, HTTPS camera permission, browser local-network permission and exact-origin CORS/private-network preflight.
+- Confirm local AI works from the hosted HTTPS page only when the companion is running on the same computer.
+- Keep the hosted service public-demo-only until authentication, tenant isolation, private project storage, retention controls, monitoring and abuse protection are designed and tested.
+- Never weaken local companion CORS to wildcard or expose Ollama directly to the public internet.
