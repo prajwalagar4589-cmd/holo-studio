@@ -180,9 +180,12 @@ export function applySceneCommand(scene, command) {
       throw new Error('Source document ID already exists');
     }
     if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 200) throw new TypeError('Source document name is invalid');
+    const embeddedMime = typeof asset.uri === 'string' ? asset.uri.match(/^data:([^;]+);base64,/)?.[1] : null;
     if (typeof asset.uri !== 'string' || asset.uri.length > 2800000
-        || !/^data:(application\\/pdf|image\\/(png|jpeg)|text\\/(plain|csv));base64,[A-Za-z0-9+/]*={0,2}$/.test(asset.uri)) {
-      throw new TypeError('Source document must be an embedded PDF, PNG, JPEG, TXT or CSV file up to 2 MB');
+        || !/^data:(application\\/pdf|image\\/(png|jpeg)|text\\/(plain|csv));base64,[A-Za-z0-9+/]*={0,2}$/.test(asset.uri)
+        || !['application/pdf', 'image/png', 'image/jpeg', 'text/plain', 'text/csv'].includes(asset.mediaType)
+        || embeddedMime !== asset.mediaType) {
+      throw new TypeError('Source document must be an embedded PDF, PNG, JPEG, TXT or CSV file up to 2 MB with matching media type');
     }
     const encoded = asset.uri.slice(asset.uri.indexOf(',') + 1);
     if (encoded.length > 2796204 || encoded.length % 4 !== 0) throw new RangeError('Source document exceeds the 2 MB limit');
