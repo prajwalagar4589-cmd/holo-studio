@@ -896,3 +896,5 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Keep notes distinct from verified engineering approvals, compliance checks or automatic safety judgments.
 
 - Run the new inspection-report CSV E2E and add export/open persistence coverage for inspection annotations. Keep the inspection report separate from the manufacturing BOM and any formal quality certificate.
+
+- Run CI for inspection note editing, filters and report export. Confirm edit → save → Undo restores previous text/severity, cancel discards drafts, and changing severity behaves correctly under an active filter.
