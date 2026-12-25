@@ -232,6 +232,7 @@ try {
   assert.equal(sourceAsset.name, 'supplier-datasheet.pdf');
   assert.deepEqual(Buffer.from(sourceAsset.embeddedData.data, 'base64'), sourceDocumentBytes);
   const sceneBomPath = join(temp, 'scene-manufacturing-bom.csv');
+  const bomRevisionDiffPath = join(temp, 'bom-revision-diff.csv');
   const sceneBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const sceneBomDownload = await sceneBomDownloadPromise;
@@ -245,6 +246,15 @@ try {
   assert.match(sceneBomCsv, /supplier-datasheet.pdf/);
   assert.match(sceneBomCsv, /"measured","observed","supplier-datasheet.pdf",""/);
   await page.getByText(/Draft manufacturing BOM exported: 2 units across 2 lines; 1 missing part numbers and 0 unspecified materials/).waitFor();
+  const revisionDiffDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export BOM revision diff' }).click();
+  const revisionDiffDownload = await revisionDiffDownloadPromise;
+  await revisionDiffDownload.saveAs(bomRevisionDiffPath);
+  const revisionDiffCsv = await readFile(bomRevisionDiffPath, 'utf8');
+  assert.match(revisionDiffCsv, /modified/);
+  assert.match(revisionDiffCsv, /HS-HOUSING-001/);
+  assert.match(revisionDiffCsv, /Part number/);
+  assert.match(revisionDiffCsv, /Material evidence/);
   await sourceRow.getByRole('button', { name: 'Remove' }).click();
   await page.getByText(/Cannot remove a source document while it is linked to evidence/).waitFor();
   await sourceRow.getByRole('checkbox').first().evaluate(input => input.closest('label')?.click());
