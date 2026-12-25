@@ -357,6 +357,19 @@ try {
   await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
   await page.getByText(/Opened AI concept:/).waitFor();
 
+  // Manual primitive creation adds a canonical part and Undo restores the prior assembly.
+  await page.getByLabel('New component name').fill('Manual spacer');
+  await page.getByLabel('New component shape').selectOption('box');
+  await page.getByLabel('New component size A mm').fill('30');
+  await page.getByLabel('New component size B mm').fill('12');
+  await page.getByLabel('New component size C mm').fill('8');
+  await page.getByRole('button', { name: 'Add component to workspace' }).click();
+  const manualSpacerNode = page.getByRole('button', { name: /Manual spacer/ });
+  await manualSpacerNode.waitFor();
+  await page.getByText(/Created Manual spacer as an editable parametric component/).waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await manualSpacerNode.waitFor({ state: 'detached' });
+
   // Fasteners must be selectable and editable in the same evidence-aware BOM inspector.
   const fastenerSceneDocument = structuredClone(sceneDocument);
   const fastenerSource = fastenerSceneDocument.scene.entities.find(entity => entity.kind === 'part');
