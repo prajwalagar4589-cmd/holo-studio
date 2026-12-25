@@ -589,3 +589,8 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Corrected a UI gap in the evidence-aware BOM editor: the scene command supported both parts and fasteners, but the assembly tree only made parts selectable.
 - Fasteners now render as selectable hierarchy rows and open the same metadata inspector. Legacy pen geometry rendering remains part-only.
 - Added a fastener metadata command regression test and browser E2E coverage that creates a fastener scene, edits metadata and checks BOM export. CI/build/browser validation pending.
+
+## 25 December 2026 — Embedded source-document evidence
+- Added bounded embedded source-document attachments to canonical scenes and exposed PDF/PNG/JPEG/TXT/CSV upload in the part/fastener BOM inspector.
+- New source docs can be linked to part-number and material evidence; measured status is only selectable when a linked source exists.
+- Added domain and browser regression coverage. CI/build status pending; documents are not semantically verified by Holo Studio.
