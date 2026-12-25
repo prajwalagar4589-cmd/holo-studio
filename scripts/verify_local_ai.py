@@ -4,6 +4,8 @@ import argparse
 import base64
 import json
 import mimetypes
+import math
+import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -49,12 +51,16 @@ def validate_draft(result, label):
             vector = part.get(key)
             if not isinstance(vector, list) or len(vector) != 3:
                 raise RuntimeError(f"{label}: {part_id}.{key} must contain three values")
-            if any(not isinstance(value, (int, float)) or isinstance(value, bool) for value in vector):
-                raise RuntimeError(f"{label}: {part_id}.{key} contains a non-numeric value")
+            if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in vector):
+                raise RuntimeError(f"{label}: {part_id}.{key} contains a non-finite numeric value")
         if any(value <= 0 for value in part["size"]):
             raise RuntimeError(f"{label}: {part_id} has a non-positive dimension")
-        if not isinstance(part.get("color"), str) or len(part["color"]) != 7 or not part["color"].startswith("#"):
+        if not isinstance(part.get("color"), str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", part["color"]):
             raise RuntimeError(f"{label}: {part_id} has an invalid color")
+        if part.get("shape") == "cylinder" and abs(part["size"][0] - part["size"][2]) > 1e-9:
+            raise RuntimeError(f"{label}: {part_id} has inconsistent cylinder diameters")
+        if part.get("shape") == "sphere" and (abs(part["size"][0] - part["size"][1]) > 1e-9 or abs(part["size"][1] - part["size"][2]) > 1e-9):
+            raise RuntimeError(f"{label}: {part_id} has inconsistent sphere dimensions")
     return parts
 
 
