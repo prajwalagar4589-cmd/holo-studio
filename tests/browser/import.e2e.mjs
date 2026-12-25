@@ -477,7 +477,7 @@ try {
   await page.getByLabel('Nominal length (mm)').fill('25');
   await page.getByLabel('Grade / property class').fill('8.8');
   await page.getByLabel('Finish / coating').fill('Zinc plated');
-  await page.getByLabel('Specification evidence').selectOption('measured');
+  await page.getByLabel('Specification evidence', { exact: true }).selectOption('measured');
   await page.getByLabel('Finish / coating').fill('Zinc plated · passivated');
   assert.equal(await page.getByLabel('Specification evidence').inputValue(), 'observed', 'Editing a measured specification must downgrade its evidence status');
   await page.getByLabel('Finish / coating').fill('Zinc plated');
