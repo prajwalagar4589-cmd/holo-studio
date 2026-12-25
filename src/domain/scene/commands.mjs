@@ -118,7 +118,7 @@ function multiplyQuaternions(a, b) {
 export function applySceneCommand(scene, command) {
   validateScene(scene);
   if (!command || typeof command !== 'object') throw new TypeError('command must be an object');
-  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
+  if (!['assembly.create', 'assembly.delete', 'asset.attachSourceDocument', 'asset.detachSourceDocument', 'annotation.create', 'annotation.update', 'annotation.delete', 'entity.createPart', 'entity.deletePart', 'entity.updatePartMetadata', 'entity.translate', 'entity.rotate', 'entity.scale', 'entity.reparent'].includes(command.type)) throw new Error('Unsupported scene command');
   const next = structuredClone(scene);
   if (command.type === 'assembly.delete') {
     const target = next.entities.find((item) => item.id === command.entityId);
@@ -324,6 +324,27 @@ export function applySceneCommand(scene, command) {
         to: command.entityId
       });
     }
+    return validateScene(next);
+  }
+
+
+  if (command.type === 'entity.deletePart') {
+    const target = next.entities.find(item => item.id === command.entityId);
+    if (!target) throw new Error('Unknown entity');
+    if (!['part', 'fastener'].includes(target.kind)) throw new Error('Only parts and fasteners can be deleted with entity.deletePart');
+    if (next.entities.some(item => item.parentId === target.id)) throw new Error('Cannot delete a component that contains child entities');
+    const blockingRelationships = next.relationships.filter(item =>
+      (item.from === target.id || item.to === target.id) && item.kind !== 'contains'
+    );
+    if (blockingRelationships.length) {
+      throw new Error('Cannot delete a component with linked annotations or evidence relationships; resolve those links first');
+    }
+    next.entities = next.entities.filter(item => item.id !== target.id);
+    next.relationships = next.relationships.filter(item =>
+      !(item.kind === 'contains' && (item.from === target.id || item.to === target.id))
+    );
+    const usedMaterials = new Set(next.entities.flatMap(item => item.materialRefs ?? []));
+    next.materials = next.materials.filter(item => usedMaterials.has(item.id));
     return validateScene(next);
   }
 
