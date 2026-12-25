@@ -109,6 +109,29 @@ export function validateScene(scene) {
     }
     checkTransform(entity.transform, `${field}.transform`);
     if (!isObject(entity.attributes)) fail(`${field}.attributes must be an object`);
+    if (entity.attributes.fastenerSpecification !== undefined) {
+      if (entity.kind !== 'fastener') fail(`${field}.fastenerSpecification is only valid on fastener entities`);
+      const spec = entity.attributes.fastenerSpecification;
+      if (!isObject(spec)) fail(`${field}.fastenerSpecification must be an object`);
+      const allowed = new Set(['standard', 'threadDesignation', 'nominalDiameterMm', 'lengthMm', 'grade', 'finish']);
+      for (const key of Object.keys(spec)) if (!allowed.has(key)) fail(`${field}.fastenerSpecification.${key} is unsupported`);
+      const standards = ['ISO_4014', 'ISO_4762', 'ISO_4032', 'ISO_7380', 'DIN_933', 'DIN_912', 'ASME_B18_2_1', 'ASME_B18_2_2', 'OTHER', 'UNKNOWN'];
+      if (spec.standard !== undefined && !standards.includes(spec.standard)) fail(`${field}.fastenerSpecification.standard is unsupported`);
+      for (const key of ['threadDesignation', 'grade', 'finish']) {
+        if (spec[key] !== undefined && (typeof spec[key] !== 'string' || !spec[key].trim() || spec[key].length > 64)) {
+          fail(`${field}.fastenerSpecification.${key} is invalid`);
+        }
+      }
+      if (spec.nominalDiameterMm !== undefined && (!Number.isFinite(spec.nominalDiameterMm) || spec.nominalDiameterMm <= 0 || spec.nominalDiameterMm > 1000)) {
+        fail(`${field}.fastenerSpecification.nominalDiameterMm is invalid`);
+      }
+      if (spec.lengthMm !== undefined && (!Number.isFinite(spec.lengthMm) || spec.lengthMm <= 0 || spec.lengthMm > 10000)) {
+        fail(`${field}.fastenerSpecification.lengthMm is invalid`);
+      }
+      if (Object.keys(spec).length === 0) fail(`${field}.fastenerSpecification cannot be empty`);
+      const evidence = entity.attributeEvidence?.fastenerSpecification;
+      if (!evidence) fail(`${field}.fastenerSpecification requires evidence provenance`);
+    }
     if (entity.kind === 'annotation') {
       if (entity.parentId !== undefined) fail(`${field}.annotation cannot be part of the physical assembly hierarchy`);
       const note = entity.attributes;
