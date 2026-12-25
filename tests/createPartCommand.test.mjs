@@ -77,3 +77,26 @@ test('requires a valid assembly parent and unique entity ID', () => {
   assert.throws(() => applySceneCommand(baseScene(), createPart({ parentId: 'legacy-part-0-body' })), /Parent must be an assembly/);
   assert.throws(() => applySceneCommand(baseScene(), createPart({ entityId: 'legacy-part-0-body' })), /duplicate ID/);
 });
+
+test('deletes an unlinked component and prunes an unused material', () => {
+  const created = applySceneCommand(baseScene(), createPart());
+  const materialId = created.entities.find(entity => entity.id === 'manual-spacer').materialRefs[0];
+  const next = applySceneCommand(created, { type: 'entity.deletePart', entityId: 'manual-spacer' });
+  assert.equal(next.entities.some(entity => entity.id === 'manual-spacer'), false);
+  assert.equal(next.relationships.some(item => item.kind === 'contains' && item.to === 'manual-spacer'), false);
+  assert.equal(next.materials.some(item => item.id === materialId), false);
+  assert.equal(created.entities.some(entity => entity.id === 'manual-spacer'), true, 'Delete must not mutate the previous scene');
+});
+
+test('blocks component deletion while linked inspection notes remain', () => {
+  const created = applySceneCommand(baseScene(), createPart());
+  const annotated = applySceneCommand(created, {
+    type: 'annotation.create',
+    annotationId: 'manual-spacer-note',
+    targetEntityId: 'manual-spacer',
+    text: 'Check the spacer fit',
+    severity: 'warning',
+    createdAt: '2026-12-25T00:00:00.000Z'
+  });
+  assert.throws(() => applySceneCommand(annotated, { type: 'entity.deletePart', entityId: 'manual-spacer' }), /linked annotations or evidence/);
+});
