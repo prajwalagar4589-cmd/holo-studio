@@ -338,6 +338,8 @@ try {
   await page.getByRole('button', { name: 'Generate revision' }).click();
   await page.locator('.ai-preview').waitFor({ state: 'visible' });
   assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
+  assert.equal(lastDraftPayload.conversation_history[0].role, 'user');
+  assert.equal(lastDraftPayload.conversation_history[0].content, 'Design a two-part shaft coupling', 'Refinement must carry forward accepted conversational context');
   assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await page.getByText(/AI concept discarded/).waitFor();
