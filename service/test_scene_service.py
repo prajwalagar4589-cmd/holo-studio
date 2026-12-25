@@ -343,5 +343,63 @@ class InferenceConcurrencyTests(unittest.TestCase):
         self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
 
 
+
+class LocalImageTo3DDraftTests(unittest.TestCase):
+    PNG_BYTES = b"\\x89PNG\\r\\n\\x1a\\n" + b"mock-design-image"
+    VALID_PARTS = {
+        "parts": [
+            {"id": "housing", "shape": "box", "size": [40, 20, 12], "position": [0, 0, 0], "color": "#336699", "material": "ABS"},
+            {"id": "shaft", "shape": "cylinder", "size": [5, 30, 5], "position": [0, -20, 0], "color": "#b8c1c8", "material": "Stainless steel"}
+        ],
+        "warnings": ["The rear interface is partly occluded."]
+    }
+
+    @patch("scene_service.call_ollama_vision", return_value=json.dumps(VALID_PARTS))
+    def test_image_draft_returns_validated_parts_and_reference_scale(self, vision):
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        result = scene_service.draft_from_image(encoded, "image/png", "bracket-sketch.png", "gemma3:4b", 120)
+        self.assertEqual(result["source"], "ollama-local-vision")
+        self.assertEqual(result["unitSystem"], "mm")
+        self.assertEqual(result["referenceDimensionMm"], 120.0)
+        self.assertEqual([part["id"] for part in result["parts"]], ["housing", "shaft"])
+        self.assertTrue(any("not verified" in warning.lower() or "approximate" in warning.lower() for warning in result["warnings"]))
+        prompt, model, image, system_prompt = vision.call_args.args
+        self.assertEqual(model, "gemma3:4b")
+        self.assertEqual(image, self.PNG_BYTES)
+        self.assertIn("120 mm", prompt)
+        self.assertIn("simple parametric components", system_prompt)
+
+    @patch("scene_service.call_ollama_vision", return_value=json.dumps(VALID_PARTS))
+    def test_image_draft_marks_scale_unspecified_without_reference(self, vision):
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        result = scene_service.draft_from_image(encoded, "image/png", "sketch.png")
+        self.assertEqual(result["unitSystem"], "unspecified")
+        self.assertIsNone(result["referenceDimensionMm"])
+        self.assertTrue(any("uncalibrated" in warning.lower() for warning in result["warnings"]))
+
+    @patch("scene_service.call_ollama_vision")
+    def test_rejects_invalid_reference_dimension_before_model_call(self, vision):
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        for value in [0, -1, float("nan"), float("inf"), True, 100001]:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    scene_service.draft_from_image(encoded, "image/png", reference_dimension_mm=value)
+        vision.assert_not_called()
+
+    @patch("scene_service.call_ollama_vision")
+    def test_rejects_image_signature_mismatch_before_model_call(self, vision):
+        encoded = base64.b64encode(b"not-a-png").decode("ascii")
+        with self.assertRaisesRegex(ValueError, "do not match"):
+            scene_service.draft_from_image(encoded, "image/png")
+        vision.assert_not_called()
+
+    @patch("scene_service.call_ollama_vision", return_value=json.dumps({"parts": [{"id": "bad", "shape": "torus", "size": [1, 1, 1], "position": [0, 0, 0], "color": "#ffffff"}]}))
+    def test_rejects_unsupported_geometry_from_vision_model(self, _vision):
+        encoded = base64.b64encode(self.PNG_BYTES).decode("ascii")
+        with self.assertRaisesRegex(ValueError, "Unknown primitive shape"):
+            scene_service.draft_from_image(encoded, "image/png")
+
+
+
 if __name__ == "__main__":
     unittest.main()
