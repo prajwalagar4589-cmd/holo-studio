@@ -1038,11 +1038,12 @@ function App() {
   const assemblyTree = useMemo(() => buildAssemblyTree(scene.entities.filter((entity: any) => entity.kind !== 'annotation')), [scene.entities]);
   const renderAssemblyTreeNode = (node: any, depth = 0): React.ReactNode => {
     const entity = node.entity;
+    const quantityLabel = entity.attributes?.quantity && entity.attributes.quantity !== 1 ? ` ×${entity.attributes.quantity}` : '';
     return <div key={entity.id} style={{ paddingLeft: `${depth * 12}px` }}>
       {entity.kind === 'assembly'
-        ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}</button>
+        ? <button className={selected === entity.id || (selected === '' && depth === 0) ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>▣ {entity.name}{quantityLabel}</button>
         : entity.kind === 'part' || entity.kind === 'fastener'
-          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}</button>
+          ? <button className={selected === entity.id ? 'tree-item active' : 'tree-item'} onClick={() => setSelected(entity.id)}>◈ {entity.name}{entity.kind === 'fastener' ? ' · fastener' : ''}{quantityLabel}</button>
           : <div className="tree-group">{entity.name} · {entity.kind}</div>}
       {node.children.map((child: any) => renderAssemblyTreeNode(child, depth + 1))}
     </div>;
