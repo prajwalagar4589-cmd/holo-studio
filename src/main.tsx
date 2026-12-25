@@ -157,10 +157,14 @@ function App() {
   const [materialEvidenceStatus, setMaterialEvidenceStatus] = useState('observed');
   const [partNumberSourceRefs, setPartNumberSourceRefs] = useState<string[]>([]);
   const [materialSourceRefs, setMaterialSourceRefs] = useState<string[]>([]);
+  const [fastenerSpecDraft, setFastenerSpecDraft] = useState({ standard: '', threadDesignation: '', nominalDiameterMm: '', lengthMm: '', grade: '', finish: '' });
+  const [fastenerSpecEvidenceStatus, setFastenerSpecEvidenceStatus] = useState('observed');
+  const [fastenerSpecSourceRefs, setFastenerSpecSourceRefs] = useState<string[]>([]);
   const [annotationDraft, setAnnotationDraft] = useState('');
   const [annotationSeverity, setAnnotationSeverity] = useState('info');
   const [linkSourceToPartNumber, setLinkSourceToPartNumber] = useState(true);
   const [linkSourceToMaterial, setLinkSourceToMaterial] = useState(false);
+  const [linkSourceToFastenerSpec, setLinkSourceToFastenerSpec] = useState(false);
   const [variants, setVariants] = useState<any[]>([]);
   const [variantName, setVariantName] = useState('');
   const [gestureStatus, setGestureStatus] = useState<GestureStatus>('off');
@@ -1020,9 +1024,20 @@ function App() {
     setMaterialEvidenceStatus(selectedPart?.attributeEvidence?.material?.status ?? 'observed');
     setPartNumberSourceRefs(selectedPart?.attributeEvidence?.partNumber?.sourceRefs ?? []);
     setMaterialSourceRefs(selectedPart?.attributeEvidence?.material?.sourceRefs ?? []);
+    const fastenerSpec = selectedPart?.attributes?.fastenerSpecification ?? {};
+    setFastenerSpecDraft({
+      standard: fastenerSpec.standard ?? '',
+      threadDesignation: fastenerSpec.threadDesignation ?? '',
+      nominalDiameterMm: fastenerSpec.nominalDiameterMm === undefined ? '' : String(fastenerSpec.nominalDiameterMm),
+      lengthMm: fastenerSpec.lengthMm === undefined ? '' : String(fastenerSpec.lengthMm),
+      grade: fastenerSpec.grade ?? '',
+      finish: fastenerSpec.finish ?? ''
+    });
+    setFastenerSpecEvidenceStatus(selectedPart?.attributeEvidence?.fastenerSpecification?.status ?? 'observed');
+    setFastenerSpecSourceRefs(selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs ?? []);
     setAnnotationDraft('');
     setAnnotationSeverity('info');
-  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|')]);
+  }, [selectedPart?.id, selectedPart?.attributes?.partNumber, selectedPart?.attributes?.material, selectedPart?.attributeEvidence?.partNumber?.status, selectedPart?.attributeEvidence?.material?.status, selectedPart?.attributeEvidence?.partNumber?.sourceRefs?.join('|'), selectedPart?.attributeEvidence?.material?.sourceRefs?.join('|'), selectedPart?.attributes?.fastenerSpecification?.standard, selectedPart?.attributes?.fastenerSpecification?.threadDesignation, selectedPart?.attributes?.fastenerSpecification?.nominalDiameterMm, selectedPart?.attributes?.fastenerSpecification?.lengthMm, selectedPart?.attributes?.fastenerSpecification?.grade, selectedPart?.attributes?.fastenerSpecification?.finish, selectedPart?.attributeEvidence?.fastenerSpecification?.status, selectedPart?.attributeEvidence?.fastenerSpecification?.sourceRefs?.join('|')]);
   const selectedAssembly = assemblies.find((assembly: any) => assembly.id === selected);
   const selectedAssemblyHasChildren = selectedAssembly
     ? scene.entities.some((entity: any) => entity.parentId === selectedAssembly.id)
@@ -1301,6 +1316,30 @@ function App() {
     }
   }
 
+  function saveFastenerSpecification() {
+    if (!selectedPart || selectedPart.kind !== 'fastener') return;
+    try {
+      const next = applySceneCommand(scene, {
+        type: 'entity.updateFastenerSpecification',
+        entityId: selectedPart.id,
+        specification: {
+          standard: fastenerSpecDraft.standard || null,
+          threadDesignation: fastenerSpecDraft.threadDesignation || null,
+          nominalDiameterMm: fastenerSpecDraft.nominalDiameterMm === '' ? null : Number(fastenerSpecDraft.nominalDiameterMm),
+          lengthMm: fastenerSpecDraft.lengthMm === '' ? null : Number(fastenerSpecDraft.lengthMm),
+          grade: fastenerSpecDraft.grade || null,
+          finish: fastenerSpecDraft.finish || null
+        },
+        evidenceStatus: fastenerSpecEvidenceStatus,
+        sourceRefs: fastenerSpecSourceRefs
+      });
+      setHistory(current => [...current, next]);
+      setStatus(`Saved typed fastener specification for ${selectedPart.name}. The values remain user-declared and are not engineering-certified.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save fastener specification.');
+    }
+  }
+
   async function attachPartSourceDocument(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
@@ -1321,6 +1360,7 @@ function App() {
       setHistory(current => [...current, next]);
       if (linkSourceToPartNumber) setPartNumberSourceRefs(current => [...new Set([...current, asset.id])]);
       if (linkSourceToMaterial) setMaterialSourceRefs(current => [...new Set([...current, asset.id])]);
+      if (linkSourceToFastenerSpec && selectedPart.kind === 'fastener') setFastenerSpecSourceRefs(current => [...new Set([...current, asset.id])]);
       setStatus(`Attached ${file.name} to the scene. Link it to the selected metadata fields, then save BOM metadata. The file is embedded in the scene; its contents are not independently verified.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not attach the source document.');
@@ -1745,12 +1785,14 @@ function App() {
             <input id="bom-source-document" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json,.step,.stp,.dxf,application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,model/step,application/step,application/dxf" onChange={attachPartSourceDocument} />
             <label className="check-row"><input type="checkbox" checked={linkSourceToPartNumber} onChange={(event) => setLinkSourceToPartNumber(event.target.checked)} /> Link new documents to part-number evidence</label>
             <label className="check-row"><input type="checkbox" checked={linkSourceToMaterial} onChange={(event) => setLinkSourceToMaterial(event.target.checked)} /> Link new documents to material evidence</label>
+            {selectedPart.kind === 'fastener' && <label className="check-row"><input type="checkbox" checked={linkSourceToFastenerSpec} onChange={(event) => setLinkSourceToFastenerSpec(event.target.checked)} /> Link new documents to fastener specification evidence</label>}
             {selectedSourceDocuments.length > 0 && <div className="source-document-list">
               {selectedSourceDocuments.map((asset: any) => <div className="source-document-row" key={asset.id}>
                 <span>{asset.name || asset.id} · {Math.round((asset.embeddedData?.data?.length ?? 0) * 0.75 / 1024)} KB</span>
                 <div className="source-document-actions"><button className="secondary small" type="button" onClick={() => downloadPartSourceDocument(asset)}>Open</button><button className="secondary small" type="button" onClick={() => removePartSourceDocument(asset)}>Remove</button></div>
                 <label><input type="checkbox" checked={partNumberSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setPartNumberSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && partNumberSourceRefs.length === 1 && partNumberEvidenceStatus === 'measured') setPartNumberEvidenceStatus('observed'); }} /> Part number</label>
                 <label><input type="checkbox" checked={materialSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setMaterialSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && materialSourceRefs.length === 1 && materialEvidenceStatus === 'measured') setMaterialEvidenceStatus('observed'); }} /> Material</label>
+                {selectedPart.kind === 'fastener' && <label><input type="checkbox" checked={fastenerSpecSourceRefs.includes(asset.id)} onChange={(event) => { const checked = event.target.checked; setFastenerSpecSourceRefs(current => checked ? [...new Set([...current, asset.id])] : current.filter(id => id !== asset.id)); if (!checked && fastenerSpecSourceRefs.length === 1 && fastenerSpecEvidenceStatus === 'measured') setFastenerSpecEvidenceStatus('observed'); }} /> Fastener spec</label>}
               </div>)}
             </div>}
             <label className="field-label" htmlFor="bom-part-number-evidence">Part number evidence</label>
@@ -1772,6 +1814,41 @@ function App() {
             <button className="secondary small" onClick={savePartMetadata}>Save BOM metadata</button>
             <p className="muted">This metadata is saved in the scene and included in BOM exports. Choose an evidence state honestly; measured status requires an attached source record, and Holo Studio does not verify entered values.</p>
           </section>
+          {selectedPart.kind === 'fastener' && <section className="metadata-form" aria-label="Fastener specification">
+            <h4>Fastener specification</h4>
+            <p className="muted">Enter values from a drawing, datasheet or physical measurement. Holo Studio does not infer standards, threads or grades from mesh geometry.</p>
+            <label className="field-label" htmlFor="fastener-standard">Standard</label>
+            <select id="fastener-standard" value={fastenerSpecDraft.standard} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, standard: event.target.value }))}>
+              <option value="">Unspecified</option>
+              <option value="ISO_4014">ISO 4014 · Hexagon head bolts</option>
+              <option value="ISO_4762">ISO 4762 · Hexagon socket head cap screws</option>
+              <option value="ISO_4032">ISO 4032 · Hexagon nuts</option>
+              <option value="ISO_7380">ISO 7380 · Button head screws</option>
+              <option value="DIN_933">DIN 933 · Hexagon head screws</option>
+              <option value="DIN_912">DIN 912 · Socket head cap screws</option>
+              <option value="ASME_B18_2_1">ASME B18.2.1 · Inch bolts/screws</option>
+              <option value="ASME_B18_2_2">ASME B18.2.2 · Inch nuts</option>
+              <option value="OTHER">Other (specify in notes)</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+            <label className="field-label" htmlFor="fastener-thread">Thread designation</label>
+            <input id="fastener-thread" maxLength={64} value={fastenerSpecDraft.threadDesignation} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, threadDesignation: event.target.value }))} placeholder="e.g. M6 × 1 or 1/4-20 UNC" />
+            <label className="field-label" htmlFor="fastener-diameter">Nominal diameter (mm)</label>
+            <input id="fastener-diameter" type="number" min="0.001" max="1000" step="any" value={fastenerSpecDraft.nominalDiameterMm} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, nominalDiameterMm: event.target.value }))} placeholder="e.g. 6" />
+            <label className="field-label" htmlFor="fastener-length">Nominal length (mm)</label>
+            <input id="fastener-length" type="number" min="0.001" max="10000" step="any" value={fastenerSpecDraft.lengthMm} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, lengthMm: event.target.value }))} placeholder="e.g. 25" />
+            <label className="field-label" htmlFor="fastener-grade">Grade / property class</label>
+            <input id="fastener-grade" maxLength={64} value={fastenerSpecDraft.grade} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, grade: event.target.value }))} placeholder="e.g. 8.8, 10.9, A2-70" />
+            <label className="field-label" htmlFor="fastener-finish">Finish / coating</label>
+            <input id="fastener-finish" maxLength={64} value={fastenerSpecDraft.finish} onChange={(event) => setFastenerSpecDraft(current => ({ ...current, finish: event.target.value }))} placeholder="e.g. zinc plated, black oxide" />
+            <label className="field-label" htmlFor="fastener-spec-evidence">Specification evidence</label>
+            <select id="fastener-spec-evidence" value={fastenerSpecEvidenceStatus} onChange={(event) => setFastenerSpecEvidenceStatus(event.target.value)}>
+              {fastenerSpecSourceRefs.length > 0 && <option value="measured">Measured · linked source</option>}
+              <option value="observed">User observed / entered</option><option value="inferred">Inferred</option><option value="ai_suggested">AI suggested</option><option value="unknown">Unknown</option>
+            </select>
+            <p className="muted">{fastenerSpecSourceRefs.length} linked source document(s) for this specification.</p>
+            <button className="secondary small" onClick={saveFastenerSpecification}>Save fastener specification</button>
+          </section>}
           <section className="metadata-form" aria-label="Inspection annotations">
             <h4>Inspection notes</h4>
             <label className="field-label" htmlFor="inspection-note">Add a finding or design question</label>
