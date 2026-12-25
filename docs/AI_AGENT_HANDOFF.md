@@ -846,3 +846,7 @@ Append a new entry using this template:
 - Added Render Docker preview that serves the static UI only; local AI and Ollama remain on the user's machine.
 - Added focused unit and service tests, plus corrected two previously observed test failures: the hidden source-evidence checkbox interaction in browser E2E and the zero-area bow-tie fixture in AI room polygon validation.
 - Verification: full latest-head CI, Docker build, browser E2E, actual Ollama inference and Render deployment are pending. Do not mark these features release-ready until those gates pass.
+
+
+- Added manual parametric primitive creation and safe part deletion to the canonical scene command layer, with undoable UI actions and tests. Added accepted conversational refinement history (12-message cap) and tests that only accepted proposals become context.
+- Latest E2E now exercises manual component create/delete/undo, image-to-3D preview and accepted refinement history.
