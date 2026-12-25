@@ -732,3 +732,5 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 ### Inspection note triage — 25 December 2026
 - Component-linked inspection notes can be filtered by severity and open/resolved status. Combined filters are view-only and show the number of matching records.
 - Existing notes can be edited in place for text and severity, with save/cancel; status resolution remains a separate action. Edits are undoable scene revisions and preserve the component reference and original creation time.
+
+- The assembly tree also shows non-default per-component and assembly quantities inline (for example, `housing ×3` or `Drive assembly ×2`) so the visual hierarchy reflects BOM counts.
