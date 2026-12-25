@@ -850,3 +850,10 @@ Append a new entry using this template:
 
 - Added manual parametric primitive creation and safe part deletion to the canonical scene command layer, with undoable UI actions and tests. Added accepted conversational refinement history (12-message cap) and tests that only accepted proposals become context.
 - Latest E2E now exercises manual component create/delete/undo, image-to-3D preview and accepted refinement history.
+
+
+### 25 December 2026 — automated release candidate verification
+
+- GitHub Actions run 51755655615 passed on commit 16a235d: npm tests, Vite build, Docker image build, schema validation, Python service/preview tests, smoke-script syntax check and browser E2E.
+- Browser E2E covers the image-to-3D and accepted-conversation workflows, plus manual primitive create/delete/undo and existing engineering/project flows.
+- Remaining gates require a real Ollama/Gemma 3 run on the target laptop and actual Render deployment; keep PR #58 in draft until both are verified.
