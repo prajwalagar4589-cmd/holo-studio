@@ -728,3 +728,7 @@ Conversational refinement retains up to six accepted user/assistant exchanges. O
 - Parts/fasteners can store a whole-number quantity per modeled component; assemblies can store a whole-number instance multiplier. Both are undoable and bounded to 1–1,000,000.
 - BOM quantity is calculated as component quantity × every ancestor assembly multiplier. Nested multipliers, grouped rows and total summaries are checked for safe-integer overflow.
 - The BOM revision diff reports effective quantity changes, including when an assembly multiplier changes for all descendants.
+
+### Inspection note triage — 25 December 2026
+- Component-linked inspection notes can be filtered by severity and open/resolved status. Combined filters are view-only and show the number of matching records.
+- Existing notes can be edited in place for text and severity, with save/cancel; status resolution remains a separate action. Edits are undoable scene revisions and preserve the component reference and original creation time.
