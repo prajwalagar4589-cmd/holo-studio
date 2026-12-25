@@ -901,7 +901,7 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 ## Engineering and AI release gates — 25 December 2026
 
 ### Engineering 3D workspace
-- Run the complete current branch test/build/browser E2E pipeline and resolve every failure.
+- Automated CI passed on commit 16a235d (npm tests, TypeScript/Vite build, Docker build, Python tests, schema validation and browser E2E). Re-run after further code changes.
 - Manually test imported GLB/GLTF/OBJ/STL assemblies, hierarchy edits, transform overrides, hide/isolate, section cuts, measurements, calibrated GLB export, BOM quantities, source evidence and inspection notes with representative models.
 - Test the workspace on the target Windows laptop and at least one lower-performance device; record frame rate, import time and memory use.
 - STEP/native CAD, parametric feature history, constraints/mates, solid-kernel operations, tolerance analysis and validated simulation remain separate future work.
@@ -922,3 +922,10 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 
 - Verify accepted conversation context across several real Ollama iterations, including accept, discard, clear-history and undo paths. Confirm model latency and context quality do not degrade with six exchanges.
 - Manually verify the new primitive editor's shape-specific dimensions and assembly parenting on a range of scenes. The initial primitive set is not a substitute for a full parametric CAD kernel.
+
+
+### External release gates still open
+- Run scripts/verify_local_ai.py with a representative mechanical sketch and known longest extent on the target Windows laptop. Record latency, scale error and manual correction time for text draft, conversational refinement and image-to-3D.
+- Connect Render to branch codex/engineering-ai-deployment-ready, create the Blueprint service, verify /health and test the hosted UI over HTTPS.
+- Start the local companion with HOLO_ALLOWED_ORIGINS set to the exact Render origin. Verify browser local-network permission, text/image/property AI calls and camera access from the same computer.
+- Keep the PR in draft until those manual gates are recorded. Do not claim production/customer readiness.
