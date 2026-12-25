@@ -409,6 +409,16 @@ try {
   await page.getByLabel('Physical material evidence').selectOption('inferred');
   await page.getByRole('button', { name: 'Save BOM metadata' }).click();
   await page.getByText(/Saved BOM metadata for Retaining clip/).waitFor();
+  await sourceRow.locator('label').filter({ hasText: 'Fastener spec' }).click();
+  await page.getByLabel('Fastener standard').selectOption('ISO_4762');
+  await page.getByLabel('Thread designation').fill('M6 × 1');
+  await page.getByLabel('Nominal diameter (mm)').fill('6');
+  await page.getByLabel('Nominal length (mm)').fill('25');
+  await page.getByLabel('Grade / property class').fill('8.8');
+  await page.getByLabel('Finish / coating').fill('Zinc plated');
+  await page.getByLabel('Specification evidence').selectOption('measured');
+  await page.getByRole('button', { name: 'Save fastener specification' }).click();
+  await page.getByText(/Saved typed fastener specification for Retaining clip/).waitFor();
   const fastenerBomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export manufacturing BOM' }).click();
   const fastenerBomDownload = await fastenerBomDownloadPromise;
@@ -418,6 +428,7 @@ try {
   assert.match(fastenerBomCsv, /CLIP-001/);
   assert.match(fastenerBomCsv, /Retaining clip/);
   assert.match(fastenerBomCsv, /inferred/);
+  assert.match(fastenerBomCsv, /ISO_4762/);\n  assert.match(fastenerBomCsv, /M6 × 1/);\n  assert.match(fastenerBomCsv, /25/);\n  assert.match(fastenerBomCsv, /8\.8/);\n  assert.match(fastenerBomCsv, /Zinc plated/);\n  assert.match(fastenerBomCsv, /screw-datasheet\.pdf|supplier-datasheet\.pdf/);
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
