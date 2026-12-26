@@ -7,14 +7,25 @@ on:
     types: [opened, synchronize, reopened]
     paths-ignore: ['README.md', 'docs/**']
   workflow_dispatch:
+
+# CI only reads repository contents; PRs do not receive write-capable tokens.
+permissions:
+  contents: read
+
+# Cancel obsolete runs when a newer commit arrives for the same PR or branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -28,12 +39,13 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
+      - run: npm ci
       - run: npm install --no-save --no-package-lock playwright@1.55.0
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser/import.e2e.mjs
