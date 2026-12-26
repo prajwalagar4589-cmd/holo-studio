@@ -62,14 +62,36 @@ function pickPartAt(ndc: [number, number], camera: THREE.Camera, scene: THREE.Sc
 // Sections are named groups: click solos a section, double-click explodes
 // just that section; whole-suit explode moves every section outward.
 // This replaces the primitive-part rendering entirely when the suit is on.
-function SuitView({ solo, explodedSection, wholeExplode, sequence, systems, thrustOn, onSelect, onDouble }: {
+function SuitView({ solo, explodedSection, wholeExplode, sequence, systems, thrustOn, flightMode, onSelect, onDouble }: {
   solo: string; explodedSection: string; wholeExplode: boolean; sequence: number;
-  systems: Record<SuitSystemId, boolean>; thrustOn: boolean;
+  systems: Record<SuitSystemId, boolean>; thrustOn: boolean; flightMode: boolean;
   onSelect: (id: SuitSectionId, meshName: string) => void;
   onDouble: (id: SuitSectionId) => void;
 }) {
   const suit = useMemo(() => buildSuit(), []);
+  const flight = useRef({ hover: 0 });
   useEffect(() => () => disposeSuit(suit), [suit]);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    // Smoothly ease into hover pose; flaps/thrust pulse while flying.
+    flight.current.hover += ((flightMode && systems.flight ? 1 : 0) - flight.current.hover) * 0.06;
+    const h = flight.current.hover;
+    suit.group.position.y = h * (0.32 + Math.sin(t * 1.6) * 0.04);
+    suit.group.rotation.x = h * (-0.18 + Math.sin(t * 0.9) * 0.02);
+    suit.group.rotation.z = h * Math.sin(t * 1.1) * 0.02;
+    suit.flapMeshes.forEach((m, i) => {
+      if (m.userData.baseRx === undefined) m.userData.baseRx = m.rotation.x;
+      if (m.userData.baseRz === undefined) m.userData.baseRz = m.rotation.z;
+      m.rotation.x = m.userData.baseRx + h * Math.sin(t * 2.2 + i * 0.7) * 0.4;
+      m.rotation.z = m.userData.baseRz + h * Math.sin(t * 2.2 + i) * 0.15;
+    });
+    suit.thrustMeshes.forEach((m, i) => {
+      const mat = m.material as THREE.MeshStandardMaterial;
+      const pulse = thrustOn && systems.flight ? 1 + h * Math.sin(t * 8 + i * 1.4) * 0.35 : 1;
+      m.scale.set(pulse, pulse, pulse);
+      if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = (m.name.includes('cone') ? 1.2 : 2.4) * (thrustOn && systems.flight ? 0.8 + h * 0.5 + Math.sin(t * 9 + i) * 0.2 : 0.6);
+    });
+  });
   useEffect(() => {
     suit.sections.forEach((grp, id) => {
       grp.visible = !solo || solo === id;
@@ -354,6 +376,7 @@ function App() {
   // Suit systems: exoskeleton hydraulics, flight surfaces/thrust, life support
   const [suitSystems, setSuitSystems] = useState<Record<SuitSystemId, boolean>>({ exoskeleton: true, flight: true, lifesupport: true });
   const [thrustOn, setThrustOn] = useState(true);
+  const [flightMode, setFlightMode] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [viewRequest, setViewRequest] = useState<any>(null);
   const [focusRequest, setFocusRequest] = useState<any>(null);
@@ -1285,6 +1308,7 @@ function App() {
           ))}
           <div className="system-blurb">{SUIT_SYSTEMS.filter((s) => suitSystems[s.id]).map((s) => s.blurb).join(' · ') || 'All suit systems hidden — armour shell only.'}</div>
           <label className="refine-toggle"><input type="checkbox" checked={thrustOn} disabled={!suitSystems.flight} onChange={(e) => setThrustOn(e.target.checked)} /> Repulsor thrust glow (boot + palm)</label>
+          <label className="refine-toggle"><input type="checkbox" checked={flightMode} disabled={!suitSystems.flight} onChange={(e) => setFlightMode(e.target.checked)} /> Flight mode — hover pose, pulsing thrust &amp; articulating air flaps</label>
         </>}
         <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
         {parts.map((part: any) => (
@@ -1325,7 +1349,7 @@ function App() {
             </mesh>
           ))}
           {showSuitMesh
-            ? <KestrelView explode={exploded ? sequence : 0} selected={kestrelSelected}
+            ? <KestrelView explode={exploded ? sequence : 0} selected={kestrelSelected} flightMode={flightMode && suitSystems.flight}
                 onSelect={(partId: string) => { setKestrelSelected(partId); setStatus(`Kestrel part ${partId} selected — ${KESTREL_PART_COUNT} parts in the suit. Use Explode to pull it apart.`); }} />
             : visibleParts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];

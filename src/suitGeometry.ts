@@ -684,9 +684,10 @@ function buildExoskeleton(): { perSection: Map<SuitSectionId, THREE.Group> } {
 /** Flight: boot repulsor nozzles + thrust glow cones, palm stabilizer glow,
  *  articulated air flaps (back, calves, shoulders), gold-titanium skin tint
  *  patches on leading edges. */
-function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMeshes: THREE.Mesh[] } {
+function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMeshes: THREE.Mesh[]; flapMeshes: THREE.Mesh[] } {
   const perSection = new Map<SuitSectionId, THREE.Group>();
   const thrustMeshes: THREE.Mesh[] = [];
+  const flapMeshes: THREE.Mesh[] = [];
   const mk = (id: SuitSectionId) => { const g = new THREE.Group(); g.name = `system-flight-${id}`; perSection.set(id, g); return g; };
 
   const torso = mk('torso');
@@ -702,10 +703,12 @@ function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMes
     const tip = mesh(ellipsoid(0.040, 0.030, 0.008), GOLD, s < 0 ? 'flight-back-flap-tip-left' : 'flight-back-flap-tip-right', [s * 0.185, 1.345, -0.245]);
     tip.rotation.x = -0.30;
     torso.add(tip);
+    flapMeshes.push(flap, tip);
   }
   const spineFlap = mesh(ellipsoid(0.035, 0.140, 0.010), MID, 'flight-spine-flap', [0, 1.320, -0.205]);
   spineFlap.rotation.x = -0.35;
   torso.add(spineFlap);
+  flapMeshes.push(spineFlap);
 
   for (const [side, tag] of [[-1, 'left'], [1, 'right']] as const) {
     const arm = mk(`arm-${tag}` as SuitSectionId);
@@ -714,6 +717,7 @@ function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMes
     const brake = mesh(ellipsoid(0.020, 0.090, 0.110), MID, `flight-shoulder-brake-${tag}`, [ax(1.50) + 0.040 * side, 1.540, -0.130]);
     brake.rotation.x = -0.45;
     arm.add(brake);
+    flapMeshes.push(brake);
     // Palm repulsor stabilizer glow (in the palm, secondary steering)
     const wristZ = 0.008 + Math.max(0, 1.12 - 0.615) * 0.10;
     const palmGlow = mesh(ellipsoid(0.026, 0.026, 0.010), GLOW, `flight-palm-stabilizer-${tag}`, [ax(0.615), 0.600, wristZ + 0.048]);
@@ -746,12 +750,13 @@ function buildFlight(): { perSection: Map<SuitSectionId, THREE.Group>; thrustMes
     const calfFlap = mesh(ellipsoid(0.055, 0.130, 0.010), MID, `flight-calf-flap-${tag}`, [lx(0.32), 0.320, -0.105]);
     calfFlap.rotation.x = -0.25;
     leg.add(calfFlap);
+    flapMeshes.push(calfFlap);
     // Gold-titanium anti-icing leading-edge strip on the shin guard
     const antiIce = mesh(ellipsoid(0.030, 0.130, 0.010), GOLD, `flight-anti-ice-${tag}`, [lx(0.30) + 0.035 * side, 0.300, 0.055]);
     antiIce.rotation.z = -0.05 * side;
     leg.add(antiIce);
   }
-  return { perSection, thrustMeshes };
+  return { perSection, thrustMeshes, flapMeshes };
 }
 
 /** Life support: hermetic seal rings at neck/waist/shoulders/hips/wrists,
@@ -838,6 +843,7 @@ export interface SuitBuild {
   meshes: THREE.Mesh[];
   systems: Map<SuitSystemId, THREE.Group[]>;
   thrustMeshes: THREE.Mesh[];
+  flapMeshes: THREE.Mesh[];
 }
 
 /** Build the full suit. Section groups are direct children of the root
@@ -873,7 +879,7 @@ export function buildSuit(): SuitBuild {
   attach('lifesupport', buildLifeSupport().perSection);
   const meshes: THREE.Mesh[] = [];
   root.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o); });
-  return { group: root, sections, meshes, systems, thrustMeshes: flight.thrustMeshes };
+  return { group: root, sections, meshes, systems, thrustMeshes: flight.thrustMeshes, flapMeshes: flight.flapMeshes };
 }
 
 /** Explode offsets per section: move each section group outward from the
