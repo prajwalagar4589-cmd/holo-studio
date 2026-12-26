@@ -10,9 +10,10 @@ import { readStoredZip } from '../../src/projectPackage.mjs';
 
 const root = process.cwd();
 const temp = await mkdtemp(join(tmpdir(), 'holo-studio-workspace-e2e-'));
-const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1'], {
+const server = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'dev', '--', '--host', '127.0.0.1'], {
   cwd: root,
   stdio: 'ignore',
+  shell: process.platform === 'win32',
   env: { ...process.env, CI: '1' }
 });
 let browser;
