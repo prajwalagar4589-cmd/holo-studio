@@ -708,3 +708,9 @@ Audit of every unchecked item above against the canonical tree (`main` = `freeco
 - [ ] Verify the final PR #66 GitHub Actions run.
 - [ ] Add browser E2E for visible change summaries, stale-preview rejection and accept/discard behaviour.
 - [ ] Validate real Ollama-generated revisions against several mechanical prompts; model output quality remains unmeasured.
+
+
+### AI proposal browser verification follow-up — 27 December 2026
+- [x] Add Playwright assertions for the AI change-review panel.
+- [x] Add a stale-preview scenario: undo the committed scene while a draft is pending, verify acceptance is rejected, redo and discard.
+- [ ] Run the final PR #66 Playwright workflow to completion; do not count the browser scenario as verified until it passes.
