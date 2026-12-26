@@ -415,3 +415,14 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Implemented (CI pending):** Live advisory framing status based on existing local hand landmarks; no additional camera stream or data transfer.
 - **Not verified:** Actual shirt/collar clip position, seated/standing comfort, lighting tolerance and target-laptop tracking performance.
 - **Next:** Run automated CI, then validate with the founder's actual camera and shirt setup.
+
+
+## 27 December 2026 — AI proposal review and stale-draft protection
+
+- Implemented a deterministic semantic diff API for canonical scene proposals and exposed it in the local AI concept review panel.
+- The panel lists added, changed and removed entities and summarizes relationship/material/asset changes.
+- The app captures the committed scene before asynchronous local model inference and rejects acceptance if the committed scene has since changed.
+- Unit tests were added for deterministic output, key-order independence, immutability and stale-preview rejection.
+- PR: [#66](https://github.com/prajwalagar4589-cmd/holo-studio/pull/66), branch `codex/scene-diff-review-2026-12-27`.
+- Verification: GitHub Actions was still running for the final head at the time of this entry. No final pass is claimed.
+- Remaining: browser E2E and real local model quality tests; geometry correctness and manufacturing certification are explicitly outside this diff feature.
