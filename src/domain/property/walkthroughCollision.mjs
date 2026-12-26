@@ -59,6 +59,33 @@ export function buildWallCollisionSegments(property, { bodyHeight = 1.7 } = {}) 
   return segments;
 }
 
+/**
+ * Furniture collision volumes: axis-aligned boxes (position [x,y,z], size
+ * [w,h,d]) become horizontal circles for the player proxy. Low items the
+ * player can step over (height below stepHeight, e.g. rugs/thresholds) are
+ * excluded; tall items block. Missing/invalid furniture is ignored here —
+ * render-data validation owns strict checks.
+ */
+export function buildFurnitureCollisionSegments(property, { stepHeight = 0.18 } = {}) {
+  const segments = [];
+  for (const item of property?.furniture ?? []) {
+    if (!Array.isArray(item?.position) || !Array.isArray(item?.size)) continue;
+    const [x, , z] = item.position;
+    const [w, h, d] = item.size;
+    if (![x, z, w, h, d].every(Number.isFinite) || w <= 0 || d <= 0 || h <= stepHeight) continue;
+    segments.push({
+      id: item.id,
+      start: [x, z],
+      end: [x, z],
+      // Cap the proxy at ~0.45 m: a sofa is long, not a huge disc — an
+      // uncapped hypot(w,d)/2 circle would seal off whole rooms.
+      radius: Math.min(0.45, Math.hypot(w, d) / 2),
+      furniture: true,
+    });
+  }
+  return segments;
+}
+
 function closestPointOnSegment(point, start, end) {
   const dx = end[0] - start[0];
   const dz = end[1] - start[1];
@@ -119,7 +146,10 @@ export function moveWalkthroughPlayer(property, position, delta, options = {}) {
       || radius <= 0 || bodyHeight <= 0 || maxSubstep <= 0) {
     throw new RangeError('radius, bodyHeight and maxSubstep must be positive finite values');
   }
-  const segments = buildWallCollisionSegments(property, { bodyHeight });
+  const segments = [
+    ...buildWallCollisionSegments(property, { bodyHeight }),
+    ...buildFurnitureCollisionSegments(property, { stepHeight: options.stepHeight ?? 0.18 }),
+  ];
   const distance = Math.hypot(delta[0], delta[1]);
   const steps = Math.max(1, Math.ceil(distance / maxSubstep));
   const step = [delta[0] / steps, delta[1] / steps];

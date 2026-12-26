@@ -14,7 +14,7 @@ const SUIT_SCALE = 0.38;
 const SUIT_LIFT = 2.81 * SUIT_SCALE;
 
 // Rest pose matching armor.tsx limits (elbows slightly bent, grip relaxed).
-const REST_JOINTS: Record<string, number[]> = {
+export const REST_JOINTS: Record<string, number[]> = {
   head: [0, 0, 0], chest: [0, 0, 0],
   shoulderL: [0, 0.16, 0], shoulderR: [0, 0.16, 0],
   elbowL: [0.2], elbowR: [0.2],
@@ -24,7 +24,15 @@ const REST_JOINTS: Record<string, number[]> = {
 };
 const POSE: any = { j: REST_JOINTS, grip: 0.2, micro: 0 };
 
-function KestrelPart({ p, explode, selected, pick, flightRef }: any) {
+// Reactor power (0..1): ramps the glow parts from dim standby to full
+// burn. The core mesh pulses gently once powered; thrust/flight glow
+// intensity also follows it so the whole suit feels alive.
+export interface KestrelPose {
+  joints: Record<string, number[]>;
+  grip: number;
+}
+
+function KestrelPart({ p, explode, selected, pick, flightRef, glowRef }: any) {
   const angle = p.flex ? (p.flex === 'elbow' ? 1 : -1) * (POSE.j[p.joint]?.[0] ?? 0) : 0;
   const g = useMemo(() => (p.flex ? flexBend(geometry(p), p.half, angle) : geometry(p)), [p, angle]);
   const e = useMemo(() => new THREE.EdgesGeometry(g, 28), [g]);
@@ -46,14 +54,17 @@ function KestrelPart({ p, explode, selected, pick, flightRef }: any) {
         onClick={(ev: any) => { ev.stopPropagation(); pick(p.id); }}>
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <lineSegments geometry={e} ref={isThrustGlow ? (el: any) => flightRef.current?.glows.set(p.id, el) : undefined}>
+      <lineSegments geometry={e} ref={(el: any) => {
+        if (isThrustGlow) flightRef.current?.glows.set(p.id, el);
+        if (lit) glowRef.current?.set(p.id, el);
+      }}>
         <lineBasicMaterial color={wireColor} transparent opacity={selected ? 1 : lit ? 0.95 : 0.8} />
       </lineSegments>
     </group>
   );
 }
 
-function KestrelJoint({ name, explode, selected, pick, flightRef }: any) {
+function KestrelJoint({ name, explode, selected, pick, flightRef, glowRef }: any) {
   const found = joints.find((j: any) => j[0] === name)!;
   const pos = found[2] as number[];
   const rest0 = found[3] as number[] | undefined;
@@ -78,22 +89,30 @@ function KestrelJoint({ name, explode, selected, pick, flightRef }: any) {
   return (
     <group position={pos.map((v, i) => v + off[i]) as any} rotation={q as any}>
       {parts.filter((p: any) => p.joint === name).map((p: any) => (
-        <KestrelPart key={p.id} p={p} explode={explode} selected={selected === p.id} pick={pick} flightRef={flightRef} />
+        <KestrelPart key={p.id} p={p} explode={explode} selected={selected === p.id} pick={pick} flightRef={flightRef} glowRef={glowRef} />
       ))}
       {/* Wearer body intentionally not rendered (founder request, 2026-12-26):
           the suit is shown empty, as wireframe only. */}
       {joints.filter((j: any) => j[1] === name).map((j: any) => (
-        <KestrelJoint key={j[0]} name={j[0]} explode={explode} selected={selected} pick={pick} flightRef={flightRef} />
+        <KestrelJoint key={j[0]} name={j[0]} explode={explode} selected={selected} pick={pick} flightRef={flightRef} glowRef={glowRef} />
       ))}
     </group>
   );
 }
 
-export function KestrelView({ explode = 0, selected = '', onSelect, flightMode = false }: {
+export function KestrelView({ explode = 0, selected = '', onSelect, flightMode = false, pose, power = 0 }: {
   explode?: number; selected?: string; onSelect?: (partId: string) => void; flightMode?: boolean;
+  pose?: KestrelPose; power?: number;
 }) {
   const { gl, scene } = useThree();
+  // Merge the UI pose into the shared POSE object KestrelJoint reads.
+  useEffect(() => {
+    if (pose) { POSE.j = { ...REST_JOINTS, ...pose.joints }; POSE.grip = pose.grip; }
+  }, [pose]);
   const rootRef = useRef<THREE.Group>(null);
+  const glowRef = useRef<Map<string, THREE.Object3D | null>>(new Map());
+  const coreRef = useRef<THREE.Mesh>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
   const flightRef = useRef<{ flaps: Map<string, THREE.Object3D | null>; glows: Map<string, THREE.Object3D | null>; cones: THREE.Mesh[] }>({
     flaps: new Map(), glows: new Map(), cones: [],
   });
@@ -142,12 +161,43 @@ export function KestrelView({ explode = 0, selected = '', onSelect, flightMode =
     flightRef.current.cones.forEach((cone, i) => {
       const pulse = active ? 1 + Math.sin(t * 7 + i * 1.3) * 0.35 : 0.55;
       cone.scale.set(pulse, pulse, pulse);
-      cone.visible = active;
+      cone.visible = active && power > 0.05;
+    });
+    // Reactor core: brightens with power, gentle breathing pulse at full burn.
+    const core = coreRef.current;
+    if (core) {
+      const breathe = power > 0.9 ? 1 + Math.sin(t * 2.4) * 0.08 : 1;
+      core.scale.setScalar(Math.max(0.001, power) * breathe);
+      (core.material as THREE.MeshBasicMaterial).opacity = Math.min(1, power * 1.2);
+      core.visible = power > 0.02;
+    }
+    const halo = haloRef.current;
+    if (halo) {
+      halo.scale.setScalar(0.6 + power * 0.7 + (power > 0.9 ? Math.sin(t * 2.4) * 0.05 : 0));
+      (halo.material as THREE.MeshBasicMaterial).opacity = power * 0.35;
+      halo.visible = power > 0.02;
+    }
+    glowRef.current.forEach((obj) => {
+      if (!obj) return;
+      obj.traverse((o: any) => {
+        if (o.material && o.material.color?.getHexString?.() === '7dffd4') {
+          o.material.opacity = 0.25 + power * 0.75;
+        }
+      });
     });
   });
   return (
     <group ref={rootRef} scale={SUIT_SCALE} position={[0, SUIT_LIFT, 0]}>
-      <KestrelJoint name="pelvis" explode={Math.max(0, Math.min(1, explode))} selected={selected} pick={onSelect ?? (() => {})} flightRef={flightRef} />
+      <KestrelJoint name="pelvis" explode={Math.max(0, Math.min(1, explode))} selected={selected} pick={onSelect ?? (() => {})} flightRef={flightRef} glowRef={glowRef} />
+      {/* Reactor core on the sternum: brightens as power ramps. */}
+      <mesh ref={coreRef} position={[0, 0.45 + 0.52, 0.36]} visible={false}>
+        <sphereGeometry args={[0.085, 24, 16]} />
+        <meshBasicMaterial color="#aef1ff" transparent opacity={0} />
+      </mesh>
+      <mesh ref={haloRef} position={[0, 0.45 + 0.52, 0.34]} visible={false}>
+        <sphereGeometry args={[0.16, 24, 16]} />
+        <meshBasicMaterial color="#59c2ff" transparent opacity={0} depthWrite={false} />
+      </mesh>
       {flightMode && <>
         <mesh position={[0.065, 0.42, -0.55]} rotation={[Math.PI / 2, 0, 0]}
           ref={(el: any) => { if (el && !flightRef.current.cones.includes(el)) flightRef.current.cones.push(el); }}>

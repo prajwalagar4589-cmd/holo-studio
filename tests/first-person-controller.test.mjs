@@ -56,3 +56,19 @@ test('an explicitly opened annotated door becomes traversable between rooms', ()
   assert.ok(next.position[1] > 4);
   assert.equal(next.roomId, 'bathroom');
 });
+
+test('tall furniture blocks the player but low items can be stepped over', () => {
+  const property = createReferenceApartment();
+  // Sofa at [2.1, 2.8] (2.2×0.9 m, 0.9 m tall): walking south from [2.1, 2.0]
+  // must stop before penetrating its collision proxy.
+  const state = { position: [2.1, 2.0], yaw: Math.PI, pitch: 0 };
+  const next = stepFirstPersonController(property, state, { ...idle, forward: 1, deltaSeconds: 0.1 });
+  const sofaDistance = Math.hypot(next.position[0] - 2.1, next.position[1] - 2.8);
+  assert.ok(sofaDistance >= 0.45, `expected player to stay clear of the sofa, distance ${sofaDistance}`);
+  assert.equal(next.roomId, 'living');
+  // A low rug (0.05 m) in the same spot must not block.
+  const rugProperty = createReferenceApartment();
+  rugProperty.furniture = [{ id: 'rug', roomId: 'living', kind: 'rug', position: [2.1, 0.03, 2.2], size: [1.6, 0.05, 1.2], materialColor: '#999999', evidence: 'test' }];
+  const rugNext = stepFirstPersonController(rugProperty, { position: [2.1, 2.0], yaw: Math.PI, pitch: 0 }, { ...idle, forward: 1, deltaSeconds: 0.1 });
+  assert.ok(rugNext.position[1] > 2.1, 'player should step over the low rug');
+});

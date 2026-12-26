@@ -21,7 +21,7 @@ import { parseSceneDocument, serializeSceneDocument } from './domain/scene/proje
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
 import { buildSuit, SUIT_SECTIONS, SUIT_SYSTEMS, sectionExplodeOffset, disposeSuit, type SuitSectionId, type SuitSystemId } from './suitGeometry';
-import { KestrelView, KESTREL_PART_COUNT } from './KestrelView';
+import { KestrelView, KESTREL_PART_COUNT, REST_JOINTS, type KestrelPose } from './KestrelView';
 import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
@@ -377,6 +377,27 @@ function App() {
   const [suitSystems, setSuitSystems] = useState<Record<SuitSystemId, boolean>>({ exoskeleton: true, flight: true, lifesupport: true });
   const [thrustOn, setThrustOn] = useState(true);
   const [flightMode, setFlightMode] = useState(false);
+  // Kestrel pose + reactor power (0..1, ramps smoothly in the view)
+  const [pose, setPose] = useState<KestrelPose>(() => ({ joints: JSON.parse(JSON.stringify(REST_JOINTS)), grip: 0.2 }));
+  const [powerOn, setPowerOn] = useState(false);
+  const [power, setPower] = useState(0);
+  const [showHud, setShowHud] = useState(true);
+  useEffect(() => {
+    let raf = 0;
+    const step = () => {
+      let done = true;
+      setPower((p) => {
+        const target = powerOn ? 1 : 0;
+        const next = p + (target - p) * 0.04;
+        if (Math.abs(target - next) < 0.002) return target;
+        done = false;
+        return next;
+      });
+      if (!done) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [powerOn]);
   const [autoRotate, setAutoRotate] = useState(false);
   const [viewRequest, setViewRequest] = useState<any>(null);
   const [focusRequest, setFocusRequest] = useState<any>(null);
@@ -1274,7 +1295,7 @@ function App() {
         <p role="status">{evidenceStatus}</p>
       </section>
       {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
-      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Stairs, furniture collision and AI reconstruction are not yet available.</p>
+      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Furniture blocks movement; stairs and AI reconstruction are not yet available.</p>
     </> : <>
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
@@ -1309,6 +1330,59 @@ function App() {
           <div className="system-blurb">{SUIT_SYSTEMS.filter((s) => suitSystems[s.id]).map((s) => s.blurb).join(' · ') || 'All suit systems hidden — armour shell only.'}</div>
           <label className="refine-toggle"><input type="checkbox" checked={thrustOn} disabled={!suitSystems.flight} onChange={(e) => setThrustOn(e.target.checked)} /> Repulsor thrust glow (boot + palm)</label>
           <label className="refine-toggle"><input type="checkbox" checked={flightMode} disabled={!suitSystems.flight} onChange={(e) => setFlightMode(e.target.checked)} /> Flight mode — hover pose, pulsing thrust &amp; articulating air flaps</label>
+          <p className="panel-kicker section-heading">Reactor &amp; pose</p>
+          <label className="refine-toggle"><input type="checkbox" checked={powerOn} onChange={(e) => setPowerOn(e.target.checked)} /> Reactor power-up — core glow ramps to full burn</label>
+          <div className="power-bar" role="progressbar" aria-valuenow={Math.round(power * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Reactor power">
+            <span style={{ width: `${Math.round(power * 100)}%` }} />
+          </div>
+          <div className="system-blurb">Output {Math.round(power * 100)}% · {(power * 8.4).toFixed(1)} GJ/s nominal{(powerOn ? ' — core at operating temperature' : ' — core cold, suit on standby')}</div>
+          {([
+            ['Arm raise L/R', 'shoulder', 1, -1.4, 1.4],
+            ['Elbow bend L/R', 'elbow', 0, -1.2, 2.2],
+            ['Head turn', 'head', 1, -0.9, 0.9],
+            ['Head nod', 'head', 0, -0.5, 0.6],
+            ['Knee bend L/R', 'knee', 0, -1.4, 0],
+            ['Grip close', null, 0, 0, 1],
+          ] as const).map(([label, joint, axis, min, max]) => {
+            const value = joint === null ? pose.grip : (pose.joints[joint + (label.includes(' L/R') ? 'L' : '')]?.[axis as number] ?? 0);
+            const apply = (v: number) => {
+              if (joint === null) { setPose((p) => ({ ...p, grip: v })); return; }
+              setPose((p) => {
+                const joints = { ...p.joints };
+                const both = label.includes(' L/R');
+                const targets = both ? [joint + 'L', joint + 'R'] : [joint];
+                targets.forEach((tj) => {
+                  const arr = [...(joints[tj] ?? REST_JOINTS[tj] ?? [0, 0, 0])];
+                  arr[axis as number] = v;
+                  joints[tj] = arr;
+                });
+                return { ...p, joints };
+              });
+            };
+            const display = joint === null ? pose.grip : (pose.joints[joint + (label.includes(' L/R') ? 'L' : '')]?.[axis as number] ?? 0);
+            return (
+              <div key={label} className="pose-row">
+                <span className="pose-label">{label}</span>
+                <input type="range" min={min} max={max} step={0.01} value={display} aria-label={label}
+                  onChange={(e) => apply(Number(e.target.value))} />
+                <span className="pose-value">{display.toFixed(2)}</span>
+              </div>
+            );
+          })}
+          <div className="tree-row section-row">
+            <button className="tree-item section-chip" onClick={() => setPose({ joints: JSON.parse(JSON.stringify(REST_JOINTS)), grip: 0.2 })}>↺ Reset pose</button>
+            <button className="tree-item section-chip" onClick={() => setPose({ joints: { ...JSON.parse(JSON.stringify(REST_JOINTS)), shoulderL: [0, 0.16, -1.1], shoulderR: [0, 0.16, -1.1], elbowL: [0.5], elbowR: [0.5], kneeL: [0], kneeR: [0] }, grip: 0.55 })}>✦ Hero pose</button>
+          </div>
+          <label className="refine-toggle"><input type="checkbox" checked={showHud} onChange={(e) => setShowHud(e.target.checked)} /> HUD overlay in viewport</label>
+          {showHud && <div className="hud-readout" aria-live="off">
+            <div className="hud-title">KESTREL · HUD</div>
+            <div className="hud-row"><span>Reactor</span><b>{Math.round(power * 100)}%</b><span className="hud-bar"><i style={{ width: `${Math.round(power * 100)}%` }} /></span></div>
+            <div className="hud-row"><span>Output</span><b>{(power * 8.4).toFixed(1)} GJ/s</b></div>
+            <div className="hud-row"><span>Flight</span><b>{flightMode && suitSystems.flight ? 'AIRBORNE' : 'GROUNDED'}</b></div>
+            <div className="hud-row"><span>Systems</span><b>{SUIT_SYSTEMS.filter((s) => suitSystems[s.id]).length}/3 online</b></div>
+            <div className="hud-row"><span>Pose</span><b>{pose.grip > 0.5 ? 'Grip closed' : pose.grip < 0.05 ? 'Grip open' : 'Grip relaxed'}</b></div>
+            <div className="hud-row"><span>Selected</span><b>{kestrelSelected || '—'}</b></div>
+          </div>}
         </>}
         <button className={selected === '' ? 'tree-item active' : 'tree-item'} onClick={() => setSelected('')}>▣ Assembly root</button>
         {parts.map((part: any) => (
@@ -1326,6 +1400,15 @@ function App() {
             ? 'FPS: measuring…'
             : `FPS: ${frameStats.fps.toFixed(1)} · P95: ${frameStats.p95FrameTimeMs?.toFixed(1) ?? '—'} ms`}
         </div>
+        {showHud && showSuitMesh && <div className="viewport-hud" aria-hidden="true">
+          <div className="vh-title">KESTREL EXOSUIT</div>
+          <div className="vh-row"><span>REACTOR</span><b>{Math.round(power * 100)}%</b></div>
+          <div className="vh-bar"><i style={{ width: `${Math.round(power * 100)}%` }} /></div>
+          <div className="vh-row"><span>OUTPUT</span><b>{(power * 8.4).toFixed(1)} GJ/s</b></div>
+          <div className="vh-row"><span>FLIGHT</span><b className={flightMode && suitSystems.flight ? 'vh-on' : ''}>{flightMode && suitSystems.flight ? 'AIRBORNE' : 'GROUNDED'}</b></div>
+          <div className="vh-row"><span>SYSTEMS</span><b>{SUIT_SYSTEMS.filter((s) => suitSystems[s.id]).length}/3</b></div>
+          <div className="vh-corner tl" /><div className="vh-corner tr" /><div className="vh-corner bl" /><div className="vh-corner br" />
+        </div>}
         <Canvas gl={(canvas: any) => { const r = createClippingRenderer(canvas); r.domElement; glRef.current = r; return r; }} camera={{ position: [2.35, 1.35, 4.85], fov: 40 }} onPointerMissed={() => setSelected('')} onCreated={(state) => { glRef.current = state.gl; }}>
           <SceneRig gestureRef={gestureSceneRef} />
           <FrameStats onSample={setFrameStats} />
@@ -1349,7 +1432,7 @@ function App() {
             </mesh>
           ))}
           {showSuitMesh
-            ? <KestrelView explode={exploded ? sequence : 0} selected={kestrelSelected} flightMode={flightMode && suitSystems.flight}
+            ? <KestrelView explode={exploded ? sequence : 0} selected={kestrelSelected} flightMode={flightMode && suitSystems.flight} pose={pose} power={power}
                 onSelect={(partId: string) => { setKestrelSelected(partId); setStatus(`Kestrel part ${partId} selected — ${KESTREL_PART_COUNT} parts in the suit. Use Explode to pull it apart.`); }} />
             : visibleParts.map((part: any) => {
             const size = part.attributes.legacySize as [number, number, number];
