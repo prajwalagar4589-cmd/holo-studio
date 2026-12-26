@@ -688,3 +688,11 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - Record only qualitative results (good/edge/small/no hands); do not save camera frames by default.
 - Acceptance: both hands remain comfortably inside the frame during normal low-hand gestures without leaning or raising the arms unnaturally. Adjust clip location/angle before changing gesture thresholds.
 - Dependency: physical camera available. Software framing helper tests and CI must pass first.
+
+## 26 December 2026 — Pending non-future tasks finished (founder instruction)
+
+Audit of every unchecked item above against the canonical tree (`main` = `freecode/cloud-build-2026-12-23`):
+
+- **Completed in code since their entries were written** (checkboxes updated above with evidence): dedicated R3F property viewport with camera-height walk, furniture collision, floor transitions and multi-storey stair navigation; polygon triangulation into render descriptors; browser-side byte hashing + signature/MIME sniffing (`inspectEvidenceFile.mjs`); partial-edge/T-junction wall splitting; evidence-backed door/window annotation with clickable doors; visual opening-placement tool; AI-assisted room proposals (Gemma 3, review-gated) plus the approval-gated property reconstruction (doors/windows/stairs/furniture suggestions); Ollama provider adapter with preview/accept/discard and undo-history integration; parametric solids extended beyond frustums (cylinder, box, sphere, plate, shaft, hole, slot — schema-validated in `service/scene_service.py`).
+- **Implemented 2026-12-26:** trace-editor room rename/delete, opening remove controls, and interior-point room selection (`src/property/PropertyPlanTraceEditor.tsx`); archive-branch review recorded in `docs/BRANCH_CONSOLIDATION.md` — the remote `claude/kestrel-exosuit` tip has zero files canonical lacks, and all single-commit feature tips are superseded by canonical commits, so no cherry-picks were needed.
+- **Remain future/blocked (unchanged, honestly labelled):** founder-laptop/device measurements (camera/HID/mic/Ollama runs), rights-cleared real-plan benchmarks, raster auto-detection quality claims, photo/scan-to-photorealistic pipelines, STEP/native CAD import, hosted deployment, and founder approval gates. These need hardware, licensed data, or founder decisions and are not claimed complete.

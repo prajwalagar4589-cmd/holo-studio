@@ -346,7 +346,7 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
               strokeWidth={Math.max(2, imageSize.width / 500)}
               onClick={event => { event.stopPropagation(); setSelectedRoomId(room.id); }}
             />
-            <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#0a202b" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle" pointerEvents="none">{room.name}</text>
+            <text x={room.pixelBoundary.reduce((sum, point) => sum + point[0], 0) / room.pixelBoundary.length} y={room.pixelBoundary.reduce((sum, point) => sum + point[1], 0) / room.pixelBoundary.length} fill="#0a202b" fontSize={Math.max(12, imageSize.width / 65)} textAnchor="middle" pointerEvents="none" onClick={event => { event.stopPropagation(); setSelectedRoomId(room.id); }}>{room.name} · click interior to select</text>
             {selectedRoomId === room.id && room.pixelBoundary.map((point, index) => <circle
               key={index}
               className="room-vertex-handle"
@@ -390,6 +390,23 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
           <button onClick={() => setRoomPoints(points => points.slice(0, -1))} disabled={!roomPoints.length}>Undo point</button>
           <button onClick={closeRoom} disabled={roomPoints.length < 3}>Close room</button>
           <span>{rooms.length} room(s) traced</span>
+          {selectedRoomId && (() => {
+            const selected = rooms.find(room => room.id === selectedRoomId);
+            if (!selected) return null;
+            return <>
+              <label>Rename selected<input value={selected.name} onChange={event => { const name = event.currentTarget.value; setRooms(current => current.map(room => room.id === selectedRoomId ? { ...room, name } : room)); setProperty(null); setTransform(null); onPropertyChange(null); }} /></label>
+              <button className="secondary" onClick={() => {
+                const next = rooms.filter(room => room.id !== selectedRoomId);
+                setRooms(next);
+                setSelectedRoomId(next[0]?.id ?? '');
+                if (entryRoomId === selectedRoomId) setEntryRoomId(next[0]?.id ?? '');
+                setProperty(null);
+                setTransform(null);
+                onPropertyChange(null);
+                setStatus(`Deleted ${selected.name}. ${next.length} room(s) remain.`);
+              }}>Delete selected room</button>
+            </>;
+          })()}
         </>}
         {mode === 'openings' && <>
           <label>Host wall<select value={selectedWallId} onChange={event => setSelectedWallId(event.target.value)}>{wallLines.map((wall: any) => <option key={wall.id} value={wall.id}>{wall.id} · {wall.roomIds.join(' / ') || 'exterior'}</option>)}</select></label>
@@ -397,6 +414,19 @@ export function PropertyPlanTraceEditor({ imageUrl, imageName, onPropertyChange 
           <button onClick={() => setOpeningPoints(points => points.slice(0, -1))} disabled={!openingPoints.length}>Undo point</button>
           <button onClick={addOpening} disabled={openingPoints.length !== 2}>Add opening</button>
           <span>{property?.walls.reduce((sum: number, wall: any) => sum + (wall.openings?.length ?? 0), 0) ?? 0} opening(s)</span>
+          {(property?.walls ?? []).flatMap((wall: any) => (wall.openings ?? []).map((opening: any) => ({ wallId: wall.id, opening }))).map(({ wallId, opening }: any) => (
+            <span key={opening.id} className="evidence-item">
+              <span>{opening.id} · {opening.type} · {wallId}</span>
+              <button className="secondary" onClick={() => {
+                const next = structuredClone(property);
+                const host = next.walls.find((wall: any) => wall.id === wallId);
+                host.openings = (host.openings ?? []).filter((candidate: any) => candidate.id !== opening.id);
+                setProperty(next);
+                onPropertyChange(next);
+                setStatus(`Removed ${opening.id} from ${wallId}.`);
+              }}>Remove</button>
+            </span>
+          ))}
         </>}
         {mode !== 'openings' && rooms.length > 0 && measurements.length > 0 && <button onClick={buildDraft}>Build 3D property draft</button>}
       </div>

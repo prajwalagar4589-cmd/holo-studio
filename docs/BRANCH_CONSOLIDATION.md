@@ -45,3 +45,24 @@ hundreds to ~1,250 commits not reachable from canonical. Notable groups:
 3. The remaining real consolidation work is a **reviewed merge or cherry-pick**
    of genuinely unique changes from `claude/kestrel-exosuit` and the `codex/*`
    property/assembly tracks — tracked here rather than merged blind.
+
+## Archive review — 2026-12-26 (founder: "finish all pending non-future tasks")
+
+Reviewed 2026-12-26 against the canonical tree:
+
+- **`claude/kestrel-exosuit` / `freecode/integrated-workspace` (`490404d`):**
+  file-set comparison shows **zero files on the remote tip that canonical
+  lacks** (141 vs 185 files). All differences are content edits to shared
+  files, where canonical is strictly newer (Kestrel suit + systems, luxury UI,
+  furniture collision, stairs/multi-floor, AI reconstruction). **No cherry-pick
+  needed — superseded.** Safe to delete when the founder confirms.
+- **Single-commit tips** (`codex/kestrel-exosuit`, `codex/publish-product-roadmap`,
+  `freecode/live-gesture-tracking`, `integration/dec-26-local-snapshot`,
+  `codex/freecode-archive-review`, `codex/part-inspector-measurement`): their
+  content (Kestrel demo, live-gesture integration, inspector measurement) is
+  already present in canonical via later commits. **Superseded.**
+- Remaining `codex/*` tracks: superseded feature branches whose work was
+  integrated into canonical (assembly/BOM, property tracing, calibration,
+  evidence intake, section analysis, portable projects — all present and
+  tested on canonical). Individual branch deletion awaits founder confirmation
+  per rule 2; nothing unique needs merging.
