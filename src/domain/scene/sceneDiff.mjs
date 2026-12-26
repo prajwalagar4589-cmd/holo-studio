@@ -97,3 +97,14 @@ export function summarizeSceneDiff(diff) {
   if (diff.sceneFields.length) parts.push(`${diff.sceneFields.length} scene-level fields changed`);
   return parts.length ? parts.join(', ') : 'No scene changes';
 }
+
+/**
+ * Guard an asynchronous AI preview against overwriting newer user edits.
+ * Key order is ignored, but every semantic value must still match.
+ */
+export function assertSceneSnapshotCurrent(currentScene, baseSnapshot) {
+  if (!currentScene || !baseSnapshot || !equalValue(currentScene, baseSnapshot)) {
+    throw new Error('Scene changed since AI preview; generate a new draft before accepting it.');
+  }
+  return true;
+}
