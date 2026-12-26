@@ -1716,7 +1716,7 @@ function App() {
       {aiPreview && <div className="ai-preview">
         <strong>Draft ready for review · {aiPreview.entities.filter((entity: any) => entity.kind === 'part').length} parts</strong>
         <p>{aiPreview.name}</p>
-        {aiPreviewDiff && <div className="ai-preview-diff" aria-label="AI scene change summary">
+        {aiPreviewDiff && <div className="ai-preview-diff" role="status" aria-live="polite" aria-label="AI scene change summary">
           <strong>Change review</strong>
           <p>{summarizeSceneDiff(aiPreviewDiff)}</p>
           <ul>
