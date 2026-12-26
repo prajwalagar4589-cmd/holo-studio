@@ -157,18 +157,18 @@ try {
 
   await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Holo Studio' }).waitFor();
-  assert.match(await page.locator('.activation-panel').innerText(), /SYSTEM STANDBY/);
-  assert.match(await page.locator('.activation-panel').innerText(), /Ctrl \+ Alt \+ Shift \+ H twice/);
+  assert.match(await page.locator('.activation-panel').innerText(), /SYSTEM STANDBY/i);
+  assert.match(await page.locator('.activation-panel').innerText(), /Ctrl \+ Alt \+ Shift \+ H twice/i);
 
   // Local AI must produce a reviewable draft; accepting it creates a committed scene.
   await page.locator('textarea[aria-label="Design prompt"]').fill('Design a two-part shaft coupling');
   await page.locator('select[aria-label="Local AI model"]').selectOption('gemma3:4b');
   await page.getByRole('button', { name: 'Generate concept' }).click();
   await page.locator('.ai-preview').waitFor({ state: 'visible' });
-  assert.match(await page.locator('.ai-preview').innerText(), /2 parts/);
-  assert.match(await page.locator('.ai-preview').innerText(), /Concept geometry only/);
+  assert.match(await page.locator('.ai-preview').innerText(), /2 parts/i);
+  assert.match(await page.locator('.ai-preview').innerText(), /Concept geometry only/i);
   await page.getByRole('button', { name: 'Accept draft' }).click();
-  await page.getByText(/AI concept accepted as a new undoable scene revision/).waitFor();
+  await page.getByText(/AI concept accepted as a new undoable scene revision/i).waitFor();
 
   // Refinement sends the current validated parts as context and remains discardable.
   await page.locator('input[aria-label="Refine current assembly"]').check();
@@ -178,7 +178,7 @@ try {
   assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
   assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
   await page.getByRole('button', { name: 'Discard draft' }).click();
-  await page.getByText(/AI concept discarded/).waitFor();
+  await page.getByText(/AI concept discarded/i).waitFor();
 
   // Canonical scene save/open is a validated round trip.
   const sceneDownloadPromise = page.waitForEvent('download');
@@ -190,20 +190,20 @@ try {
   assert.equal(sceneDocument.version, 1);
   assert.equal(sceneDocument.scene.entities.filter(entity => entity.kind === 'part').length, 2);
   await page.locator('.project-panel input[type="file"]').nth(0).setInputFiles(scenePath);
-  await page.getByText(/Opened AI concept:/).waitFor();
+  await page.getByText(/Opened AI concept:/i).waitFor();
 
   // Import a self-contained GLB locally and export its draft mesh BOM.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(fixturePath);
-  await page.getByText(/Loaded fixture\.glb: 1 meshes, 1 triangles/).waitFor();
+  await page.getByText(/Loaded fixture\.glb: 1 meshes, 1 triangles/i).waitFor();
   const assetPanel = page.locator('.asset-panel');
-  assert.match(await assetPanel.innerText(), /fixture\.glb/);
-  assert.match(await assetPanel.innerText(), /Source units remain unspecified/);
+  assert.match(await assetPanel.innerText(), /fixture\.glb/i);
+  assert.match(await assetPanel.innerText(), /Source units remain unspecified/i);
   await assetPanel.getByLabel('Known longest bounding-box extent (mm)').fill('100');
   const meshAnalysis = assetPanel.getByTestId('imported-mesh-analysis');
   await meshAnalysis.waitFor();
-  assert.match(await meshAnalysis.innerText(), /5000\.00 mm²/);
-  assert.match(await meshAnalysis.innerText(), /Enclosed volume[\s\S]*Withheld/);
-  assert.match(await meshAnalysis.innerText(), /Estimated mass[\s\S]*Unavailable/);
+  assert.match(await meshAnalysis.innerText(), /5000\.00 mm²/i);
+  assert.match(await meshAnalysis.innerText(), /Enclosed volume[\s\S]*Withheld/i);
+  assert.match(await meshAnalysis.innerText(), /Estimated mass[\s\S]*Unavailable/i);
   const bomDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export draft BOM (CSV)' }).click();
   const bomDownload = await bomDownloadPromise;
@@ -215,14 +215,14 @@ try {
   // Portable package includes the canonical scene and original imported mesh bytes.
   // Import a two-component assembly, hide one part, isolate the other, and persist the override.
   await page.locator('.asset-panel input[type="file"]').setInputFiles(assemblyPath);
-  await page.getByText(/Loaded assembly\.glb: 2 meshes, 2 triangles/).waitFor();
+  await page.getByText(/Loaded assembly\.glb: 2 meshes, 2 triangles/i).waitFor();
   const sectionControls = page.getByTestId('section-controls');
   const sectionToggle = sectionControls.getByLabel('Enable section cut');
   await sectionToggle.check();
   await sectionControls.getByLabel('Section axis').selectOption('y');
   await sectionControls.getByLabel('Section offset').press('ArrowRight');
   assert.equal(await sectionToggle.isChecked(), true);
-  assert.match(await sectionControls.innerText(), /Visual half-space clipping only/);
+  assert.match(await sectionControls.innerText(), /Visual half-space clipping only/i);
   await sectionToggle.uncheck();
   const assemblyRows = page.locator('.asset-tree-row');
   assert.equal(await assemblyRows.count(), 2);
@@ -248,9 +248,9 @@ try {
   assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false }]);
 
   await page.getByRole('button', { name: 'Remove model' }).click();
-  assert.match(await assetPanel.innerText(), /No external asset loaded/);
+  assert.match(await assetPanel.innerText(), /No external asset loaded/i);
   await page.locator('.project-panel input[type="file"]').nth(1).setInputFiles(portablePath);
-  await page.getByText(/Opened roundtrip\.holo\.zip; scene and assembly\.glb asset verified/).waitFor();
+  await page.getByText(/Opened roundtrip\.holo\.zip; scene and assembly\.glb asset verified/i).waitFor();
   const restoredRows = page.locator('.asset-tree-row');
   assert.equal(await restoredRows.count(), 2);
   await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
@@ -262,17 +262,17 @@ try {
   // The property workspace remains available as a separate, honest prototype.
   await page.getByRole('tab', { name: 'Real-estate studio' }).click();
   await page.locator('.property-hud').waitFor();
-  assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/);
+  assert.match(await page.locator('.property-hud').innerText(), /PROPERTY PREVIEW|USER-TRACED PROPERTY DRAFT/i);
 
   // Explicitly selected floor-plan image is sent to the local vision adapter for room suggestions.
   await page.locator('.evidence-panel input[type="file"]').nth(1).setInputFiles(floorPlanPath);
-  await page.getByRole('button', { name: /Suggest rooms with local AI/ }).click();
-  await page.getByText(/Local Gemma 3 suggested 1 room outline/).waitFor();
+  await page.getByRole('button', { name: /Suggest rooms with local AI/i }).click();
+  await page.getByText(/Local Gemma 3 suggested 1 room outline/i).waitFor();
   assert.equal(propertyVisionPayload.image_type, 'image/png');
   assert.equal(propertyVisionPayload.image_name, 'floor-plan.png');
   assert.ok(propertyVisionPayload.image_base64.length > 0);
   await page.getByRole('button', { name: 'Add room suggestions' }).click();
-  await page.locator('.plan-trace-room-list').getByText(/Living room/).waitFor();
+  await page.locator('.plan-trace-room-list').getByText(/Living room/i).waitFor();
   const vertexHandles = page.locator('.room-vertex-handle');
   assert.equal(await vertexHandles.count(), 4, 'Accepted room outline should expose four editable vertices');
   const vertexBox = await vertexHandles.first().boundingBox();
@@ -283,21 +283,21 @@ try {
   assert.equal(await vertexHandles.count(), 4, 'Dragging a vertex should preserve the editable polygon');
 
   // Calibrate from a user-known dimension, then build the geometric property draft.
-  await page.getByRole('button', { name: /1 · Calibrate/ }).click();
+  await page.getByRole('button', { name: /1 · Calibrate/i }).click();
   const planSvg = page.locator('.plan-trace-stage');
   const planBox = await planSvg.boundingBox();
   await planSvg.click({ position: { x: planBox.width * 0.125, y: planBox.height * 0.125 } });
   await planSvg.click({ position: { x: planBox.width * 0.875, y: planBox.height * 0.125 } });
   await page.getByRole('button', { name: 'Add scale measurement' }).click();
-  await page.getByRole('button', { name: /2 · Trace rooms/ }).click();
+  await page.getByRole('button', { name: /2 · Trace rooms/i }).click();
   await page.getByRole('button', { name: 'Build 3D property draft' }).click();
-  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/i).waitFor();
 
   // A supplied 3D scan can be previewed with orbit controls, then closed to return to the property draft.
   await page.locator('.evidence-panel input[type="file"]').nth(4).setInputFiles(fixturePath);
-  await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/).waitFor();
+  await page.locator('.property-hud').getByText(/IMPORTED 3D SCAN PREVIEW/i).waitFor();
   await page.getByRole('button', { name: 'Close scan preview' }).click();
-  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/).waitFor();
+  await page.locator('.property-hud').getByText(/USER-TRACED PROPERTY DRAFT/i).waitFor();
 
   await page.getByRole('button', { name: 'Start first-person walkthrough' }).click();
   await page.getByRole('button', { name: 'Exit walkthrough' }).waitFor();
