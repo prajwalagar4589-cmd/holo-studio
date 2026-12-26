@@ -99,3 +99,13 @@ test('scene diff is independent of object key order and does not mutate inputs',
   assert.deepEqual(before, scene);
   assert.deepEqual(after.entities[0].id, scene.entities[0].id);
 });
+
+
+test('rejects accepting an AI preview when the committed scene has changed', async () => {
+  const { assertSceneSnapshotCurrent } = await import('../src/domain/scene/sceneDiff.mjs');
+  const base = structuredClone(scene);
+  assert.equal(assertSceneSnapshotCurrent(scene, base), true);
+  const changed = structuredClone(scene);
+  changed.metadata = { ...(changed.metadata ?? {}), note: 'user edit after generation started' };
+  assert.throws(() => assertSceneSnapshotCurrent(changed, base), /Scene changed since AI preview/);
+});
