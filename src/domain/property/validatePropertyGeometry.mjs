@@ -105,6 +105,10 @@ export function validatePropertyGeometry(property) {
         && (!Number.isFinite(room.ceilingHeight) || room.ceilingHeight <= 0 || room.ceilingHeight > 20)) {
       errors.push(`${label}.ceilingHeight must be greater than 0 and at most 20 metres`);
     }
+    if (room.floorElevation !== undefined
+        && (!Number.isFinite(room.floorElevation) || room.floorElevation < 0 || room.floorElevation > 100)) {
+      errors.push(`${label}.floorElevation must be between 0 and 100 metres`);
+    }
   }
 
   const wallIds = new Set();
@@ -159,10 +163,67 @@ export function validatePropertyGeometry(property) {
     }
   }
 
+  // Multi-floor declarations are optional (single-storey properties omit them).
+  const floorIds = new Set();
+  if (property.floors !== undefined) {
+    if (!Array.isArray(property.floors)) {
+      errors.push('property.floors must be an array');
+    } else {
+      for (const [index, floor] of property.floors.entries()) {
+        const label = `floors[${index}]`;
+        if (!floor || typeof floor.id !== 'string' || !floor.id.trim()) { errors.push(`${label}.id must be a non-empty string`); continue; }
+        if (floorIds.has(floor.id)) errors.push(`${label}.id duplicates ${floor.id}`);
+        floorIds.add(floor.id);
+        if (!Number.isFinite(floor.elevation) || floor.elevation < 0 || floor.elevation > 100) {
+          errors.push(`${label}.elevation must be between 0 and 100 metres`);
+        }
+      }
+    }
+  }
+  if (property.stairs !== undefined) {
+    if (!Array.isArray(property.stairs)) {
+      errors.push('property.stairs must be an array');
+    } else {
+      const stairIds = new Set();
+      for (const [index, stair] of property.stairs.entries()) {
+        const label = `stairs[${index}]`;
+        if (!stair || typeof stair.id !== 'string' || !stair.id.trim()) { errors.push(`${label}.id must be a non-empty string`); continue; }
+        if (stairIds.has(stair.id)) errors.push(`${label}.id duplicates ${stair.id}`);
+        stairIds.add(stair.id);
+        if (stair.fromFloorId !== undefined && !floorIds.has(stair.fromFloorId)) errors.push(`${label}.fromFloorId must reference a known floor`);
+        if (stair.toFloorId !== undefined && !floorIds.has(stair.toFloorId)) errors.push(`${label}.toFloorId must reference a known floor`);
+        if (stair.roomId !== undefined && !roomIds.has(stair.roomId)) errors.push(`${label}.roomId must reference a known room`);
+        if (!isFinitePoint(stair.run?.start) || !isFinitePoint(stair.run?.end)) {
+          errors.push(`${label}.run.start/end must be finite [x,z] points`);
+          continue;
+        }
+        const runLength = Math.hypot(stair.run.end[0] - stair.run.start[0], stair.run.end[1] - stair.run.start[1]);
+        if (runLength <= EPSILON) errors.push(`${label}.run must have positive length`);
+        if (stair.run.width !== undefined && (!Number.isFinite(stair.run.width) || stair.run.width <= 0 || stair.run.width > 10)) {
+          errors.push(`${label}.run.width must be greater than 0 and at most 10 metres`);
+        }
+        if (stair.steps !== undefined && (!Number.isInteger(stair.steps) || stair.steps < 1 || stair.steps > 200)) {
+          errors.push(`${label}.steps must be an integer between 1 and 200`);
+        }
+        if (stair.toFloorElevation !== undefined && (!Number.isFinite(stair.toFloorElevation) || stair.toFloorElevation < 0)) {
+          errors.push(`${label}.toFloorElevation must be a non-negative finite number`);
+        }
+      }
+    }
+  }
+  if (property.walls) {
+    for (const [index, wall] of property.walls.entries()) {
+      if (wall && wall.baseElevation !== undefined
+          && (!Number.isFinite(wall.baseElevation) || wall.baseElevation < 0 || wall.baseElevation > 100)) {
+        errors.push(`walls[${index}].baseElevation must be between 0 and 100 metres`);
+      }
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,
     warnings,
-    metrics: { rooms: property.rooms.length, walls: property.walls.length, openings: openingCount }
+    metrics: { rooms: property.rooms.length, walls: property.walls.length, openings: openingCount, floors: floorIds.size, stairs: Array.isArray(property.stairs) ? property.stairs.length : 0 }
   };
 }

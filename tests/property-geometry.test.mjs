@@ -20,7 +20,7 @@ const validProperty = {
 test('accepts valid metre-based room polygons, walls and openings', () => {
   const result = validatePropertyGeometry(validProperty);
   assert.equal(result.valid, true);
-  assert.deepEqual(result.metrics, { rooms: 2, walls: 1, openings: 1 });
+  assert.deepEqual(result.metrics, { rooms: 2, walls: 1, openings: 1, floors: 0, stairs: 0 });
 });
 
 test('rejects a self-intersecting room boundary', () => {

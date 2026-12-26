@@ -75,6 +75,15 @@ function PropertyScene({ walkMode, openDoorIds = [], onDoorToggle, onRoomChange,
           </mesh>
         );
       })}
+      {(data.stairSteps ?? []).map((step: any) => {
+        const material: any = materials.get('oak-floor');
+        return (
+          <mesh key={step.id} position={step.position} rotation={[0, step.rotationY, 0]} castShadow receiveShadow>
+            <boxGeometry args={step.size} />
+            <meshStandardMaterial color={material?.baseColor ?? '#b88755'} roughness={material?.roughness ?? 0.78} />
+          </mesh>
+        );
+      })}
       {data.furniture.map((item: any) => (
         <mesh key={item.id} position={item.position} castShadow receiveShadow>
           <boxGeometry args={item.size} />
@@ -105,7 +114,7 @@ function ScanOrbitControls() {
 
 function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps) {
   const { camera, gl } = useThree();
-  const state = useRef({ position: [2, 2] as [number, number], yaw: 0, pitch: 0 });
+  const state = useRef({ position: [2, 2] as [number, number], yaw: 0, pitch: 0, floorElevation: undefined as number | undefined });
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
   const lastRoomId = useRef('');
@@ -117,8 +126,9 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
   useEffect(() => {
     if (walkMode) {
       const start: [number, number] = [startX, startZ];
-      state.current = { position: start, yaw: 0, pitch: 0 };
-      camera.position.set(startX, 1.62, startZ);
+      const entryElevation = Number.isFinite(entryRoom?.floorElevation) ? entryRoom.floorElevation : 0;
+      state.current = { position: start, yaw: 0, pitch: 0, floorElevation: entryElevation };
+      camera.position.set(startX, entryElevation + 1.62, startZ);
       camera.rotation.order = 'YXZ';
       camera.rotation.set(0, 0, 0, 'YXZ');
     } else {
@@ -187,7 +197,7 @@ function PropertyCamera({ walkMode, onRoomChange, property }: PropertySceneProps
       deltaSeconds: Math.min(delta, 0.1)
     }, { walkSpeed: 2.1, radius: 0.22, cameraHeight: 1.62 });
     look.current = { yaw: 0, pitch: 0 };
-    state.current = { position: [next.position[0], next.position[1]] as [number, number], yaw: next.yaw, pitch: next.pitch };
+    state.current = { position: [next.position[0], next.position[1]] as [number, number], yaw: next.yaw, pitch: next.pitch, floorElevation: next.floorElevation };
     camera.position.set(next.position[0], next.eyeHeight, next.position[1]);
     camera.rotation.order = 'YXZ';
     camera.rotation.set(next.pitch, -next.yaw, 0, 'YXZ');

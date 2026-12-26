@@ -1,4 +1,5 @@
 import { moveWalkthroughPlayer } from './walkthroughCollision.mjs';
+import { floorElevationOf, stairAt } from './multiFloor.mjs';
 
 const EPSILON = 1e-8;
 
@@ -22,8 +23,16 @@ function pointInPolygon(point, points) {
   return inside;
 }
 
-function roomAt(property, position) {
-  return property.rooms.find((room) => pointInPolygon(position, room.boundary.points)) ?? null;
+function roomAt(property, position, elevation = null) {
+  // When the player is on a stair flight, prefer the room on the nearest
+  // storey at that height; otherwise fall back to floor-plan containment.
+  const candidates = property.rooms.filter((room) => pointInPolygon(position, room.boundary.points));
+  if (candidates.length === 0) return null;
+  if (elevation === null) return candidates[0];
+  return candidates.reduce((best, room) => {
+    const distance = Math.abs(floorElevationOf(room) - elevation);
+    return !best || distance < Math.abs(floorElevationOf(best) - elevation) ? room : best;
+  }, null);
 }
 
 function finitePair(value, label) {
@@ -33,9 +42,12 @@ function finitePair(value, label) {
 }
 
 /**
- * Advance a keyboard/mouse first-person controller on a single storey.
- * State position is [x,z] metres; yaw/pitch are radians. The caller owns rendering.
- * This controller deliberately does not invent stair, ramp or multi-floor support.
+ * Advance a keyboard/mouse first-person controller.
+ * State position is [x,z] metres; yaw/pitch are radians. The caller owns
+ * rendering. When the property declares `stairs`, walking onto a flight
+ * interpolates the walking surface (and thus eye height); the active room is
+ * then resolved by elevation so stacked same-plan rooms report correctly.
+ * Properties without stairs keep the original single-storey behaviour.
  */
 export function stepFirstPersonController(property, state, input, options = {}) {
   if (!property || !Array.isArray(property.rooms) || !Array.isArray(property.walls)) {
@@ -54,8 +66,13 @@ export function stepFirstPersonController(property, state, input, options = {}) 
     throw new RangeError('invalid controller options');
   }
 
-  const currentRoom = roomAt(property, state.position);
+  const startStair = stairAt(property, state.position);
+  const startElevation = Number.isFinite(state.floorElevation)
+    ? state.floorElevation
+    : startStair?.elevation ?? null;
+  const currentRoom = roomAt(property, state.position, startElevation);
   if (!currentRoom) throw new RangeError('player position is outside all walkable rooms');
+  const startFloorElevation = startElevation ?? floorElevationOf(currentRoom);
   const yaw = state.yaw + input.yawDelta;
   const pitch = Math.max(-pitchLimit, Math.min(pitchLimit, state.pitch + input.pitchDelta));
   const forward = Math.max(-1, Math.min(1, input.forward));
@@ -66,7 +83,7 @@ export function stepFirstPersonController(property, state, input, options = {}) 
   const dz = (-Math.cos(yaw) * forward + Math.sin(yaw) * strafe) * speed * dt * scale;
 
   const tryMove = (delta) => {
-    const moved = moveWalkthroughPlayer(property, state.position, delta, options);
+    const moved = moveWalkthroughPlayer(property, state.position, delta, { ...options, floorElevation: startFloorElevation });
     return roomAt(property, moved.position) ? moved : null;
   };
   let moved = tryMove([dx, dz]);
@@ -79,8 +96,11 @@ export function stepFirstPersonController(property, state, input, options = {}) 
       : (xMove ?? zMove ?? { position: [...state.position], segments: [], steps: 0 });
   }
 
-  const room = roomAt(property, moved.position) ?? currentRoom;
-  const floorElevation = room.floorElevation ?? 0;
+  const endStair = stairAt(property, moved.position);
+  const walkingElevation = endStair?.elevation
+    ?? (roomAt(property, moved.position, startFloorElevation) ? startFloorElevation : null);
+  const room = roomAt(property, moved.position, walkingElevation) ?? currentRoom;
+  const floorElevation = walkingElevation ?? floorElevationOf(room);
   const ceilingHeight = room.ceilingHeight;
   const eyeHeight = floorElevation + Math.min(cameraHeight, Math.max(0.5, ceilingHeight - 0.15));
   return {
@@ -88,6 +108,8 @@ export function stepFirstPersonController(property, state, input, options = {}) 
     yaw,
     pitch,
     eyeHeight,
+    floorElevation,
+    stairId: endStair?.stair.id ?? null,
     roomId: room.id,
     collisionSegments: moved.segments,
     substeps: moved.steps

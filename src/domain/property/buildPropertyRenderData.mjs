@@ -1,3 +1,5 @@
+import { buildStairSteps, wallBaseElevation } from './multiFloor.mjs';
+
 const EPSILON = 1e-8;
 
 function addPanel(output, wall, startOffset, endOffset, bottom, top, kind = 'wall') {
@@ -57,6 +59,7 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
       throw new RangeError(`wall ${wall.id} has invalid dimensions`);
     }
     const openings = [...(wall.openings ?? [])].sort((a, b) => a.offset - b.offset);
+    const base = wallBaseElevation(wall);
     let cursor = 0;
     for (const opening of openings) {
       const sillHeight = opening.sillHeight ?? 0;
@@ -65,22 +68,22 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
           || sillHeight < 0 || opening.headHeight <= sillHeight || opening.headHeight > wall.height) {
         throw new RangeError(`wall ${wall.id} has an invalid or overlapping opening`);
       }
-      addPanel(panels, wall, cursor, opening.offset, 0, wall.height);
-      addPanel(panels, wall, opening.offset + opening.width, length, 0, wall.height);
-      addPanel(panels, wall, opening.offset, opening.offset + opening.width, 0, sillHeight);
-      addPanel(panels, wall, opening.offset, opening.offset + opening.width, opening.headHeight, wall.height);
+      addPanel(panels, wall, cursor, opening.offset, base, base + wall.height);
+      addPanel(panels, wall, opening.offset + opening.width, length, base, base + wall.height);
+      addPanel(panels, wall, opening.offset, opening.offset + opening.width, base, base + sillHeight);
+      addPanel(panels, wall, opening.offset, opening.offset + opening.width, base + opening.headHeight, base + wall.height);
       if ((opening.type === 'door' || opening.connectsRoomIds) && opening.isOpen === false) {
-        addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'door');
+        addPanel(panels, wall, opening.offset, opening.offset + opening.width, base + sillHeight, base + opening.headHeight, 'door');
         panels[panels.length - 1].materialId = opening.materialId ?? 'interior-wall';
         panels[panels.length - 1].openingId = opening.id;
       } else if (opening.type === 'window') {
-        addPanel(panels, wall, opening.offset, opening.offset + opening.width, sillHeight, opening.headHeight, 'window');
+        addPanel(panels, wall, opening.offset, opening.offset + opening.width, base + sillHeight, base + opening.headHeight, 'window');
         panels[panels.length - 1].materialId = opening.materialId ?? 'window-glass';
         panels[panels.length - 1].openingId = opening.id;
       }
       cursor = opening.offset + opening.width;
     }
-    addPanel(panels, wall, cursor, length, 0, wall.height);
+    addPanel(panels, wall, cursor, length, base, base + wall.height);
   }
 
   const furniture = includeFurniture ? (property.furniture ?? []).map((item) => {
@@ -91,7 +94,9 @@ export function buildPropertyRenderData(property, { includeCeilings = true, incl
     return { id: item.id, semanticId: item.id, kind: 'furniture', position: [...item.position], size: [...item.size], materialColor: item.materialColor ?? null, evidence: item.evidence ?? 'unknown' };
   }) : [];
 
+  const stairSteps = (property.stairs ?? []).flatMap((stair) => buildStairSteps(property, stair));
+
   const referenced = [...floors, ...ceilings, ...panels].map((item) => item.materialId).filter(Boolean);
   const missingMaterials = [...new Set(referenced.filter((id) => !materialIds.has(id)))];
-  return { floors, ceilings, panels, furniture, materials: structuredClone(property.materials ?? []), warnings: missingMaterials.map((id) => `Material ${id} is referenced but not defined.`) };
+  return { floors, ceilings, panels, furniture, stairSteps, materials: structuredClone(property.materials ?? []), warnings: missingMaterials.map((id) => `Material ${id} is referenced but not defined.`) };
 }

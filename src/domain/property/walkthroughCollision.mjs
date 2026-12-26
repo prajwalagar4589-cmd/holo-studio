@@ -18,10 +18,21 @@ function openingIsPassable(opening, wall, bodyHeight) {
  * Convert semantic wall segments into horizontal collision segments.
  * Openings are removed only when explicitly traversable, open and tall enough.
  */
-export function buildWallCollisionSegments(property, { bodyHeight = 1.7 } = {}) {
+export function buildWallCollisionSegments(property, { bodyHeight = 1.7, floorElevation = null } = {}) {
   if (!property || !Array.isArray(property.walls)) throw new TypeError('property.walls must be an array');
   const segments = [];
   for (const wall of property.walls) {
+    // On multi-storey properties only walls whose base sits at (or below,
+    // spanning up through) the player's floor block at that level. Walls
+    // without an explicit baseElevation behave as ground-floor walls.
+    if (floorElevation !== null) {
+      const base = Number.isFinite(wall.baseElevation) ? wall.baseElevation : 0;
+      const top = Number.isFinite(wall.height) ? base + wall.height : Infinity;
+      // A wall only blocks the storey it physically spans: below its base
+      // (upper wall seen from below) or at/above its top (lower wall seen
+      // from the floor above) it must not collide.
+      if (floorElevation < base - 1e-6 || floorElevation >= top - 1e-6) continue;
+    }
     const dx = wall.end[0] - wall.start[0];
     const dz = wall.end[1] - wall.start[1];
     const length = Math.hypot(dx, dz);
@@ -66,13 +77,15 @@ export function buildWallCollisionSegments(property, { bodyHeight = 1.7 } = {}) 
  * excluded; tall items block. Missing/invalid furniture is ignored here —
  * render-data validation owns strict checks.
  */
-export function buildFurnitureCollisionSegments(property, { stepHeight = 0.18 } = {}) {
+export function buildFurnitureCollisionSegments(property, { stepHeight = 0.18, floorElevation = null } = {}) {
   const segments = [];
   for (const item of property?.furniture ?? []) {
     if (!Array.isArray(item?.position) || !Array.isArray(item?.size)) continue;
-    const [x, , z] = item.position;
+    const [x, y, z] = item.position;
     const [w, h, d] = item.size;
-    if (![x, z, w, h, d].every(Number.isFinite) || w <= 0 || d <= 0 || h <= stepHeight) continue;
+    if (![x, y, z, w, h, d].every(Number.isFinite) || w <= 0 || d <= 0 || h <= stepHeight) continue;
+    // Furniture only blocks on its own storey (position.y is its base).
+    if (floorElevation !== null && Math.abs(y - floorElevation) > 0.6) continue;
     segments.push({
       id: item.id,
       start: [x, z],
@@ -147,8 +160,8 @@ export function moveWalkthroughPlayer(property, position, delta, options = {}) {
     throw new RangeError('radius, bodyHeight and maxSubstep must be positive finite values');
   }
   const segments = [
-    ...buildWallCollisionSegments(property, { bodyHeight }),
-    ...buildFurnitureCollisionSegments(property, { stepHeight: options.stepHeight ?? 0.18 }),
+    ...buildWallCollisionSegments(property, { bodyHeight, floorElevation: options.floorElevation ?? null }),
+    ...buildFurnitureCollisionSegments(property, { stepHeight: options.stepHeight ?? 0.18, floorElevation: options.floorElevation ?? null }),
   ];
   const distance = Math.hypot(delta[0], delta[1]);
   const steps = Math.max(1, Math.ceil(distance / maxSubstep));

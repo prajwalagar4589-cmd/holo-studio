@@ -29,6 +29,8 @@ import { applySceneCommand } from './domain/scene/commands.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
 import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
+import { createReferenceTwoStoreyHouse } from './domain/property/referenceTwoStoreyHouse.mjs';
+import { createPropertyReconstructionPreview, acceptPropertyReconstruction } from './domain/property/aiReconstruction.mjs';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
 import { preflightScene } from './domain/scene/scenePreflight.mjs';
@@ -222,14 +224,64 @@ function App() {
   const [floorPlanUrl, setFloorPlanUrl] = useState('');
   const [floorPlanName, setFloorPlanName] = useState('');
   const [propertyDraft, setPropertyDraft] = useState<any | null>(null);
+  const [propertyPreview, setPropertyPreview] = useState<any | null>(null);
+  const [propertySource, setPropertySource] = useState<'reference' | 'two-storey' | 'traced' | 'ai'>('reference');
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
   useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
   useEffect(() => () => { if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root); }, [propertyScanAsset]);
   const handlePropertyChange = useCallback((property: any | null) => {
     setPropertyDraft(property);
+    setPropertySource(property ? 'traced' : 'reference');
+    setPropertyPreview(null);
     setOpenDoorIds([]);
     if (property?.entryRoomId) setActiveRoom(property.entryRoomId);
   }, []);
+  const loadTwoStoreyDemo = useCallback(() => {
+    const house = createReferenceTwoStoreyHouse();
+    setPropertyDraft(house);
+    setPropertySource('two-storey');
+    setPropertyPreview(null);
+    setOpenDoorIds(['g-door', 'landing-opening']);
+    setActiveRoom(house.entryRoomId);
+    setEvidenceStatus('Two-storey demo loaded: walk to the west-wall stair in the living room and climb to the upper bedroom/landing.');
+  }, []);
+  const runAiReconstruction = useCallback(() => {
+    try {
+      // Demo evidence: a traced two-storey plan (pixels at 100 px/m).
+      const preview = createPropertyReconstructionPreview({
+        id: 'ai-demo-house',
+        name: 'AI reconstruction — demo two-storey plan',
+        transform: { metersPerPixel: 0.01, imageOrigin: [0, 0], worldOrigin: [0, 0], rotationRadians: 0, evidenceStatus: 'inferred' },
+        entryRoomId: 'living',
+        rooms: [
+          { id: 'living', name: 'Living room', pixelBoundary: [[0, 0], [600, 0], [600, 500], [0, 500]], stairFoot: true },
+          { id: 'kitchen', name: 'Kitchen', pixelBoundary: [[600, 0], [900, 0], [900, 500], [600, 500]] },
+          { id: 'bedroom', name: 'Bedroom', floor: 1, pixelBoundary: [[0, 0], [600, 0], [600, 500], [0, 500]] },
+          { id: 'bathroom', name: 'Bathroom', floor: 1, pixelBoundary: [[600, 0], [900, 0], [900, 500], [600, 500]] },
+        ],
+      });
+      setPropertyPreview(preview);
+      setEvidenceStatus(`${preview.summary} Review the suggestions, then Accept.`);
+    } catch (error: any) {
+      setEvidenceStatus(`AI reconstruction failed: ${error?.message ?? error}`);
+    }
+  }, []);
+  const acceptAiReconstruction = useCallback(() => {
+    if (!propertyPreview) return;
+    try {
+      const { property } = acceptPropertyReconstruction(propertyPreview);
+      const doors = (property.walls ?? []).flatMap((w: any) => (w.openings ?? []).filter((o: any) => o.type === 'door').map((o: any) => o.id));
+      setPropertyDraft(property);
+      setPropertySource('ai');
+      setOpenDoorIds(doors);
+      setPropertyPreview(null);
+      setWalkMode(false);
+      if (property.entryRoomId) setActiveRoom(property.entryRoomId);
+      setEvidenceStatus('AI reconstruction accepted as the property draft. Walk the stair flight to the upper floor to verify levels.');
+    } catch (error: any) {
+      setEvidenceStatus(`Could not accept reconstruction: ${error?.message ?? error}`);
+    }
+  }, [propertyPreview]);
   const [exploded, setExploded] = useState(false);
   // Default scene: the pen primitives remain the canonical scene/history
   // for tools/BOM, but the viewport now shows Claude's Kestrel exosuit
@@ -1269,13 +1321,23 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport property={propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <PropertyViewport property={propertyPreview?.property ?? propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
         <div className="property-hud">{propertyScanAsset ? 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
         <button disabled={!!propertyScanAsset} onClick={() => setWalkMode(!walkMode)}>{walkMode ? 'Exit walkthrough' : 'Start first-person walkthrough'}</button>
+        <button disabled={!!propertyScanAsset} onClick={loadTwoStoreyDemo}>Load two-storey stair demo</button>
+        <button disabled={!!propertyScanAsset} onClick={runAiReconstruction}>AI reconstruction (preview)</button>
+        {propertyPreview && <button onClick={acceptAiReconstruction}>Accept reconstruction</button>}
+        {propertyPreview && <button onClick={() => { setPropertyPreview(null); setEvidenceStatus('AI reconstruction preview discarded.'); }}>Discard preview</button>}
       </nav>
-      <p className="scene-status">Active room: {activeRoom} · Full-colour material preview · Synthetic test data, not an actual property</p>
+      <p className="scene-status">Active room: {activeRoom} · {propertySource === 'two-storey' ? 'Two-storey demo · 2 floors · main stair 0 m → 3 m · synthetic test data' : propertySource === 'ai' ? 'AI reconstruction draft (suggested doors/windows/stairs/furniture — not detected)' : propertySource === 'traced' ? 'User-traced property draft' : 'Synthetic four-room apartment'} · Full-colour material preview</p>
+      {propertyPreview && <section className="evidence-panel">
+        <h2>AI reconstruction preview — not applied</h2>
+        <p>{propertyPreview.summary}</p>
+        <p>{propertyPreview.suggestions.length} suggestion(s): {propertyPreview.suggestions.map((s: any) => `${s.kind} ${s.id}`).join(' · ')}</p>
+        <p>Validation: {propertyPreview.validation.valid ? 'geometry valid' : `INVALID — ${propertyPreview.validation.errors.join('; ')}`} · Sources are traced polygons only; nothing is auto-detected or measured.</p>
+      </section>}
       <section className="evidence-panel">
         <div><h2>Property evidence intake</h2><p>Files are inspected locally for type and SHA-256. AI analysis is never automatic; if requested in the floor-plan editor, the selected image is sent only to local Ollama on this computer.</p></div>
         <label>Floor plan <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple onChange={async (event) => { const input = event.currentTarget; await inspectEvidence(input.files, 'floor_plan'); input.value = ''; }} /></label>
@@ -1295,7 +1357,7 @@ function App() {
         <p role="status">{evidenceStatus}</p>
       </section>
       {floorPlanUrl ? <PropertyPlanTraceEditor imageUrl={floorPlanUrl} imageName={floorPlanName} onPropertyChange={handlePropertyChange} /> : <section className="plan-trace-empty"><h2>Build from a real floor plan</h2><p>Choose a floor-plan image to start local scale calibration, room tracing and door/window annotation. The synthetic apartment remains available as a reference until you build a draft.</p></section>}
-      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Furniture blocks movement; stairs and AI reconstruction are not yet available.</p>
+      <p>Use WASD or arrow keys to walk and drag the viewport to look around. Click any door panel to open or close it. Furniture blocks movement. On multi-floor properties, walk onto the stair flight to climb between floors — eye height follows the steps. AI reconstruction is a preview-first proposal over traced polygons; accept it explicitly or discard it.</p>
     </> : <>
     <div className="rnd-layout">
       <aside className="workspace-panel parts-panel">
