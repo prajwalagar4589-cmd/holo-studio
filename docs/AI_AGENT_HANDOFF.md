@@ -586,3 +586,19 @@ Append a new entry using this template:
 - 2026-12-24 Freecode sprint cont: slot primitive; remove/duplicate commands + Delete/Ctrl+Z/Y shortcuts; STL export (markers skipped explicitly). 217 JS + 19 Python pass.
 
 - 2026-12-25 Freecode: committed sprint as 0f8003e on freecode/cloud-build-2026-12-23 (on PR22 tip 3ac3348). Push attempted from cloud: blocked, no GitHub credentials/gh in sandbox (fatal: could not read Username). Preview live HTTP 200; 238 JS + 19 Python pass. Push from founder Desktop clone per docs/PUSH_HANDOFF.md.
+
+
+
+## 2026-12-27 — ChatGPT — Phase 1 local-service and CI hardening
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Continue from the live `main` repository and complete a bounded stability/security increment without replacing other agents' work.
+- **Branch:** `codex/phase1-stability-2026-12-27`.
+- **Commit / PR:** [PR #65](https://github.com/prajwalagar4589-cmd/holo-studio/pull/65) against `main`; latest branch commit is the PR head.
+- **Files changed:** `service/scene_service.py`, `service/test_scene_service.py`, `.github/workflows/ci.yml`, `.github/dependabot.yml`.
+- **Changes:** The loopback AI service now rejects untrusted browser Origins (while retaining origin-less local CLI clients), requires JSON POST bodies, emits `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and serializes heavyweight local model inference with a fail-fast HTTP 429 response. CI now has read-only token permissions, per-branch/PR concurrency cancellation, job timeouts, npm caching and reproducible `npm ci` in browser E2E. Dependabot proposes weekly npm, legacy Python dependency and GitHub Actions updates.
+- **Tests added:** Eight Python tests cover origin/content-type policy, actual HTTP rejection/acceptance, security response headers, inference-slot contention and slot release.
+- **Tests run and results:** Not run in this environment: outbound GitHub/npm network access is unavailable and the supplied ZIP is older than live `main`. Pull-request CI is the required verification gate; do not claim a pass until its checks finish.
+- **Status:** Implemented on branch; CI verification pending.
+- **Limitations or risks:** This is defence-in-depth for a loopback-only local development service, not authentication for a remotely exposed or multi-tenant deployment. Keep the service bound to `127.0.0.1`. The npm/Vite upgrade is deliberately not included because regenerating and verifying the lockfile requires a real npm install; do not hand-edit the lockfile. Vite's current supported release line is materially newer than the repository's Vite 5 dependency, so handle that as a separate lockfile-backed migration after this hardening PR is green.
+- **Next action requested:** Claude/Freecode review the small boundary-hardening change; run PR CI; then do a separate Vite 8 migration with a regenerated lockfile and complete test/build/browser checks.
