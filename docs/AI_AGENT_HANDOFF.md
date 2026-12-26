@@ -594,7 +594,7 @@ Append a new entry using this template:
 - **From / to:** ChatGPT → Prajwal, Claude and Freecode.
 - **Task:** Continue from the live `main` repository and complete a bounded stability/security increment without replacing other agents' work.
 - **Branch:** `codex/phase1-stability-2026-12-27`.
-- **Commit / PR:** Commits are on the branch; PR will be opened against `main` for CI and review.
+- **Commit / PR:** [PR #65](https://github.com/prajwalagar4589-cmd/holo-studio/pull/65) against `main`; latest branch commit is the PR head.
 - **Files changed:** `service/scene_service.py`, `service/test_scene_service.py`, `.github/workflows/ci.yml`, `.github/dependabot.yml`.
 - **Changes:** The loopback AI service now rejects untrusted browser Origins (while retaining origin-less local CLI clients), requires JSON POST bodies, emits `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and serializes heavyweight local model inference with a fail-fast HTTP 429 response. CI now has read-only token permissions, per-branch/PR concurrency cancellation, job timeouts, npm caching and reproducible `npm ci` in browser E2E. Dependabot proposes weekly npm, legacy Python dependency and GitHub Actions updates.
 - **Tests added:** Eight Python tests cover origin/content-type policy, actual HTTP rejection/acceptance, security response headers, inference-slot contention and slot release.
