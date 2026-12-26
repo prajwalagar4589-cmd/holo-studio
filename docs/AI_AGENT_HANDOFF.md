@@ -617,3 +617,18 @@ Append a new entry using this template:
 - **Status:** Implemented in domain layer; visual review-panel integration remains pending.
 - **Limitations or risks:** This reports semantic scene data, not mesh topology differences or engineering validity. Geometry/fit/tolerance validation remains separate.
 - **Next action requested:** Review the diff API, run full CI, then integrate the report into the AI proposal review UI with accept/reject/undo coverage.
+
+
+## 2026-12-27 — ChatGPT — AI proposal review UI integration and stale-preview guard
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Complete the next integration step after deterministic semantic scene diffs.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** [PR #66](https://github.com/prajwalagar4589-cmd/holo-studio/pull/66); latest implementation branch commit is recorded on the PR.
+- **Files changed:** `src/main.tsx`, `src/domain/scene/sceneDiff.mjs`, `tests/ai-proposal.test.mjs`.
+- **Changes:** The local AI concept preview now displays a semantic change summary and entity-level added/changed/removed entries. The base scene is captured before the asynchronous model request. Accepting a draft checks that the committed scene still matches that snapshot; if the user changed the scene while inference was running, the stale draft is rejected rather than overwriting newer work.
+- **Tests added:** Pure domain tests cover deterministic diffing, key-order independence, source immutability and stale-snapshot rejection.
+- **Tests run and results:** GitHub Actions run is queued/in progress at handoff time; no pass is claimed until the final branch head completes CI.
+- **Status:** UI integration implemented; browser-level review and human usability review remain.
+- **Limitations or risks:** The semantic list reports scene data changes, not CAD topology, physical fit, tolerance or manufacturability. A user should still review the 3D preview and warnings.
+- **Next action requested:** Verify PR #66 CI, then add browser E2E for the change list and stale-draft scenario. Keep all AI output approval-gated.
