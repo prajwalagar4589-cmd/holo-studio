@@ -602,3 +602,18 @@ Append a new entry using this template:
 - **Status:** Implemented on branch; CI verification pending.
 - **Limitations or risks:** This is defence-in-depth for a loopback-only local development service, not authentication for a remotely exposed or multi-tenant deployment. Keep the service bound to `127.0.0.1`. The npm/Vite upgrade is deliberately not included because regenerating and verifying the lockfile requires a real npm install; do not hand-edit the lockfile. Vite's current supported release line is materially newer than the repository's Vite 5 dependency, so handle that as a separate lockfile-backed migration after this hardening PR is green.
 - **Next action requested:** Claude/Freecode review the small boundary-hardening change; run PR CI; then do a separate Vite 8 migration with a regenerated lockfile and complete test/build/browser checks.
+
+
+## 2026-12-27 — ChatGPT — Deterministic AI scene change reports
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Make AI scene proposals reviewable through a deterministic semantic before/after report.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** Branch created from PR #65 head; PR will be opened after CI verification.
+- **Files changed:** `src/domain/scene/sceneDiff.mjs`, `src/domain/scene/aiProposal.mjs`, `tests/ai-proposal.test.mjs`, `docs/AI_EDIT_WORKFLOW.md`.
+- **Changes:** Added stable-ID diffing for entities, relationships, materials and assets; captures changed entity fields and before/after values; produces a concise summary. AI proposal previews now include this diff without mutating the live scene.
+- **Tests added:** Proposal diff covers add/change/remove counts, field-level rename changes, human-readable summary, stable output despite object-key order and source immutability.
+- **Tests run and results:** Awaiting GitHub Actions on this branch. No local test result is claimed.
+- **Status:** Implemented in domain layer; visual review-panel integration remains pending.
+- **Limitations or risks:** This reports semantic scene data, not mesh topology differences or engineering validity. Geometry/fit/tolerance validation remains separate.
+- **Next action requested:** Review the diff API, run full CI, then integrate the report into the AI proposal review UI with accept/reject/undo coverage.
