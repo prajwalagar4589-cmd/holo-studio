@@ -26,6 +26,7 @@ import { MATERIALS, partMetrics, sceneExtent } from './manufacturing.mjs';
 import { createFrameMetrics } from './performance/frameMetrics.mjs';
 import { convertLegacyPartsToScene } from './domain/scene/convertLegacyParts.mjs';
 import { applySceneCommand } from './domain/scene/commands.mjs';
+import { createSceneDiff, summarizeSceneDiff, assertSceneSnapshotCurrent } from './domain/scene/sceneDiff.mjs';
 import { computeExplodedTransforms } from './domain/assembly/explodeTransforms.mjs';
 import { PropertyViewport } from './property/PropertyViewport';
 import { PropertyPlanTraceEditor } from './property/PropertyPlanTraceEditor';
@@ -317,6 +318,7 @@ function App() {
   const [refineCurrent, setRefineCurrent] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiPreview, setAiPreview] = useState<any | null>(null);
+  const [aiPreviewBase, setAiPreviewBase] = useState<any | null>(null);
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [importedAsset, setImportedAsset] = useState<ImportedAsset | null>(null);
   const [assetKnownLongestExtentMm, setAssetKnownLongestExtentMm] = useState('');
@@ -753,15 +755,18 @@ function App() {
     if (!aiPrompt.trim() || aiBusy) return;
     setAiBusy(true);
     setAiWarnings([]);
+    setAiPreview(null);
+    setAiPreviewBase(null);
     setStatus('Sending the design brief to local Ollama…');
     try {
+      const baseScene = structuredClone(history[history.length - 1]);
       const baseParts = refineCurrent
-        ? scene.entities.filter((entity: any) => entity.kind === 'part' && Array.isArray(entity.attributes?.legacySize)).map((entity: any, index: number) => ({
+        ? baseScene.entities.filter((entity: any) => entity.kind === 'part' && Array.isArray(entity.attributes?.legacySize)).map((entity: any, index: number) => ({
             id: entity.attributes.sourcePartId || `part_${index + 1}`,
             shape: entity.attributes.shape ?? 'frustum',
             size: [...entity.attributes.legacySize],
             position: [...entity.transform.translation],
-            color: scene.materials.find((material: any) => material.id === entity.materialRefs?.[0])?.baseColor ?? '#aab9c4',
+            color: baseScene.materials.find((material: any) => material.id === entity.materialRefs?.[0])?.baseColor ?? '#aab9c4',
             material: entity.attributes.material ?? 'ABS',
             scale: [...(entity.transform.scale ?? [1, 1, 1])],
             ...(entity.attributes.shape === 'hole' && entity.attributes.hostId
@@ -781,6 +786,7 @@ function App() {
       if (!response.ok) throw new Error(data.error || 'Local AI draft service is unavailable');
       const nextScene = convertLegacyPartsToScene(data.parts, `ai-draft-${Date.now()}`);
       nextScene.name = `AI concept: ${aiPrompt.trim().slice(0, 64)}`;
+      setAiPreviewBase(baseScene);
       setAiPreview(nextScene);
       setAiWarnings([
         ...(Array.isArray(data.warnings) ? data.warnings.filter((warning: unknown): warning is string => typeof warning === 'string') : []),
@@ -797,9 +803,16 @@ function App() {
   }
 
   function acceptAIDraft() {
-    if (!aiPreview) return;
+    if (!aiPreview || !aiPreviewBase) return;
+    try {
+      assertSceneSnapshotCurrent(history[history.length - 1], aiPreviewBase);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The scene changed; regenerate the AI draft before accepting it.');
+      return;
+    }
     pushScene(aiPreview);
     setAiPreview(null);
+    setAiPreviewBase(null);
     setExploded(false);
     setExplodedSection('');
     setSelected('');
@@ -808,6 +821,7 @@ function App() {
 
   function rejectAIDraft() {
     setAiPreview(null);
+    setAiPreviewBase(null);
     setAiWarnings([]);
     setStatus('AI concept discarded. The committed scene was not changed.');
   }
@@ -945,7 +959,9 @@ function App() {
     }
   }
 
-  const scene = gesturePreview ?? aiPreview ?? history[history.length - 1];
+  const committedScene = history[history.length - 1];
+  const scene = gesturePreview ?? aiPreview ?? committedScene;
+  const aiPreviewDiff = useMemo(() => aiPreview && aiPreviewBase ? createSceneDiff(aiPreviewBase, aiPreview) : null, [aiPreview, aiPreviewBase]);
   sceneRef.current = scene;
   const parts = scene.entities.filter((entity: any) => entity.kind === 'part');
   const selectedPart = parts.find((part: any) => part.id === selected);
@@ -1700,6 +1716,16 @@ function App() {
       {aiPreview && <div className="ai-preview">
         <strong>Draft ready for review · {aiPreview.entities.filter((entity: any) => entity.kind === 'part').length} parts</strong>
         <p>{aiPreview.name}</p>
+        {aiPreviewDiff && <div className="ai-preview-diff" aria-label="AI scene change summary">
+          <strong>Change review</strong>
+          <p>{summarizeSceneDiff(aiPreviewDiff)}</p>
+          <ul>
+            {aiPreviewDiff.collections.entities.added.map((entity: any) => <li key={`added-${entity.id}`}>Added: {entity.name} ({entity.id})</li>)}
+            {aiPreviewDiff.collections.entities.changed.map((entry: any) => <li key={`changed-${entry.id}`}>Changed: {entry.after.name} — {entry.fields.join(', ')}</li>)}
+            {aiPreviewDiff.collections.entities.removed.map((entity: any) => <li key={`removed-${entity.id}`}>Removed: {entity.name} ({entity.id})</li>)}
+          </ul>
+          <p className="muted">Review this semantic change list before accepting. CAD topology, fit and tolerances are not validated.</p>
+        </div>}
         <ul>{aiWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
         <div className="panel-actions"><button onClick={acceptAIDraft}>Accept draft</button><button className="secondary" onClick={rejectAIDraft}>Discard draft</button></div>
       </div>}
