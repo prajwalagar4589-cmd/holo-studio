@@ -632,3 +632,17 @@ Append a new entry using this template:
 - **Status:** UI integration implemented; browser-level review and human usability review remain.
 - **Limitations or risks:** The semantic list reports scene data changes, not CAD topology, physical fit, tolerance or manufacturability. A user should still review the 3D preview and warnings.
 - **Next action requested:** Verify PR #66 CI, then add browser E2E for the change list and stale-draft scenario. Keep all AI output approval-gated.
+
+
+## 2026-12-27 — ChatGPT — Browser coverage for AI review and stale drafts
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Extend the integrated browser workflow test to exercise the new AI semantic review panel and stale-draft guard.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** [PR #66](https://github.com/prajwalagar4589-cmd/holo-studio/pull/66); E2E test change commit `a3c58fd4ba231f419bcd6aa06111338cd5f2c704`.
+- **Files changed:** `tests/browser/import.e2e.mjs`.
+- **Changes:** The existing mocked local-AI refinement flow now asserts that the change-review panel is visible and contains a semantic summary. It then undoes the committed baseline while a generated preview is pending, attempts acceptance, expects the stale-preview rejection, redoes the baseline and discards the proposal.
+- **Tests run and results:** The browser test has been added but not run locally. The new final-head GitHub Actions run has not yet reported a result at handoff time.
+- **Status:** E2E coverage authored; execution pending.
+- **Limitations or risks:** This uses a deterministic mocked local model response. It tests UI state transitions, not actual model quality or physical engineering validity.
+- **Next action requested:** Confirm that the final PR head runs both Node/Python/build checks and the full Playwright browser E2E job; fix any failures before review.
