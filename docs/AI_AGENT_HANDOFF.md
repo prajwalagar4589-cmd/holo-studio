@@ -602,3 +602,47 @@ Append a new entry using this template:
 - **Status:** Implemented on branch; CI verification pending.
 - **Limitations or risks:** This is defence-in-depth for a loopback-only local development service, not authentication for a remotely exposed or multi-tenant deployment. Keep the service bound to `127.0.0.1`. The npm/Vite upgrade is deliberately not included because regenerating and verifying the lockfile requires a real npm install; do not hand-edit the lockfile. Vite's current supported release line is materially newer than the repository's Vite 5 dependency, so handle that as a separate lockfile-backed migration after this hardening PR is green.
 - **Next action requested:** Claude/Freecode review the small boundary-hardening change; run PR CI; then do a separate Vite 8 migration with a regenerated lockfile and complete test/build/browser checks.
+
+
+## 2026-12-27 — ChatGPT — Deterministic AI scene change reports
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Make AI scene proposals reviewable through a deterministic semantic before/after report.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** Branch created from PR #65 head; PR will be opened after CI verification.
+- **Files changed:** `src/domain/scene/sceneDiff.mjs`, `src/domain/scene/aiProposal.mjs`, `tests/ai-proposal.test.mjs`, `docs/AI_EDIT_WORKFLOW.md`.
+- **Changes:** Added stable-ID diffing for entities, relationships, materials and assets; captures changed entity fields and before/after values; produces a concise summary. AI proposal previews now include this diff without mutating the live scene.
+- **Tests added:** Proposal diff covers add/change/remove counts, field-level rename changes, human-readable summary, stable output despite object-key order and source immutability.
+- **Tests run and results:** Awaiting GitHub Actions on this branch. No local test result is claimed.
+- **Status:** Implemented in domain layer; visual review-panel integration remains pending.
+- **Limitations or risks:** This reports semantic scene data, not mesh topology differences or engineering validity. Geometry/fit/tolerance validation remains separate.
+- **Next action requested:** Review the diff API, run full CI, then integrate the report into the AI proposal review UI with accept/reject/undo coverage.
+
+
+## 2026-12-27 — ChatGPT — AI proposal review UI integration and stale-preview guard
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Complete the next integration step after deterministic semantic scene diffs.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** [PR #66](https://github.com/prajwalagar4589-cmd/holo-studio/pull/66); latest implementation branch commit is recorded on the PR.
+- **Files changed:** `src/main.tsx`, `src/domain/scene/sceneDiff.mjs`, `tests/ai-proposal.test.mjs`.
+- **Changes:** The local AI concept preview now displays a semantic change summary and entity-level added/changed/removed entries. The base scene is captured before the asynchronous model request. Accepting a draft checks that the committed scene still matches that snapshot; if the user changed the scene while inference was running, the stale draft is rejected rather than overwriting newer work.
+- **Tests added:** Pure domain tests cover deterministic diffing, key-order independence, source immutability and stale-snapshot rejection.
+- **Tests run and results:** GitHub Actions run is queued/in progress at handoff time; no pass is claimed until the final branch head completes CI.
+- **Status:** UI integration implemented; browser-level review and human usability review remain.
+- **Limitations or risks:** The semantic list reports scene data changes, not CAD topology, physical fit, tolerance or manufacturability. A user should still review the 3D preview and warnings.
+- **Next action requested:** Verify PR #66 CI, then add browser E2E for the change list and stale-draft scenario. Keep all AI output approval-gated.
+
+
+## 2026-12-27 — ChatGPT — Browser coverage for AI review and stale drafts
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Extend the integrated browser workflow test to exercise the new AI semantic review panel and stale-draft guard.
+- **Branch:** `codex/scene-diff-review-2026-12-27`.
+- **Commit / PR:** [PR #66](https://github.com/prajwalagar4589-cmd/holo-studio/pull/66); E2E test change commit `a3c58fd4ba231f419bcd6aa06111338cd5f2c704`.
+- **Files changed:** `tests/browser/import.e2e.mjs`.
+- **Changes:** The existing mocked local-AI refinement flow now asserts that the change-review panel is visible and contains a semantic summary. It then undoes the committed baseline while a generated preview is pending, attempts acceptance, expects the stale-preview rejection, redoes the baseline and discards the proposal.
+- **Tests run and results:** The browser test has been added but not run locally. The new final-head GitHub Actions run has not yet reported a result at handoff time.
+- **Status:** E2E coverage authored; execution pending.
+- **Limitations or risks:** This uses a deterministic mocked local model response. It tests UI state transitions, not actual model quality or physical engineering validity.
+- **Next action requested:** Confirm that the final PR head runs both Node/Python/build checks and the full Playwright browser E2E job; fix any failures before review.

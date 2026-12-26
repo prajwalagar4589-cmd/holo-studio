@@ -696,3 +696,21 @@ Audit of every unchecked item above against the canonical tree (`main` = `freeco
 - **Completed in code since their entries were written** (checkboxes updated above with evidence): dedicated R3F property viewport with camera-height walk, furniture collision, floor transitions and multi-storey stair navigation; polygon triangulation into render descriptors; browser-side byte hashing + signature/MIME sniffing (`inspectEvidenceFile.mjs`); partial-edge/T-junction wall splitting; evidence-backed door/window annotation with clickable doors; visual opening-placement tool; AI-assisted room proposals (Gemma 3, review-gated) plus the approval-gated property reconstruction (doors/windows/stairs/furniture suggestions); Ollama provider adapter with preview/accept/discard and undo-history integration; parametric solids extended beyond frustums (cylinder, box, sphere, plate, shaft, hole, slot — schema-validated in `service/scene_service.py`).
 - **Implemented 2026-12-26:** trace-editor room rename/delete, opening remove controls, and interior-point room selection (`src/property/PropertyPlanTraceEditor.tsx`); archive-branch review recorded in `docs/BRANCH_CONSOLIDATION.md` — the remote `claude/kestrel-exosuit` tip has zero files canonical lacks, and all single-commit feature tips are superseded by canonical commits, so no cherry-picks were needed.
 - **Remain future/blocked (unchanged, honestly labelled):** founder-laptop/device measurements (camera/HID/mic/Ollama runs), rights-cleared real-plan benchmarks, raster auto-detection quality claims, photo/scan-to-photorealistic pipelines, STEP/native CAD import, hosted deployment, and founder approval gates. These need hardware, licensed data, or founder decisions and are not claimed complete.
+
+
+## 2026-12-27 — AI proposal review increment
+
+- [x] Add deterministic semantic scene diff for entity, relationship, material, asset and scene-level changes.
+- [x] Attach diff and summary to the AI proposal preview contract.
+- [x] Show added/changed/removed entity details in the local AI review panel.
+- [x] Capture the committed scene before asynchronous inference and reject stale AI previews at acceptance.
+- [x] Add unit coverage for diff stability, immutability and stale-snapshot rejection.
+- [ ] Verify the final PR #66 GitHub Actions run.
+- [ ] Add browser E2E for visible change summaries, stale-preview rejection and accept/discard behaviour.
+- [ ] Validate real Ollama-generated revisions against several mechanical prompts; model output quality remains unmeasured.
+
+
+### AI proposal browser verification follow-up — 27 December 2026
+- [x] Add Playwright assertions for the AI change-review panel.
+- [x] Add a stale-preview scenario: undo the committed scene while a draft is pending, verify acceptance is rejected, redo and discard.
+- [ ] Run the final PR #66 Playwright workflow to completion; do not count the browser scenario as verified until it passes.

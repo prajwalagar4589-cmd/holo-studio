@@ -178,6 +178,17 @@ try {
   await page.locator('.ai-preview').waitFor({ state: 'visible' });
   assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
   assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
+  const changeReview = page.locator('.ai-preview-diff');
+  await changeReview.waitFor({ state: 'visible' });
+  assert.match(await changeReview.innerText(), /Change review/i);
+  assert.match(await changeReview.innerText(), /scene-level fields changed|entities? (added|changed|removed)|No scene changes/i);
+
+  // If the committed scene changes while local inference is pending, accepting
+  // the stale preview must be rejected. Redo restores the accepted baseline.
+  await page.keyboard.press('Control+z');
+  await page.getByRole('button', { name: 'Accept draft' }).click();
+  await page.getByText(/Scene changed since AI preview/i).waitFor();
+  await page.keyboard.press('Control+y');
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await page.getByText(/AI concept discarded/i).waitFor();
 
