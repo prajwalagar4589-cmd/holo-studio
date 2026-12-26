@@ -14,5 +14,6 @@ secrets/
 uploads/
 user-data/
 local-data/
+data/synthetic/
 *.pem
 *.key
