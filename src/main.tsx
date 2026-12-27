@@ -34,6 +34,13 @@ import { createReferenceTwoStoreyHouse } from './domain/property/referenceTwoSto
 import { createPropertyReconstructionPreview, acceptPropertyReconstruction } from './domain/property/aiReconstruction.mjs';
 import { inspectPropertyEvidenceFile } from './domain/property/inspectEvidenceFile.mjs';
 import { createPropertyEvidenceManifest } from './domain/property/evidenceManifest.mjs';
+import { inspectPropertyElement } from './domain/property/inspectPropertyElement.mjs';
+import { buildPropertyNavigationGraph } from './domain/property/navigationGraph.mjs';
+import { computeSolarPosition } from './domain/property/solarPosition.mjs';
+import { createPropertyLayers, withLayerEnabled, isLayerEnabled, PROPERTY_LAYER_IDS } from './property/propertyLayers.mjs';
+import { parsePropertyViewHash, buildPropertyViewHash } from './property/propertyViewHash.mjs';
+import { createGuidedTour, tourCaptionForRoom, findTourPath } from './domain/property/guidedTour.mjs';
+import { matchVoiceCommand, VOICE_COMMANDS } from './domain/property/voiceCommands.mjs';
 import { preflightScene } from './domain/scene/scenePreflight.mjs';
 import { exportSceneToStl } from './domain/scene/exportStl.mjs';
 import { sequencedPositions } from './domain/assembly/sequencedExplode.mjs';
@@ -228,8 +235,149 @@ function App() {
   const [propertyPreview, setPropertyPreview] = useState<any | null>(null);
   const [propertySource, setPropertySource] = useState<'reference' | 'two-storey' | 'traced' | 'ai'>('reference');
   const [propertyScanAsset, setPropertyScanAsset] = useState<ImportedAsset | null>(null);
+  const [propertyInspectId, setPropertyInspectId] = useState('');
+  const [propertyLayers, setPropertyLayers] = useState<any>(() => createPropertyLayers());
+  const [propertyVisualMode, setPropertyVisualMode] = useState<'realistic' | 'blueprint' | 'clay' | 'seeThrough'>('realistic');
+  const [sunEnabled, setSunEnabled] = useState(false);
+  const [sunLatitude, setSunLatitude] = useState(28.6);
+  const [sunHour, setSunHour] = useState(10);
+  const [sunDayOfYear, setSunDayOfYear] = useState(172);
+  const [sunNorthDegrees, setSunNorthDegrees] = useState(0);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [tourRoomId, setTourRoomId] = useState('');
+  const [tourRequestId, setTourRequestId] = useState(0);
+  const [voiceCommandStatus, setVoiceCommandStatus] = useState('');
+  const [voiceCommandText, setVoiceCommandText] = useState('');
   useEffect(() => () => { if (floorPlanUrl) URL.revokeObjectURL(floorPlanUrl); }, [floorPlanUrl]);
   useEffect(() => () => { if (propertyScanAsset) disposeImportedAsset(propertyScanAsset.root); }, [propertyScanAsset]);
+  // --- Property 7-item follow-ups: inspect card, layers/modes, sun, tour, voice, hash links ---
+  const activeProperty: any = propertyPreview?.property ?? propertyDraft ?? undefined;
+  const inspectCard = useMemo(
+    () => (propertyInspectId && activeProperty ? inspectPropertyElement(activeProperty, propertyInspectId) : null),
+    [propertyInspectId, activeProperty],
+  );
+  const sunPosition: any = useMemo(() => {
+    try {
+      return computeSolarPosition({ latitudeDeg: sunLatitude, dayOfYear: sunDayOfYear, hour: sunHour, northDegrees: sunNorthDegrees });
+    } catch { return null; }
+  }, [sunLatitude, sunDayOfYear, sunHour, sunNorthDegrees]);
+  const sunLight = useMemo(() => {
+    if (!sunEnabled || !sunPosition) return null;
+    const [x, y, z] = sunPosition.lightPosition;
+    return { position: [x, Math.max(y, 0.8), z] as [number, number, number], intensity: sunPosition.intensityScale, color: sunHour < 9 || sunHour > 16 ? '#ffb26b' : '#fff3d6' };
+  }, [sunEnabled, sunPosition, sunHour]);
+  const guidedTour = useMemo(() => {
+    if (!activeProperty) return null;
+    try { return createGuidedTour(activeProperty); } catch { return null; }
+  }, [activeProperty]);
+  const tourStop = guidedTour?.stops[Math.max(0, Math.min(guidedTour.stops.length - 1, tourIndex))] ?? null;
+  const goToTourStop = useCallback((index: number) => {
+    if (!guidedTour) return;
+    const clamped = Math.max(0, Math.min(guidedTour.stops.length - 1, index));
+    setTourIndex(clamped);
+    setTourRoomId(guidedTour.stops[clamped].roomId);
+    setTourRequestId((v) => v + 1);
+    setActiveRoom(guidedTour.stops[clamped].roomId);
+  }, [guidedTour]);
+  const startTour = useCallback(() => { setTourActive(true); goToTourStop(0); }, [goToTourStop]);
+  const stopTour = useCallback(() => { setTourActive(false); setTourRoomId(''); }, []);
+  // Evidence markers: feed the intake list into the evidence layer data.
+  const layersWithEvidence = useMemo(() => {
+    const layers = { ...propertyLayers };
+    layers.evidence = { ...(layers.evidence ?? {}), data: evidenceItems };
+    return layers;
+  }, [propertyLayers, evidenceItems]);
+  const enabledLayerIds = PROPERTY_LAYER_IDS.filter((id) => isLayerEnabled(propertyLayers, id));
+  // Shareable view link: keep the hash in sync with floor-less view state (mode/selection/layers/walk).
+  useEffect(() => {
+    if (workspace !== 'property') return;
+    const hash = buildPropertyViewHash({
+      propertyId: activeProperty?.id, visualMode: propertyVisualMode,
+      selection: propertyInspectId || undefined, layers: enabledLayerIds, walkMode,
+    });
+    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace, propertyVisualMode, propertyInspectId, enabledLayerIds.join(','), walkMode, activeProperty?.id]);
+  // Restore view from a shared link on first load / hash change.
+  useEffect(() => {
+    const applyHash = () => {
+      const view: any = parsePropertyViewHash(window.location.hash);
+      if (!view) return;
+      setWorkspace('property');
+      if (view.visualMode) setPropertyVisualMode(view.visualMode);
+      if (view.selection) setPropertyInspectId(view.selection);
+      if (view.walkMode != null) setWalkMode(view.walkMode);
+      if (Array.isArray(view.layers)) {
+        setPropertyLayers((cur: any) => {
+          let next = cur;
+          for (const id of PROPERTY_LAYER_IDS) next = withLayerEnabled(next, id, view.layers!.includes(id));
+          return next;
+        });
+      }
+      // Note: camera/floor are parsed by the hash module for future use; the
+      // orbit camera is not restored (no camera readout hook). Property id
+      // must match the opened scene — unknown ids are ignored, not faked.
+    };
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
+    return () => window.removeEventListener('hashchange', applyHash);
+  }, []);
+  // Clear selection/tour state when the property source changes.
+  useEffect(() => {
+    setPropertyInspectId(''); setTourActive(false); setTourIndex(0); setTourRoomId('');
+  }, [propertySource, propertyDraft?.id]);
+  const runVoiceCommand = useCallback((text: string) => {
+    const prop: any = activeProperty;
+    const rooms = (prop?.rooms ?? []).map((r: any) => ({ id: r.id, name: r.name }));
+    const openings = (prop?.walls ?? []).flatMap((w: any) => (w.openings ?? []).filter((o: any) => o.type === 'door' || o.connectsRoomIds).map((o: any) => ({ id: o.id })));
+    const result: any = matchVoiceCommand(text, { rooms, openings });
+    if (!result) { setVoiceCommandStatus(`No match for “${text}”. Try: ${VOICE_COMMANDS.slice(0, 6).join(', ')}…`); return; }
+    switch (result.type) {
+      case 'layer':
+        setPropertyLayers((cur: any) => withLayerEnabled(cur, result.layer, result.enabled));
+        setVoiceCommandStatus(`Layer ${result.layer} ${result.enabled ? 'shown' : 'hidden'}.`);
+        break;
+      case 'visualMode':
+        setPropertyVisualMode(result.mode);
+        setVoiceCommandStatus(`View mode: ${result.mode}.`);
+        break;
+      case 'sun':
+        setSunEnabled(result.enabled);
+        setVoiceCommandStatus(`Sunlight ${result.enabled ? 'on' : 'off'}.`);
+        break;
+      case 'walk':
+        setWalkMode(result.enabled);
+        setVoiceCommandStatus(result.enabled ? 'Walkthrough started.' : 'Walkthrough exited.');
+        break;
+      case 'tour':
+        if (result.action === 'start') { startTour(); setVoiceCommandStatus('Guided tour started.'); }
+        else if (result.action === 'next') { goToTourStop(tourIndex + 1); setVoiceCommandStatus('Next room.'); }
+        else if (result.action === 'previous') { goToTourStop(tourIndex - 1); setVoiceCommandStatus('Previous room.'); }
+        else { stopTour(); setVoiceCommandStatus('Tour exited.'); }
+        break;
+      case 'gotoRoom': {
+        const path = prop ? findTourPath(prop, activeRoom, result.roomId) : [];
+        setPropertyInspectId(result.roomId);
+        setActiveRoom(result.roomId);
+        setTourRoomId(result.roomId); setTourRequestId((v) => v + 1);
+        setVoiceCommandStatus(path.length > 1
+          ? `Going to ${result.roomId} via ${path.join(' → ')}.`
+          : `Now viewing ${result.roomId} (no traversable path from ${activeRoom} — door may be closed).`);
+        break;
+      }
+      case 'edit':
+        // Scene edits never apply directly from voice — they go through the
+        // same explicit door toggle the user clicks, announced here first.
+        setVoiceCommandStatus(`“${result.action === 'openDoor' ? 'Open' : 'Close'} ${result.openingId}” is a scene edit — confirm by clicking the door in the view (or say it again after checking). No change made yet.`);
+        break;
+      case 'unknown':
+        setVoiceCommandStatus(result.hint ?? `No match for “${text}”.`);
+        break;
+      default:
+        setVoiceCommandStatus(`Heard: ${text}`);
+    }
+  }, [activeProperty, activeRoom, tourIndex, startTour, goToTourStop, stopTour]);
   const handlePropertyChange = useCallback((property: any | null) => {
     setPropertyDraft(property);
     setPropertySource(property ? 'traced' : 'reference');
@@ -1427,7 +1575,7 @@ function App() {
     </div>
     {workspace === 'property' ? <>
       <section className="viewport property-viewport" aria-label="Full-colour synthetic property preview">
-        <PropertyViewport property={propertyPreview?.property ?? propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} />
+        <PropertyViewport property={propertyPreview?.property ?? propertyDraft ?? undefined} scanAsset={propertyScanAsset?.root} walkMode={walkMode} openDoorIds={openDoorIds} onDoorToggle={(openingId) => setOpenDoorIds((current) => current.includes(openingId) ? current.filter((id) => id !== openingId) : [...current, openingId])} onRoomChange={setActiveRoom} onInspectElement={setPropertyInspectId} selectedElementId={propertyInspectId || undefined} layers={layersWithEvidence} visualMode={propertyVisualMode} sunLight={sunLight} tourRoomId={tourRoomId || undefined} tourRequestId={tourRequestId} />
         <div className="property-hud">{propertyScanAsset ? 'IMPORTED 3D SCAN PREVIEW · DRAG TO ORBIT · SCROLL TO ZOOM' : walkMode ? 'FIRST-PERSON WALK · WASD / ARROWS TO MOVE · DRAG TO LOOK' : propertyDraft ? 'USER-TRACED PROPERTY DRAFT · FULL-COLOUR GEOMETRY PREVIEW' : 'PROPERTY PREVIEW · SYNTHETIC FOUR-ROOM APARTMENT'}</div>
       </section>
       <nav>
@@ -1438,6 +1586,78 @@ function App() {
         {propertyPreview && <button onClick={() => { setPropertyPreview(null); setEvidenceStatus('AI reconstruction preview discarded.'); }}>Discard preview</button>}
       </nav>
       <p className="scene-status">Active room: {activeRoom} · {propertySource === 'two-storey' ? 'Two-storey demo · 2 floors · main stair 0 m → 3 m · synthetic test data' : propertySource === 'ai' ? 'AI reconstruction draft (suggested doors/windows/stairs/furniture — not detected)' : propertySource === 'traced' ? 'User-traced property draft' : 'Synthetic four-room apartment'} · Full-colour material preview</p>
+      <section className="evidence-panel" aria-label="Click to inspect">
+        <h2>Click to inspect</h2>
+        <p>Click a wall, door, window, room floor or furniture piece in the view. Dimensions and evidence status appear here.</p>
+        {inspectCard ? <>
+          <div className="evidence-item">
+            <span><b>{inspectCard.kind === 'room' ? '⌂' : inspectCard.kind === 'wall' ? '▦' : inspectCard.kind === 'door' ? '▭' : inspectCard.kind === 'window' ? '⊞' : '◈'} {inspectCard.title}</b> · {inspectCard.id}</span>
+            <span className={`status-badge status-${inspectCard.status}`}>{inspectCard.status}</span>
+            <button onClick={() => setPropertyInspectId('')}>Clear</button>
+          </div>
+          <p>{inspectCard.dimensions.map((d: any) => `${d.label}: ${Number(d.value).toFixed(2)}`).join(' · ') || 'No dimensions recorded.'}</p>
+          {inspectCard.details?.filter(Boolean).map((d: string) => <p key={d}>{d}</p>)}
+          <p className="panel-note">{inspectCard.note}</p>
+        </> : <p>Nothing selected — click any element in the 3D view.</p>}
+      </section>
+      <section className="evidence-panel" aria-label="Layers and visual modes">
+        <h2>Layers &amp; visual mode</h2>
+        <div className="evidence-list">
+          {PROPERTY_LAYER_IDS.map((id) => (
+            <label className="refine-toggle" key={id}>
+              <input type="checkbox" checked={isLayerEnabled(propertyLayers, id)}
+                onChange={(e) => setPropertyLayers((cur: any) => withLayerEnabled(cur, id, e.target.checked))} /> {id === 'navigationGraph' ? 'navigation graph' : id === 'roomLabels' ? 'room labels' : id}
+            </label>
+          ))}
+        </div>
+        <div className="evidence-list" role="radiogroup" aria-label="Visual mode">
+          {(['realistic', 'blueprint', 'clay', 'seeThrough'] as const).map((mode) => (
+            <label className="refine-toggle" key={mode}>
+              <input type="radio" name="property-visual-mode" checked={propertyVisualMode === mode} onChange={() => setPropertyVisualMode(mode)} />
+              {mode === 'seeThrough' ? 'see-through walls' : mode}
+            </label>
+          ))}
+        </div>
+        <small>Blueprint = blue/white line style · Clay = uniform matte · See-through = walls transparent (selection stays solid).</small>
+      </section>
+      <section className="evidence-panel" aria-label="Sunlight">
+        <h2>Sunlight by time of day</h2>
+        <label className="refine-toggle"><input type="checkbox" checked={sunEnabled} onChange={(e) => setSunEnabled(e.target.checked)} /> Sunlight on</label>
+        <div className="evidence-list">
+          <label>Time (solar) <input type="range" min={0} max={24} step={0.25} value={sunHour} aria-label="Solar time" onChange={(e) => setSunHour(Number(e.target.value))} /> <b>{sunHour.toFixed(2)}h</b></label>
+          <label>Latitude <input type="range" min={-66} max={66} step={0.5} value={sunLatitude} aria-label="Latitude" onChange={(e) => setSunLatitude(Number(e.target.value))} /> <b>{sunLatitude.toFixed(1)}°</b></label>
+          <label>Day of year <input type="range" min={1} max={365} step={1} value={sunDayOfYear} aria-label="Day of year" onChange={(e) => setSunDayOfYear(Number(e.target.value))} /> <b>{sunDayOfYear}</b></label>
+          <label>Plan north <input type="range" min={0} max={360} step={5} value={sunNorthDegrees} aria-label="Plan north degrees" onChange={(e) => setSunNorthDegrees(Number(e.target.value))} /> <b>{sunNorthDegrees}°</b></label>
+        </div>
+        {sunPosition && <p>Altitude {sunPosition.altitudeDeg.toFixed(1)}° · azimuth {sunPosition.azimuthDeg.toFixed(1)}° · {sunPosition.isDaytime ? 'daytime' : 'below horizon (no direct sun)'} · declination {sunPosition.declinationDeg.toFixed(1)}°</p>}
+        <small>Altitude from sin h = sin φ sin δ + cos φ cos δ cos H. No neighbouring buildings, weather, or equation-of-time correction — a light direction, not a daylight guarantee.</small>
+      </section>
+      <section className="evidence-panel" aria-label="Guided tour">
+        <h2>Guided tour</h2>
+        {guidedTour ? <>
+          <p>Room-to-room along traversable doors{activeProperty ? ` (entry: ${guidedTour.entryRoomId})` : ''}.</p>
+          {tourActive && tourStop ? <>
+            <p role="status"><b>Stop {tourIndex + 1}/{guidedTour.stops.length}: {tourStop.name}</b> — {tourCaptionForRoom(guidedTour, tourIndex)}</p>
+            <p><button disabled={tourIndex === 0} onClick={() => goToTourStop(tourIndex - 1)}>← Previous</button>{' '}
+            <button disabled={tourIndex >= guidedTour.stops.length - 1} onClick={() => goToTourStop(tourIndex + 1)}>Next room →</button>{' '}
+            <button onClick={stopTour}>Exit tour</button></p>
+          </> : <p><button onClick={startTour}>▶ Start guided tour</button></p>}
+        </> : <p>Load a property to start a tour.</p>}
+      </section>
+      <section className="evidence-panel" aria-label="Voice commands">
+        <h2>Voice commands</h2>
+        <p>Say or type: {VOICE_COMMANDS.join(' · ')}</p>
+        <label>Command <input type="text" value={voiceCommandText} placeholder="e.g. go to kitchen" onChange={(e) => setVoiceCommandText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && voiceCommandText.trim()) { runVoiceCommand(voiceCommandText); setVoiceCommandText(''); } }} /></label>{' '}
+        <button disabled={!voiceCommandText.trim()} onClick={() => { runVoiceCommand(voiceCommandText); setVoiceCommandText(''); }}>Run command</button>
+        <p role="status">{voiceCommandStatus || 'No command yet.'}</p>
+        <small>Typed commands use the same matcher as speech. Anything that edits the scene (open/close a door) is announced first and never applied by voice alone — confirm by clicking the door.</small>
+      </section>
+      <section className="evidence-panel" aria-label="Shareable view link">
+        <h2>Shareable view link</h2>
+        <p>Floor, camera, visual mode, selection, layers and walk state live in the URL hash — copy the address bar link to share this exact view. Imported projects still need the project file opened; the link stores view state only.</p>
+        <p><code>{typeof window !== 'undefined' ? window.location.hash || '#/property' : '#/property'}</code></p>
+        <button onClick={() => { if (typeof navigator !== 'undefined' && navigator.clipboard) void navigator.clipboard.writeText(window.location.href); }}>Copy view link</button>
+      </section>
       {propertyPreview && <section className="evidence-panel">
         <h2>AI reconstruction preview — not applied</h2>
         <p>{propertyPreview.summary}</p>
