@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
-import { collectMeshStats, collectTriangleBuffers } from '../src/meshBuffers.mjs';
+import { collectMeshStats, collectObjectTriangleBuffers, collectTriangleBuffers } from '../src/meshBuffers.mjs';
 import { analyzeTriangleMesh } from '../src/meshAnalysis.mjs';
 
 test('expands each InstancedMesh transform into geometry metrics', () => {
@@ -42,4 +42,28 @@ test('keeps ordinary mesh statistics unchanged', () => {
   assert.equal(stats.meshCount, 0);
   assert.equal(stats.vertexCount, 0);
   assert.equal(stats.triangleCount, 0);
+});
+
+
+test('collects one selected component in asset-root coordinates, including parent scale', () => {
+  const root = new Group();
+  root.position.set(50, -20, 10);
+  root.scale.setScalar(4); // Viewport fit must be excluded from source measurements.
+  const assembly = new Group();
+  assembly.position.set(10, 0, 0);
+  assembly.scale.set(2, 1, 1);
+  const part = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), 2);
+  part.position.set(1, 0, 0);
+  part.setMatrixAt(0, new Matrix4().makeTranslation(0, 0, 0));
+  part.setMatrixAt(1, new Matrix4().makeTranslation(2, 0, 0));
+  part.instanceMatrix.needsUpdate = true;
+  assembly.add(part);
+  root.add(assembly);
+
+  const buffers = collectObjectTriangleBuffers(root, part);
+  const result = analyzeTriangleMesh(buffers, { mmPerUnit: 10 });
+  assert.equal(result.triangleCount, 24);
+  assert.deepEqual(result.dimensionsMm, [60, 10, 10]);
+  assert.ok(Math.abs(result.volumeMm3 - 4000) < 1e-8);
+  assert.throws(() => collectObjectTriangleBuffers(root, new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1)), /not part/);
 });

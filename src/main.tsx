@@ -14,7 +14,8 @@ import type { MicrophoneMonitor } from './voice';
 import { loadLocalAsset, disposeImportedAsset } from './assetLoader';
 import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
-import { calibrateMeshAnalysis } from './meshCalibration.mjs';
+import { analyzeTriangleMesh } from './meshAnalysis.mjs';
+import { collectObjectTriangleBuffers, collectTriangleBuffers } from './meshBuffers.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
 import { applyNodeOverrideSnapshot, applyNodeOverrides, captureNodeBaseState, getObjectAtPath, getObjectPath, mergeNodeOverride, mergeNodeOverrideBatch, restoreAllNodeBaseState, validateNodeOverrides } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
@@ -348,11 +349,27 @@ function App() {
     if (!Number.isFinite(knownLongestSideMm) || knownLongestSideMm <= 0) return null;
     try {
       const density = MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density;
-      return calibrateMeshAnalysis(importedAsset.geometryAnalysis, importedAsset.dimensions, knownLongestSideMm, density);
+      const mmPerUnit = knownLongestSideMm / Math.max(...importedAsset.dimensions);
+      const currentBuffers = collectTriangleBuffers(importedAsset.root);
+      return analyzeTriangleMesh(currentBuffers as any, { mmPerUnit, densityGPerCm3: density } as any);
     } catch {
       return null;
     }
-  }, [importedAsset, assetKnownLongestExtentMm, assetMaterial]);
+  }, [importedAsset, assetNodeOverrides, assetKnownLongestExtentMm, assetMaterial]);
+  const selectedImportedAnalysis = useMemo(() => {
+    if (!importedAsset || !selectedAssetNodePath) return null;
+    const knownLongestSideMm = Number(assetKnownLongestExtentMm);
+    if (!Number.isFinite(knownLongestSideMm) || knownLongestSideMm <= 0) return null;
+    try {
+      const selectedNode = getObjectAtPath(importedAsset.root, selectedAssetNodePath);
+      const buffers = collectObjectTriangleBuffers(importedAsset.root, selectedNode);
+      const mmPerUnit = knownLongestSideMm / Math.max(...importedAsset.dimensions);
+      const density = MATERIALS[assetMaterial as keyof typeof MATERIALS]?.density;
+      return analyzeTriangleMesh(buffers as any, { mmPerUnit, densityGPerCm3: density } as any);
+    } catch {
+      return null;
+    }
+  }, [importedAsset, selectedAssetNodePath, assetNodeOverrides, assetKnownLongestExtentMm, assetMaterial]);
   useEffect(() => {
     if (!importedAsset || !sectionEnabled) return;
     try {
@@ -1848,7 +1865,7 @@ function App() {
             <div><small>Estimated mass</small><b>{importedAssetAnalysis.massGrams === null ? 'Unavailable' : `${importedAssetAnalysis.massGrams.toFixed(2)} g`}</b></div>
             <div><small>Topology screen</small><b>{importedAssetAnalysis.edgeClosed && importedAssetAnalysis.consistentWinding ? 'Closed · consistent winding' : 'Open / invalid'}</b></div>
           </div>
-          <p className="muted">Calibration: {importedAssetAnalysis.mmPerUnit.toFixed(4)} mm/source unit. Mass assumes {assetMaterial} density. Mesh estimates are not CAD validation.</p>
+          <p className="muted">Calibration: {(Number(assetKnownLongestExtentMm) / Math.max(...importedAsset.dimensions)).toFixed(4)} mm/source unit. Mass assumes {assetMaterial} density. Mesh estimates are not CAD validation.</p>
           {importedAssetAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
         </div> : <p className="muted">Enter a measured longest-side dimension to calibrate this model. Volume and mass are withheld unless the mesh passes the topology screen.</p>}
         {importedAsset.warnings.map((warning, index) => <p className="asset-warning" key={index}>{warning}</p>)}
@@ -1883,6 +1900,17 @@ function App() {
         {selectedAssetNodePath && <div className="section-controls" data-testid="imported-node-transform-editor">
           <strong>Transform · {importedMeshRows.find(row => row.path === selectedAssetNodePath)?.name ?? selectedAssetNodePath}</strong>
           <p className="muted">Values are source-local coordinates. Rotation is in degrees; scale must remain positive. These edits affect the imported preview, not the canonical engineering scene.</p>
+          {selectedImportedAnalysis ? <div className="asset-analysis" data-testid="selected-component-analysis">
+            <div className="metric-grid">
+              <div><small>Calibrated component bounds (mm)</small><b>{selectedImportedAnalysis.dimensionsMm.map((value: number) => value.toFixed(2)).join(' × ')}</b></div>
+              <div><small>Surface area</small><b>{selectedImportedAnalysis.surfaceAreaMm2.toFixed(2)} mm²</b></div>
+              <div><small>Enclosed volume</small><b>{selectedImportedAnalysis.volumeMm3 === null ? 'Withheld' : `${(selectedImportedAnalysis.volumeMm3 / 1000).toFixed(3)} cm³`}</b></div>
+              <div><small>Estimated mass</small><b>{selectedImportedAnalysis.massGrams === null ? 'Unavailable' : `${selectedImportedAnalysis.massGrams.toFixed(2)} g`}</b></div>
+              <div><small>Topology screen</small><b>{selectedImportedAnalysis.edgeClosed && selectedImportedAnalysis.consistentWinding ? 'Closed · consistent winding' : 'Open / invalid'}</b></div>
+            </div>
+            <p className="muted">Uses the asset calibration and selected component's full parent/node transforms. Mass assumes {assetMaterial} density.</p>
+            {selectedImportedAnalysis.warnings.map((warning: string, index: number) => <p className="asset-warning" key={index}>{warning}</p>)}
+          </div> : <p className="muted">Enter a measured overall extent to see this component's calibrated analysis. Open or invalid meshes have volume and mass withheld.</p>}
           <div className="metric-grid">
             {(['position', 'rotationDeg', 'scale'] as const).map((field) => <div key={field}>
               <b>{field === 'position' ? 'Position' : field === 'rotationDeg' ? 'Rotation (deg)' : 'Scale'}</b>
