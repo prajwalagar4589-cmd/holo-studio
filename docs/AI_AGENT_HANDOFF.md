@@ -618,3 +618,17 @@ Append a new entry using this template:
 - **Status:** Implemented on a clean branch; integration CI pending.
 - **Limitations or risks:** Semantic JSON diff is not CAD topology comparison or engineering validation. Generated geometry, fit, tolerances, collision clearance and manufacturability remain unverified.
 - **Next action requested:** Run PR #75 full CI; fix any failures; then proceed to live local-model evaluation and the next highest-priority engineering/real-estate release gates.
+
+
+## 2026-12-27 — ChatGPT — Imported assembly transform editing
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Close the imported-component transform editing gap while preserving source files and portable project integrity.
+- **Branch:** `codex/imported-node-transform-undo-2026-12-27`.
+- **Commit / PR:** Implementation commit `80d131fa6c0ccc2ddd758b529b512a1c262721e5`; [PR #76](https://github.com/prajwalagar4589-cmd/holo-studio/pull/76).
+- **Files changed:** `src/assetOverrides.mjs`, `src/main.tsx`, `tests/assetOverrides.test.mjs`, `tests/browser/import.e2e.mjs`; this follow-up adds status, pending-work, portable-format and handoff documentation.
+- **Changes:** Added selected imported-node position/rotation/scale editing, reset-to-source, complete snapshot undo/redo, batch override merging for Isolate, and portable manifest persistence. Preview transforms remain source-local and separate from canonical scene commands.
+- **Tests run and results:** GitHub Actions run [#1436](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/52051302541) passed Node tests, TypeScript/Vite build, scene-schema validation, Python service tests and Playwright browser E2E, including transform apply/undo/redo and portable save/open.
+- **Status:** Implemented and CI-verified on a draft PR.
+- **Limitations or risks:** Imported transform overrides do not create CAD mates, constraints, parametric features or validated physical dimensions. Source units remain unspecified unless calibrated.
+- **Next action requested:** Review PR #76; after merge, continue with STEP/native CAD import evaluation and real-model comparison of mesh measurements/sectioning.

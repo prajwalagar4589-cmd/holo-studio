@@ -28,7 +28,7 @@ Version 2 adds `assetOverrides`, an array of strictly validated node changes. Ea
 - `rotationDeg` — finite local Euler rotation in degrees;
 - `scale` — strictly positive finite local scale vector.
 
-Unknown fields, duplicate paths, unsafe paths, invalid vectors and more than 5,000 overrides are rejected. Overrides require an attached imported asset.
+Unknown fields, duplicate paths, unsafe paths, invalid vectors and more than 5,000 overrides are rejected. Overrides require an attached imported asset. The workspace exposes these fields through the selected-component transform editor; transform, visibility, isolate and reset changes share an undo/redo snapshot history.
 
 ## Integrity and restore order
 

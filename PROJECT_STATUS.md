@@ -427,3 +427,15 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - Clean integration branch: `codex/ai-scene-review-clean-2026-12-27` (selectively integrated onto current `main`; no duplicate Phase 1 security commits).
 - Verification: original feature branch CI run #1422 passed; clean integration branch CI must run before merge. Real Ollama/Gemma output quality remains unverified.
 - Limitations: semantic diff is not CAD geometry validation or engineering certification.
+
+
+## 27 December 2026 — Imported assembly transform editing
+
+- Added source-local position, Euler rotation (degrees) and positive scale editing for selected imported mesh components.
+- Added reset-to-source and undo/redo history for imported-node override snapshots.
+- Visibility, isolate and reset now preserve other node transforms and participate in the same undoable override history.
+- Portable project manifest v2 persists and restores transforms alongside visibility overrides after source SHA-256 verification.
+- Unit and browser E2E cover transform editing, undo/redo and portable save/open round-trip.
+- PR: [#76](https://github.com/prajwalagar4589-cmd/holo-studio/pull/76), branch `codex/imported-node-transform-undo-2026-12-27`.
+- Verification: GitHub Actions run [#1436](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/52051302541) passed all jobs.
+- Limitations: transforms are source-local preview overrides; no CAD mates, constraint solving, topology edits or engineering certification are implied.
