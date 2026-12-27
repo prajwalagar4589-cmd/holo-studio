@@ -415,3 +415,15 @@ Open a draft PR to `main` for GitHub Actions, resolve failures, then request Cla
 - **Implemented (CI pending):** Live advisory framing status based on existing local hand landmarks; no additional camera stream or data transfer.
 - **Not verified:** Actual shirt/collar clip position, seated/standing comfort, lighting tolerance and target-laptop tracking performance.
 - **Next:** Run automated CI, then validate with the founder's actual camera and shirt setup.
+
+
+
+## 27 December 2026 — AI proposal review integration
+
+- Implemented deterministic semantic scene diffs for entity, relationship, material, asset and scene-level changes.
+- Added a visible change-review panel to local AI proposal previews, including added/changed/removed entity details.
+- Captured the committed scene before local model inference and reject acceptance if the scene changes before the proposal is accepted.
+- Added unit tests and Playwright coverage for semantic diff stability, input immutability, visible review and stale-preview rejection.
+- Clean integration branch: `codex/ai-scene-review-clean-2026-12-27` (selectively integrated onto current `main`; no duplicate Phase 1 security commits).
+- Verification: original feature branch CI run #1422 passed; clean integration branch CI must run before merge. Real Ollama/Gemma output quality remains unverified.
+- Limitations: semantic diff is not CAD geometry validation or engineering certification.

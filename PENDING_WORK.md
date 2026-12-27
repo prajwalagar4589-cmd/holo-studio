@@ -696,3 +696,15 @@ Audit of every unchecked item above against the canonical tree (`main` = `freeco
 - **Completed in code since their entries were written** (checkboxes updated above with evidence): dedicated R3F property viewport with camera-height walk, furniture collision, floor transitions and multi-storey stair navigation; polygon triangulation into render descriptors; browser-side byte hashing + signature/MIME sniffing (`inspectEvidenceFile.mjs`); partial-edge/T-junction wall splitting; evidence-backed door/window annotation with clickable doors; visual opening-placement tool; AI-assisted room proposals (Gemma 3, review-gated) plus the approval-gated property reconstruction (doors/windows/stairs/furniture suggestions); Ollama provider adapter with preview/accept/discard and undo-history integration; parametric solids extended beyond frustums (cylinder, box, sphere, plate, shaft, hole, slot — schema-validated in `service/scene_service.py`).
 - **Implemented 2026-12-26:** trace-editor room rename/delete, opening remove controls, and interior-point room selection (`src/property/PropertyPlanTraceEditor.tsx`); archive-branch review recorded in `docs/BRANCH_CONSOLIDATION.md` — the remote `claude/kestrel-exosuit` tip has zero files canonical lacks, and all single-commit feature tips are superseded by canonical commits, so no cherry-picks were needed.
 - **Remain future/blocked (unchanged, honestly labelled):** founder-laptop/device measurements (camera/HID/mic/Ollama runs), rights-cleared real-plan benchmarks, raster auto-detection quality claims, photo/scan-to-photorealistic pipelines, STEP/native CAD import, hosted deployment, and founder approval gates. These need hardware, licensed data, or founder decisions and are not claimed complete.
+
+
+## 2026-12-27 — AI proposal review integration
+
+- [x] Add deterministic semantic diffs for entities, relationships, materials, assets and scene-level fields.
+- [x] Render added/changed/removed entity details and concise change summaries in the local AI proposal review panel.
+- [x] Reject acceptance when the committed scene changes while asynchronous inference is running.
+- [x] Add unit and browser E2E coverage for diff stability, immutability, visible review and stale-preview rejection.
+- [ ] Re-run full CI on the clean integration branch before merge.
+- [ ] Run real local Ollama/Gemma 3 prompts and record schema-valid rate, geometry quality, latency and correction time.
+- [ ] Confirm accepted/rejected proposals preserve undo/redo and save/load behaviour during founder-laptop testing.
+- **Limit:** Semantic diffs do not establish CAD topology, fit, tolerances, collision clearance or manufacturability.

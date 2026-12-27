@@ -107,3 +107,10 @@ Provide actionable messages; do not silently repair dimensions or discard fields
 8. Provider error leaves scene and history unchanged.
 9. Proposal provenance survives save/load.
 10. User can manually edit without invoking AI.
+
+
+## Implementation note — deterministic change report
+
+The canonical preview helper now returns a renderer-independent `diff` alongside `previewScene` and a concise `changeSummary`. The report lists added, removed and changed entities (including the changed top-level fields and before/after values), plus relationship, material, asset and scene-level changes. It is derived from the validated base and preview scenes, sorted by stable IDs, and does not mutate either input.
+
+The React local-AI review panel now renders the semantic summary and added/changed/removed entity entries. The browser E2E covers the review panel and stale-preview rejection using a mocked local-model response. Live Ollama/Gemma output quality, engineering validity and user usability remain separate release gates.
