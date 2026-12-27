@@ -237,3 +237,124 @@ class SlotPrimitiveTest(unittest.TestCase):
         self.assertEqual(n[1]["shape"],"slot")
         with self.assertRaises(ValueError):
             validate_parts([{"id":"s","shape":"slot","size":[1,0.5,1],"position":[0,0,0],"color":"#ff0000","host":"plate"}])
+
+
+
+class RequestBoundaryTests(unittest.TestCase):
+    def test_allows_only_explicit_browser_origins_and_local_cli(self):
+        for origin in scene_service.ALLOWED_ORIGINS:
+            with self.subTest(origin=origin):
+                self.assertTrue(scene_service.is_allowed_request_origin(origin))
+        for origin in ("https://attacker.example", "null", "http://localhost:9999"):
+            with self.subTest(origin=origin):
+                self.assertFalse(scene_service.is_allowed_request_origin(origin))
+        self.assertTrue(scene_service.is_allowed_request_origin(None))
+
+    def test_json_content_type_parser(self):
+        self.assertTrue(scene_service.is_json_content_type("application/json"))
+        self.assertTrue(scene_service.is_json_content_type("Application/JSON; charset=utf-8"))
+        for value in ("", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data", None):
+            with self.subTest(value=value):
+                self.assertFalse(scene_service.is_json_content_type(value))
+
+
+class LocalApiHttpBoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from threading import Thread
+        from http.server import ThreadingHTTPServer
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), scene_service.Handler)
+        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.port = cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def post(self, body, headers):
+        from http.client import HTTPConnection
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        try:
+            connection.request("POST", "/draft", body=body, headers=headers)
+            response = connection.getresponse()
+            payload = json.loads(response.read().decode("utf-8"))
+            return response.status, payload, response.headers
+        finally:
+            connection.close()
+
+    def test_rejects_untrusted_origin_before_model_invocation(self):
+        with patch("scene_service.draft") as model:
+            status, payload, _headers = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json", "Origin": "https://attacker.example"}
+            )
+        self.assertEqual(status, 403)
+        self.assertEqual(payload["error"], "Untrusted request origin")
+        model.assert_not_called()
+
+    def test_rejects_form_encoded_request_before_model_invocation(self):
+        with patch("scene_service.draft") as model:
+            status, payload, _headers = self.post(
+                "prompt=Create+a+spacer",
+                {"Content-Type": "application/x-www-form-urlencoded", "Origin": "http://127.0.0.1:5173"}
+            )
+        self.assertEqual(status, 415)
+        self.assertEqual(payload["error"], "Content-Type must be application/json")
+        model.assert_not_called()
+
+    def test_accepts_trusted_json_browser_request_and_security_headers(self):
+        with patch("scene_service.draft", return_value={"parts": [], "warnings": []}) as model:
+            status, payload, headers = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json; charset=utf-8", "Origin": "http://127.0.0.1:5173"}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["parts"], [])
+        model.assert_called_once_with("Create a spacer", None, None)
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://127.0.0.1:5173")
+
+    def test_accepts_originless_local_json_client(self):
+        with patch("scene_service.draft", return_value={"parts": [], "warnings": []}) as model:
+            status, _payload, _headers = self.post(
+                json.dumps({"prompt": "Create a spacer"}),
+                {"Content-Type": "application/json"}
+            )
+        self.assertEqual(status, 200)
+        model.assert_called_once_with("Create a spacer", None, None)
+
+    def test_returns_429_when_inference_slot_is_occupied(self):
+        from threading import BoundedSemaphore
+        busy_slot = BoundedSemaphore(1)
+        self.assertTrue(busy_slot.acquire(blocking=False))
+        try:
+            with patch.object(scene_service, "MODEL_INFERENCE_SEMAPHORE", busy_slot):
+                status, payload, _headers = self.post(
+                    json.dumps({"prompt": "Create a spacer"}),
+                    {"Content-Type": "application/json", "Origin": "http://127.0.0.1:5173"}
+                )
+        finally:
+            busy_slot.release()
+        self.assertEqual(status, 429)
+        self.assertIn("already running", payload["error"])
+
+
+class InferenceConcurrencyTests(unittest.TestCase):
+    def test_inference_slot_released_after_success_and_failure(self):
+        self.assertEqual(scene_service.run_model_inference(lambda value: value + 1, 4), 5)
+        with self.assertRaisesRegex(RuntimeError, "model failed"):
+            scene_service.run_model_inference(lambda: (_ for _ in ()).throw(RuntimeError("model failed")))
+        self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
+
+    def test_rejects_concurrent_inference_without_blocking(self):
+        self.assertTrue(scene_service.MODEL_INFERENCE_SEMAPHORE.acquire(blocking=False))
+        try:
+            with self.assertRaises(scene_service.ModelBusyError):
+                scene_service.run_model_inference(lambda: "must not run")
+        finally:
+            scene_service.MODEL_INFERENCE_SEMAPHORE.release()
+        self.assertEqual(scene_service.run_model_inference(lambda: "available"), "available")
