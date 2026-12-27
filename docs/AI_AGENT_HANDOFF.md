@@ -602,3 +602,19 @@ Append a new entry using this template:
 - **Status:** Implemented on branch; CI verification pending.
 - **Limitations or risks:** This is defence-in-depth for a loopback-only local development service, not authentication for a remotely exposed or multi-tenant deployment. Keep the service bound to `127.0.0.1`. The npm/Vite upgrade is deliberately not included because regenerating and verifying the lockfile requires a real npm install; do not hand-edit the lockfile. Vite's current supported release line is materially newer than the repository's Vite 5 dependency, so handle that as a separate lockfile-backed migration after this hardening PR is green.
 - **Next action requested:** Claude/Freecode review the small boundary-hardening change; run PR CI; then do a separate Vite 8 migration with a regenerated lockfile and complete test/build/browser checks.
+
+
+
+## 2026-12-27 — ChatGPT — Clean AI scene-review integration
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Integrate deterministic AI scene change reports and stale-preview protection onto the current `main` without duplicating the separately merged Phase 1 security/CI hardening.
+- **Branch:** `codex/ai-scene-review-clean-2026-12-27`.
+- **Commit / PR:** Initial integration commit `815f431ce979d3fbb666cec2d6c56a9c7a19b5fc`; [PR #75](https://github.com/prajwalagar4589-cmd/holo-studio/pull/75). This handoff is included in the integration commit.
+- **Files changed:** `src/domain/scene/aiProposal.mjs`, new `src/domain/scene/sceneDiff.mjs`, `src/main.tsx`, `tests/ai-proposal.test.mjs`, `tests/browser/import.e2e.mjs`, `docs/AI_EDIT_WORKFLOW.md`, `PENDING_WORK.md`, `PROJECT_STATUS.md`.
+- **Changes:** Added deterministic scene diffs for entities, relationships, materials, assets and scene-level fields; rendered added/changed/removed entities and a concise summary in the local AI review panel; reject stale AI proposals when the committed scene changed during inference.
+- **Tests added:** Unit tests cover deterministic output, key-order independence, source immutability and stale snapshot rejection. Playwright E2E checks the review panel and stale-preview rejection with undo/redo.
+- **Tests run and results:** Original feature branch CI run #1422 passed all jobs including browser E2E. The clean PR #75 branch needs its own full CI run after this handoff commit. Live Ollama/Gemma quality testing has not been run.
+- **Status:** Implemented on a clean branch; integration CI pending.
+- **Limitations or risks:** Semantic JSON diff is not CAD topology comparison or engineering validation. Generated geometry, fit, tolerances, collision clearance and manufacturability remain unverified.
+- **Next action requested:** Run PR #75 full CI; fix any failures; then proceed to live local-model evaluation and the next highest-priority engineering/real-estate release gates.

@@ -1,5 +1,6 @@
 import { applySceneCommand } from './commands.mjs';
 import { validateScene } from './validateScene.mjs';
+import { createSceneDiff, summarizeSceneDiff } from './sceneDiff.mjs';
 
 const MAX_OPERATIONS = 50;
 const PROPOSAL_SCHEMA = 'holo-scene-proposal/0.1';
@@ -46,12 +47,16 @@ export function createSceneProposalPreview(scene, proposal) {
     normalizedOperations.push(structuredClone(operation));
   }
 
+  const diff = createSceneDiff(scene, draft);
+
   return {
     proposalId: proposal.proposalId,
     summary: proposal.summary.trim(),
     operations: normalizedOperations,
     baseSnapshot: structuredClone(scene),
     previewScene: draft,
+    diff,
+    changeSummary: summarizeSceneDiff(diff),
     requiresUserApproval: true
   };
 }
