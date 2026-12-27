@@ -16,7 +16,7 @@ import type { ImportedAsset } from './assetLoader';
 import { buildImportedBom, importedBomTotals, serializeImportedBomCsv } from './bom.mjs';
 import { calibrateMeshAnalysis } from './meshCalibration.mjs';
 import { applyLocalSectionPlane, createSectionPlane } from './sectionAnalysis.mjs';
-import { applyNodeOverrides, captureNodeBaseState, getObjectPath, restoreAllNodeBaseState } from './assetOverrides.mjs';
+import { applyNodeOverrideSnapshot, applyNodeOverrides, captureNodeBaseState, getObjectAtPath, getObjectPath, mergeNodeOverride, mergeNodeOverrideBatch, restoreAllNodeBaseState, validateNodeOverrides } from './assetOverrides.mjs';
 import { parseSceneDocument, serializeSceneDocument } from './domain/scene/projectIO.mjs';
 import { createPortableScenePackage, openPortableScenePackage } from './domain/scene/portableProject.mjs';
 import { pen } from './scene.mjs';
@@ -327,6 +327,10 @@ function App() {
   const [sectionAxis, setSectionAxis] = useState<'x' | 'y' | 'z'>('x');
   const [sectionOffset, setSectionOffset] = useState(0);
   const [assetNodeOverrides, setAssetNodeOverrides] = useState<any[]>([]);
+  const [assetNodeHistory, setAssetNodeHistory] = useState<any[][]>([]);
+  const [assetNodeFuture, setAssetNodeFuture] = useState<any[][]>([]);
+  const [selectedAssetNodePath, setSelectedAssetNodePath] = useState('');
+  const [assetTransformDraft, setAssetTransformDraft] = useState({ position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] });
   const assetNodeBaseStateRef = useRef<Map<string, any> | null>(null);
   const [assetStatus, setAssetStatus] = useState('');
   const activationDetectorRef = useRef(createDoublePressDetector());
@@ -376,32 +380,116 @@ function App() {
     return rows;
   }, [importedAsset, assetNodeOverrides]);
 
-  function setImportedNodeVisibility(path: string, visible: boolean) {
+  function commitImportedNodeOverrides(nextOverrides: any[]) {
+    if (!importedAsset || !assetNodeBaseStateRef.current) return;
+    const validated = validateNodeOverrides(nextOverrides);
+    setAssetNodeHistory(current => [...current, structuredClone(assetNodeOverrides)].slice(-100));
+    setAssetNodeFuture([]);
+    applyNodeOverrideSnapshot(importedAsset.root, assetNodeBaseStateRef.current, validated);
+    setAssetNodeOverrides(validated);
+  }
+
+  function undoImportedNodeEdit() {
+    if (!importedAsset || !assetNodeBaseStateRef.current || !assetNodeHistory.length) return;
+    const previous = assetNodeHistory[assetNodeHistory.length - 1];
+    setAssetNodeHistory(current => current.slice(0, -1));
+    setAssetNodeFuture(current => [...current, structuredClone(assetNodeOverrides)]);
+    applyNodeOverrideSnapshot(importedAsset.root, assetNodeBaseStateRef.current, previous);
+    setAssetNodeOverrides(previous);
+    if (selectedAssetNodePath) syncAssetTransformDraft(selectedAssetNodePath);
+    setAssetStatus('Imported component edit undone.');
+  }
+
+  function redoImportedNodeEdit() {
+    if (!importedAsset || !assetNodeBaseStateRef.current || !assetNodeFuture.length) return;
+    const next = assetNodeFuture[assetNodeFuture.length - 1];
+    setAssetNodeFuture(current => current.slice(0, -1));
+    setAssetNodeHistory(current => [...current, structuredClone(assetNodeOverrides)]);
+    applyNodeOverrideSnapshot(importedAsset.root, assetNodeBaseStateRef.current, next);
+    setAssetNodeOverrides(next);
+    if (selectedAssetNodePath) syncAssetTransformDraft(selectedAssetNodePath);
+    setAssetStatus('Imported component edit redone.');
+  }
+
+  function syncAssetTransformDraft(path: string) {
     if (!importedAsset) return;
+    const object = getObjectAtPath(importedAsset.root, path);
+    setAssetTransformDraft({
+      position: object.position.toArray(),
+      rotationDeg: [object.rotation.x, object.rotation.y, object.rotation.z].map(value => value * 180 / Math.PI),
+      scale: object.scale.toArray()
+    });
+  }
+
+  function selectImportedNode(path: string) {
     try {
-      applyNodeOverrides(importedAsset.root, [{ path, visible }]);
-      const baseVisible = assetNodeBaseStateRef.current?.get(path)?.visible;
-      setAssetNodeOverrides(current => {
-        const next = current.filter(override => override.path !== path);
-        if (baseVisible !== undefined && visible !== baseVisible) next.push({ path, visible });
-        return next;
-      });
+      setSelectedAssetNodePath(path);
+      syncAssetTransformDraft(path);
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not select this imported component.');
+    }
+  }
+
+  function updateAssetTransformDraft(field: 'position' | 'rotationDeg' | 'scale', axis: number, value: string) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return;
+    setAssetTransformDraft(current => ({
+      ...current,
+      [field]: current[field].map((entry, index) => index === axis ? numeric : entry)
+    }));
+  }
+
+  function applySelectedImportedTransform() {
+    if (!importedAsset || !selectedAssetNodePath || !assetNodeBaseStateRef.current) return;
+    try {
+      const next = mergeNodeOverride(assetNodeOverrides, selectedAssetNodePath, {
+        position: assetTransformDraft.position,
+        rotationDeg: assetTransformDraft.rotationDeg,
+        scale: assetTransformDraft.scale
+      }, assetNodeBaseStateRef.current);
+      commitImportedNodeOverrides(next);
+      setAssetStatus('Imported component transform applied. Use node Undo/Redo to review this edit.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not apply this component transform.');
+    }
+  }
+
+  function resetSelectedImportedTransform() {
+    if (!importedAsset || !selectedAssetNodePath || !assetNodeBaseStateRef.current) return;
+    try {
+      const base = assetNodeBaseStateRef.current.get(selectedAssetNodePath);
+      if (!base) throw new Error('Original imported-node transform is unavailable');
+      const next = mergeNodeOverride(assetNodeOverrides, selectedAssetNodePath, {
+        position: base.position, rotationDeg: base.rotationDeg, scale: base.scale
+      }, assetNodeBaseStateRef.current);
+      commitImportedNodeOverrides(next);
+      syncAssetTransformDraft(selectedAssetNodePath);
+      setAssetStatus('Selected component transform reset to its source state.');
+    } catch (error) {
+      setAssetStatus(error instanceof Error ? error.message : 'Could not reset this component transform.');
+    }
+  }
+
+  function setImportedNodeVisibility(path: string, visible: boolean) {
+    if (!importedAsset || !assetNodeBaseStateRef.current) return;
+    try {
+      const next = mergeNodeOverride(assetNodeOverrides, path, { visible }, assetNodeBaseStateRef.current);
+      commitImportedNodeOverrides(next);
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not update component visibility.');
     }
   }
 
   function isolateImportedNode(path: string) {
-    if (!importedAsset) return;
+    if (!importedAsset || !assetNodeBaseStateRef.current) return;
     if (importedMeshRows.length > 5000) {
       setAssetStatus('Isolate is limited to assemblies with at most 5,000 mesh components. Use individual visibility controls instead.');
       return;
     }
     try {
       const changes = importedMeshRows.map(row => ({ path: row.path, visible: row.path === path }));
-      applyNodeOverrides(importedAsset.root, changes);
-      const base = assetNodeBaseStateRef.current;
-      setAssetNodeOverrides(changes.filter(change => base?.get(change.path)?.visible !== change.visible));
+      const next = mergeNodeOverrideBatch(assetNodeOverrides, changes, assetNodeBaseStateRef.current);
+      commitImportedNodeOverrides(next);
       setAssetStatus('Component isolated. Other mesh components are hidden; use Show all to restore the source visibility.');
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not isolate this component.');
@@ -411,9 +499,8 @@ function App() {
   function restoreImportedAssembly() {
     if (!importedAsset || !assetNodeBaseStateRef.current) return;
     try {
-      restoreAllNodeBaseState(importedAsset.root, assetNodeBaseStateRef.current);
-      setAssetNodeOverrides([]);
-      setAssetStatus('Imported assembly visibility and transforms restored to source state.');
+      commitImportedNodeOverrides([]);
+      setAssetStatus('Imported assembly visibility and transforms restored to source state. This reset can be undone.');
     } catch (error) {
       setAssetStatus(error instanceof Error ? error.message : 'Could not restore the imported assembly.');
     }
@@ -836,6 +923,9 @@ function App() {
       asset.root.position.x += 4;
       assetNodeBaseStateRef.current = captureNodeBaseState(asset.root);
       setAssetNodeOverrides([]);
+      setAssetNodeHistory([]);
+      setAssetNodeFuture([]);
+      setSelectedAssetNodePath('');
       setImportedAsset(asset);
       setAssetKnownLongestExtentMm('');
       setAssetMaterial('ABS');
@@ -1783,18 +1873,37 @@ function App() {
           {importedMeshRows.slice(0, 500).map(row => <div className="asset-tree-row" key={row.path}>
             <div><b>{row.name}</b><small>Path {row.path} · {row.triangles.toLocaleString()} triangles</small></div>
             <div>
+              <button className="secondary" onClick={() => selectImportedNode(row.path)}>{selectedAssetNodePath === row.path ? 'Selected' : 'Edit'}</button>
               <button className="secondary" onClick={() => setImportedNodeVisibility(row.path, !row.visible)}>{row.visible ? 'Hide' : 'Show'}</button>
               <button className="secondary" onClick={() => isolateImportedNode(row.path)}>Isolate</button>
             </div>
           </div>)}
           {importedMeshRows.length > 500 ? <p className="muted">Showing the first 500 mesh nodes. The complete model remains loaded; visibility overrides can target up to 5,000 nodes.</p> : null}
         </div>
-        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
+        {selectedAssetNodePath && <div className="section-controls" data-testid="imported-node-transform-editor">
+          <strong>Transform · {importedMeshRows.find(row => row.path === selectedAssetNodePath)?.name ?? selectedAssetNodePath}</strong>
+          <p className="muted">Values are source-local coordinates. Rotation is in degrees; scale must remain positive. These edits affect the imported preview, not the canonical engineering scene.</p>
+          <div className="metric-grid">
+            {(['position', 'rotationDeg', 'scale'] as const).map((field) => <div key={field}>
+              <b>{field === 'position' ? 'Position' : field === 'rotationDeg' ? 'Rotation (deg)' : 'Scale'}</b>
+              {(['X', 'Y', 'Z'] as const).map((axis, index) => <label key={axis}>{axis}
+                <input aria-label={`${field === 'position' ? 'Position' : field === 'rotationDeg' ? 'Rotation' : 'Scale'} ${axis}`} type="number" step="0.01" value={assetTransformDraft[field][index]} onChange={event => updateAssetTransformDraft(field, index, event.target.value)} />
+              </label>)}
+            </div>)}
+          </div>
+          <div className="panel-actions">
+            <button onClick={applySelectedImportedTransform}>Apply transform</button>
+            <button className="secondary" onClick={resetSelectedImportedTransform}>Reset selected transform</button>
+            <button className="secondary" onClick={undoImportedNodeEdit} disabled={!assetNodeHistory.length}>Undo node edit</button>
+            <button className="secondary" onClick={redoImportedNodeEdit} disabled={!assetNodeFuture.length}>Redo node edit</button>
+          </div>
+        </div>}
+        <div className="panel-actions"><button onClick={exportImportedBom}>Export draft BOM (CSV)</button><button className="secondary" onClick={() => { disposeImportedAsset(importedAsset.root); setImportedAsset(null); assetNodeBaseStateRef.current = null; setAssetNodeOverrides([]); setAssetNodeHistory([]); setAssetNodeFuture([]); setSelectedAssetNodePath(''); setAssetKnownLongestExtentMm(''); setSectionEnabled(false); setSectionOffset(0); setAssetStatus('Imported model removed from the viewport.'); }}>Remove model</button></div>
       </> : <p className="muted">No external asset loaded. The pen assembly remains available as the starter scene.</p>}
       <p role="status">{assetStatus}</p>
     </section>
     <section className="project-panel">
-      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
+      <div className="panel-heading"><div><h2>Scene project files</h2><p>Save a scene-only JSON file or a portable ZIP containing the committed scene, original imported mesh, SHA-256 verification and component visibility and transform overrides.</p></div><span className="panel-kicker">LOCAL FILES</span></div>
       <div className="panel-actions">
         <button onClick={saveSceneFile}>Export scene</button>
         <label className="file-picker">Open scene<input type="file" accept=".holo-scene.json,application/json" onChange={openSceneFile} /></label>
