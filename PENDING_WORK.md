@@ -640,7 +640,8 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Add unit and browser E2E coverage for closed-mesh calculations and open/planar-mesh withholding.
 - [ ] Validate the estimates against known real engineering models with trusted dimensions and compare against a CAD kernel.
 - [ ] Add per-component analysis only after hierarchy, transforms and disconnected-shell semantics are handled correctly.
-- [ ] Continue with section analysis, hide/isolate and STEP/native CAD import after this inspector increment is reviewed.
+- [x] Add visual section analysis and imported-node hide/isolate controls.
+- [ ] Add STEP/native CAD import after selecting and validating a supported CAD kernel.
 
 
 ### Imported mesh analysis verification — 24 December 2026
@@ -658,8 +659,9 @@ Branch: `codex/complete-software-build-2026-12-24`. These are provisional tasks 
 - [x] Verify source SHA-256 before applying saved node overrides.
 - [x] Browser E2E: two-mesh hide/isolate → portable save → reopen → restored visibility.
 - [x] Run #1170 passed 205 Node tests, 16 Python tests, production build, schema validation and browser E2E.
-- [ ] Add transform editing with undo/redo and portable round-trip only after a clear UX/coordinate convention.
-- [ ] Add section analysis and STEP/native CAD support.
+- [x] Add source-local imported-node position/rotation/scale editing with undo/redo and portable manifest round-trip (PR #76; CI run #1436 passed).
+- [x] Add visual section analysis with X/Y/Z half-space controls (uncapped visual preview only).
+- [ ] Add STEP/native CAD import with explicit unit, assembly and topology handling.
 
 
 ## 24 December 2026 — Visual section cut
@@ -696,3 +698,28 @@ Audit of every unchecked item above against the canonical tree (`main` = `freeco
 - **Completed in code since their entries were written** (checkboxes updated above with evidence): dedicated R3F property viewport with camera-height walk, furniture collision, floor transitions and multi-storey stair navigation; polygon triangulation into render descriptors; browser-side byte hashing + signature/MIME sniffing (`inspectEvidenceFile.mjs`); partial-edge/T-junction wall splitting; evidence-backed door/window annotation with clickable doors; visual opening-placement tool; AI-assisted room proposals (Gemma 3, review-gated) plus the approval-gated property reconstruction (doors/windows/stairs/furniture suggestions); Ollama provider adapter with preview/accept/discard and undo-history integration; parametric solids extended beyond frustums (cylinder, box, sphere, plate, shaft, hole, slot — schema-validated in `service/scene_service.py`).
 - **Implemented 2026-12-26:** trace-editor room rename/delete, opening remove controls, and interior-point room selection (`src/property/PropertyPlanTraceEditor.tsx`); archive-branch review recorded in `docs/BRANCH_CONSOLIDATION.md` — the remote `claude/kestrel-exosuit` tip has zero files canonical lacks, and all single-commit feature tips are superseded by canonical commits, so no cherry-picks were needed.
 - **Remain future/blocked (unchanged, honestly labelled):** founder-laptop/device measurements (camera/HID/mic/Ollama runs), rights-cleared real-plan benchmarks, raster auto-detection quality claims, photo/scan-to-photorealistic pipelines, STEP/native CAD import, hosted deployment, and founder approval gates. These need hardware, licensed data, or founder decisions and are not claimed complete.
+
+
+## 2026-12-27 — AI proposal review integration
+
+- [x] Add deterministic semantic diffs for entities, relationships, materials, assets and scene-level fields.
+- [x] Render added/changed/removed entity details and concise change summaries in the local AI proposal review panel.
+- [x] Reject acceptance when the committed scene changes while asynchronous inference is running.
+- [x] Add unit and browser E2E coverage for diff stability, immutability, visible review and stale-preview rejection.
+- [ ] Re-run full CI on the clean integration branch before merge.
+- [ ] Run real local Ollama/Gemma 3 prompts and record schema-valid rate, geometry quality, latency and correction time.
+- [ ] Confirm accepted/rejected proposals preserve undo/redo and save/load behaviour during founder-laptop testing.
+- **Limit:** Semantic diffs do not establish CAD topology, fit, tolerances, collision clearance or manufacturability.
+
+
+## 2026-12-27 — Imported component transform editing
+
+- [x] Add per-component source-local position, Euler rotation (degrees) and positive scale controls.
+- [x] Preserve original transforms and support reset-to-source.
+- [x] Make transform, visibility, isolate and reset operations undoable/redoable as complete snapshots.
+- [x] Preserve transform edits when visibility/isolate operations are changed.
+- [x] Persist transform overrides in portable project manifest v2 and restore them after SHA-256 verification.
+- [x] Add unit coverage for merge/reset/batch override logic and browser E2E for apply, undo, redo and portable round-trip.
+- [x] GitHub Actions run #1436 passed npm test, TypeScript/Vite production build, schema validation, Python service tests and Playwright browser E2E.
+- [ ] Validate transform semantics against real multi-node CAD assemblies and confirm source coordinate conventions with trusted files.
+- **Limit:** These are local imported-preview transforms. They do not create canonical CAD constraints, mates, parametric features or engineering certification.

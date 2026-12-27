@@ -178,6 +178,17 @@ try {
   await page.locator('.ai-preview').waitFor({ state: 'visible' });
   assert.equal(lastDraftPayload.base_parts.length, 2, 'Refinement must include the current assembly parts');
   assert.equal(lastDraftPayload.base_parts[0].id, 'housing');
+  const changeReview = page.locator('.ai-preview-diff');
+  await changeReview.waitFor({ state: 'visible' });
+  assert.match(await changeReview.innerText(), /Change review/i);
+  assert.match(await changeReview.innerText(), /scene-level fields changed|entities? (added|changed|removed)|No scene changes/i);
+
+  // If the committed scene changes while local inference is pending, accepting
+  // the stale preview must be rejected. Redo restores the accepted baseline.
+  await page.keyboard.press('Control+z');
+  await page.getByRole('button', { name: 'Accept draft' }).click();
+  await page.getByText(/Scene changed since AI preview/i).waitFor();
+  await page.keyboard.press('Control+y');
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await page.getByText(/AI concept discarded/i).waitFor();
 
@@ -227,6 +238,16 @@ try {
   await sectionToggle.uncheck();
   const assemblyRows = page.locator('.asset-tree-row');
   assert.equal(await assemblyRows.count(), 2);
+  await assemblyRows.nth(0).getByRole('button', { name: 'Edit' }).click();
+  const transformEditor = page.getByTestId('imported-node-transform-editor');
+  await transformEditor.waitFor();
+  await transformEditor.getByLabel('Position X').fill('1.25');
+  await transformEditor.getByRole('button', { name: 'Apply transform' }).click();
+  await transformEditor.getByRole('button', { name: 'Undo node edit' }).click();
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '0');
+  await transformEditor.getByRole('button', { name: 'Redo node edit' }).click();
+  assert.equal(await transformEditor.getByLabel('Position X').inputValue(), '1.25');
+
   await assemblyRows.nth(0).getByRole('button', { name: 'Hide' }).click();
   await assemblyRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await assemblyRows.nth(1).getByRole('button', { name: 'Isolate' }).click();
@@ -246,7 +267,7 @@ try {
   assert.equal(portableManifest.version, 2);
   assert.equal(portableManifest.asset.name, 'assembly.glb');
   assert.match(portableManifest.asset.sha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false }]);
+  assert.deepEqual(portableManifest.assetOverrides, [{ path: '0/0', visible: false, position: [1.25, 0, 0] }]);
 
   await page.getByRole('button', { name: 'Remove model' }).click();
   assert.match(await assetPanel.innerText(), /No external asset loaded/i);
@@ -256,6 +277,10 @@ try {
   assert.equal(await restoredRows.count(), 2);
   await restoredRows.nth(0).getByRole('button', { name: 'Show' }).waitFor();
   await restoredRows.nth(1).getByRole('button', { name: 'Hide' }).waitFor();
+  await restoredRows.nth(0).getByRole('button', { name: 'Edit' }).click();
+  const restoredTransformEditor = page.getByTestId('imported-node-transform-editor');
+  await restoredTransformEditor.waitFor();
+  assert.equal(await restoredTransformEditor.getByLabel('Position X').inputValue(), '1.25');
   await page.getByRole('button', { name: 'Show all / reset' }).click();
   await restoredRows.nth(0).getByRole('button', { name: 'Hide' }).waitFor();
   await page.getByRole('button', { name: 'Remove model' }).click();

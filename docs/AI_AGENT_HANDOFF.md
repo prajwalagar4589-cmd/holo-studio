@@ -586,3 +586,49 @@ Append a new entry using this template:
 - 2026-12-24 Freecode sprint cont: slot primitive; remove/duplicate commands + Delete/Ctrl+Z/Y shortcuts; STL export (markers skipped explicitly). 217 JS + 19 Python pass.
 
 - 2026-12-25 Freecode: committed sprint as 0f8003e on freecode/cloud-build-2026-12-23 (on PR22 tip 3ac3348). Push attempted from cloud: blocked, no GitHub credentials/gh in sandbox (fatal: could not read Username). Preview live HTTP 200; 238 JS + 19 Python pass. Push from founder Desktop clone per docs/PUSH_HANDOFF.md.
+
+
+
+## 2026-12-27 — ChatGPT — Phase 1 local-service and CI hardening
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Continue from the live `main` repository and complete a bounded stability/security increment without replacing other agents' work.
+- **Branch:** `codex/phase1-stability-2026-12-27`.
+- **Commit / PR:** [PR #65](https://github.com/prajwalagar4589-cmd/holo-studio/pull/65) against `main`; latest branch commit is the PR head.
+- **Files changed:** `service/scene_service.py`, `service/test_scene_service.py`, `.github/workflows/ci.yml`, `.github/dependabot.yml`.
+- **Changes:** The loopback AI service now rejects untrusted browser Origins (while retaining origin-less local CLI clients), requires JSON POST bodies, emits `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and serializes heavyweight local model inference with a fail-fast HTTP 429 response. CI now has read-only token permissions, per-branch/PR concurrency cancellation, job timeouts, npm caching and reproducible `npm ci` in browser E2E. Dependabot proposes weekly npm, legacy Python dependency and GitHub Actions updates.
+- **Tests added:** Eight Python tests cover origin/content-type policy, actual HTTP rejection/acceptance, security response headers, inference-slot contention and slot release.
+- **Tests run and results:** Not run in this environment: outbound GitHub/npm network access is unavailable and the supplied ZIP is older than live `main`. Pull-request CI is the required verification gate; do not claim a pass until its checks finish.
+- **Status:** Implemented on branch; CI verification pending.
+- **Limitations or risks:** This is defence-in-depth for a loopback-only local development service, not authentication for a remotely exposed or multi-tenant deployment. Keep the service bound to `127.0.0.1`. The npm/Vite upgrade is deliberately not included because regenerating and verifying the lockfile requires a real npm install; do not hand-edit the lockfile. Vite's current supported release line is materially newer than the repository's Vite 5 dependency, so handle that as a separate lockfile-backed migration after this hardening PR is green.
+- **Next action requested:** Claude/Freecode review the small boundary-hardening change; run PR CI; then do a separate Vite 8 migration with a regenerated lockfile and complete test/build/browser checks.
+
+
+
+## 2026-12-27 — ChatGPT — Clean AI scene-review integration
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Integrate deterministic AI scene change reports and stale-preview protection onto the current `main` without duplicating the separately merged Phase 1 security/CI hardening.
+- **Branch:** `codex/ai-scene-review-clean-2026-12-27`.
+- **Commit / PR:** Initial integration commit `815f431ce979d3fbb666cec2d6c56a9c7a19b5fc`; [PR #75](https://github.com/prajwalagar4589-cmd/holo-studio/pull/75). This handoff is included in the integration commit.
+- **Files changed:** `src/domain/scene/aiProposal.mjs`, new `src/domain/scene/sceneDiff.mjs`, `src/main.tsx`, `tests/ai-proposal.test.mjs`, `tests/browser/import.e2e.mjs`, `docs/AI_EDIT_WORKFLOW.md`, `PENDING_WORK.md`, `PROJECT_STATUS.md`.
+- **Changes:** Added deterministic scene diffs for entities, relationships, materials, assets and scene-level fields; rendered added/changed/removed entities and a concise summary in the local AI review panel; reject stale AI proposals when the committed scene changed during inference.
+- **Tests added:** Unit tests cover deterministic output, key-order independence, source immutability and stale snapshot rejection. Playwright E2E checks the review panel and stale-preview rejection with undo/redo.
+- **Tests run and results:** Original feature branch CI run #1422 passed all jobs including browser E2E. The clean PR #75 branch needs its own full CI run after this handoff commit. Live Ollama/Gemma quality testing has not been run.
+- **Status:** Implemented on a clean branch; integration CI pending.
+- **Limitations or risks:** Semantic JSON diff is not CAD topology comparison or engineering validation. Generated geometry, fit, tolerances, collision clearance and manufacturability remain unverified.
+- **Next action requested:** Run PR #75 full CI; fix any failures; then proceed to live local-model evaluation and the next highest-priority engineering/real-estate release gates.
+
+
+## 2026-12-27 — ChatGPT — Imported assembly transform editing
+
+- **From / to:** ChatGPT → Prajwal, Claude and Freecode.
+- **Task:** Close the imported-component transform editing gap while preserving source files and portable project integrity.
+- **Branch:** `codex/imported-node-transform-undo-2026-12-27`.
+- **Commit / PR:** Implementation commit `80d131fa6c0ccc2ddd758b529b512a1c262721e5`; [PR #76](https://github.com/prajwalagar4589-cmd/holo-studio/pull/76).
+- **Files changed:** `src/assetOverrides.mjs`, `src/main.tsx`, `tests/assetOverrides.test.mjs`, `tests/browser/import.e2e.mjs`; this follow-up adds status, pending-work, portable-format and handoff documentation.
+- **Changes:** Added selected imported-node position/rotation/scale editing, reset-to-source, complete snapshot undo/redo, batch override merging for Isolate, and portable manifest persistence. Preview transforms remain source-local and separate from canonical scene commands.
+- **Tests run and results:** GitHub Actions run [#1436](https://github.com/prajwalagar4589-cmd/holo-studio/actions/runs/52051302541) passed Node tests, TypeScript/Vite build, scene-schema validation, Python service tests and Playwright browser E2E, including transform apply/undo/redo and portable save/open.
+- **Status:** Implemented and CI-verified on a draft PR.
+- **Limitations or risks:** Imported transform overrides do not create CAD mates, constraints, parametric features or validated physical dimensions. Source units remain unspecified unless calibrated.
+- **Next action requested:** Review PR #76; after merge, continue with STEP/native CAD import evaluation and real-model comparison of mesh measurements/sectioning.

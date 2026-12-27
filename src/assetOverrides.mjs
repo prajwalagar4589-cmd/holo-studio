@@ -122,4 +122,49 @@ export function applyNodeOverrides(root, overrides = []) {
   return root;
 }
 
+function sameVector(left, right) {
+  return Array.isArray(left) && Array.isArray(right) && left.length === 3 && right.length === 3 &&
+    left.every((value, index) => Math.abs(value - right[index]) <= 1e-10);
+}
+
+function mergeOneOverride(current, path, changes, base) {
+  const merged = { ...(current ?? { path }), ...changes, path };
+  for (const key of ['visible', 'position', 'rotationDeg', 'scale']) {
+    if (merged[key] === undefined) continue;
+    const unchanged = key === 'visible' ? merged[key] === base[key] : sameVector(merged[key], base[key]);
+    if (unchanged) delete merged[key];
+  }
+  return Object.keys(merged).length === 1 ? null : merged;
+}
+
+/** Merge a single node edit while omitting values equal to the original source state. */
+export function mergeNodeOverride(overrides, path, changes, baseState) {
+  return mergeNodeOverrideBatch(overrides, [{ path, ...changes }], baseState);
+}
+
+/** Merge multiple visibility/transform edits in one pass (used by Isolate). */
+export function mergeNodeOverrideBatch(overrides, changes, baseState) {
+  const current = validateNodeOverrides(overrides);
+  if (!Array.isArray(changes)) throw new TypeError('Imported-node changes must be an array');
+  const byPath = new Map(current.map(override => [override.path, override]));
+  for (const change of changes) {
+    if (!change || typeof change !== 'object' || typeof change.path !== 'string') {
+      throw new Error('Invalid imported-node change');
+    }
+    const base = baseState?.get(change.path);
+    if (!base) throw new Error('Original imported-node transform is unavailable');
+    const merged = mergeOneOverride(byPath.get(change.path), change.path,
+      Object.fromEntries(Object.entries(change).filter(([key]) => key !== 'path')), base);
+    if (merged) byPath.set(change.path, merged);
+    else byPath.delete(change.path);
+  }
+  return validateNodeOverrides([...byPath.values()]);
+}
+
+/** Restore the source state, then apply one complete validated override snapshot. */
+export function applyNodeOverrideSnapshot(root, baseState, overrides = []) {
+  restoreAllNodeBaseState(root, baseState);
+  return applyNodeOverrides(root, overrides);
+}
+
 export const ASSET_OVERRIDE_LIMITS = Object.freeze({ maxNodeOverrides: MAX_NODE_OVERRIDES });
